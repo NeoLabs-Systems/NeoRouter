@@ -194,7 +194,7 @@ func TestInviteRequestBodyValidation(t *testing.T) {
 		{"unknown permission", map[string]any{"permissions": []string{"nope"}},
 			"permissions.0: Invalid enum value. Expected 'activity.view' | 'playground.use' | 'keys.view' | " +
 				"'keys.create' | 'keys.edit' | 'keys.delete' | 'providers.view' | 'providers.manage' | " +
-				"'providers.delete' | 'models.manage' | 'routing.view' | 'routing.edit' | 'processing.view' | " +
+				"'providers.delete' | 'mail.view' | 'mail.manage' | 'mail.delete' | 'models.manage' | 'routing.view' | 'routing.edit' | 'processing.view' | " +
 				"'processing.edit', received 'nope'"},
 		{"float hours", map[string]any{"permissions": []string{}, "expiresInHours": 1.5},
 			"expiresInHours: Expected integer, received float"},

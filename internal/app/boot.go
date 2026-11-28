@@ -17,6 +17,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
+	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/proxies"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
@@ -61,6 +62,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	d.Discovery.Routes(mux, requirePermissionHandler)
 	d.mountCatalog(mux)
 	d.Keys.Routes(mux)
+	d.Mail.ManageRoutes(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
 	d.Routing.Routes(mux, routing.RouteDeps{
@@ -257,6 +259,7 @@ func (d *deps) handleInfo(w http.ResponseWriter, r *http.Request) {
 func (d *deps) mountGateway(mux *http.ServeMux) {
 	d.Gateway.Routes(mux)
 	d.Media.Routes(mux)
+	d.Mail.APIRoutes(mux)
 	d.Live.Routes(mux)
 	// A path under /v1 that no route claims is the same management 404.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -306,6 +309,15 @@ func providersSpace(r *http.Request) (providers.Space, bool) {
 		role = session.User.Role
 	}
 	return providers.Space{OwnerID: space.OwnerID, ActorID: space.ActorID, IsOwner: space.IsOwner, Role: role}, true
+}
+
+// mailSpace is the request's space in the shape the mail routes read.
+func mailSpace(r *http.Request) (mail.Space, bool) {
+	space, ok := providersSpace(r)
+	if !ok {
+		return mail.Space{}, false
+	}
+	return mail.Space{OwnerID: space.OwnerID, ActorID: space.ActorID, IsOwner: space.IsOwner, Role: space.Role}, true
 }
 
 // adminGate is the admin guard the proxies routes require.

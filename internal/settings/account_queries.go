@@ -218,7 +218,7 @@ func (a *AccountData) listRoutingProfiles(ctx context.Context, userID string) ([
 func (a *AccountData) listRouterKeys(ctx context.Context, userID string) ([]ExportRouterKey, error) {
 	rows, err := a.DB.R.QueryContext(ctx, `SELECT id, name, prefix, mode, budget_usd, budget_period, rpm_limit,
 		concurrent_limit, allowed_models_json, profile, routing_group, expires_at, revoked_at, last_used_at,
-		created_at, app_name, token_limit, token_period, priority
+		created_at, app_name, token_limit, token_period, priority, mail_access_json
 		FROM router_keys WHERE user_id = ? ORDER BY created_at`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("settings: list router keys: %w", err)
@@ -229,18 +229,43 @@ func (a *AccountData) listRouterKeys(ctx context.Context, userID string) ([]Expo
 		var (
 			key           ExportRouterKey
 			allowedModels string
+			mailAccess    *string
 		)
 		if err := rows.Scan(&key.ID, &key.Name, &key.Prefix, &key.Mode, &key.BudgetUSD, &key.BudgetPeriod,
 			&key.RPMLimit, &key.Concurrent, &allowedModels, &key.Profile, &key.RoutingGroup, &key.ExpiresAt,
 			&key.RevokedAt, &key.LastUsedAt, &key.CreatedAt, &key.AppName, &key.TokenLimit, &key.TokenPeriod,
-			&key.Priority); err != nil {
+			&key.Priority, &mailAccess); err != nil {
 			return nil, fmt.Errorf("settings: list router keys: %w", err)
 		}
 		key.AllowedModels = jsonOr(&allowedModels, jsonNull)
+		key.MailAccess = jsonOr(mailAccess, jsonNull)
 		out = append(out, key)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("settings: list router keys: %w", err)
+	}
+	return out, nil
+}
+
+func (a *AccountData) listMailboxes(ctx context.Context, userID string) ([]ExportMailbox, error) {
+	rows, err := a.DB.R.QueryContext(ctx, `SELECT id, name, email_address, display_name, preset, username, imap_host,
+		imap_port, smtp_host, smtp_port, enabled, created_at, last_checked_at
+		FROM mailboxes WHERE user_id = ? ORDER BY created_at`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("settings: list mailboxes: %w", err)
+	}
+	defer rows.Close()
+	out := []ExportMailbox{}
+	for rows.Next() {
+		var m ExportMailbox
+		if err := rows.Scan(&m.ID, &m.Name, &m.EmailAddress, &m.DisplayName, &m.Preset, &m.Username, &m.IMAPHost,
+			&m.IMAPPort, &m.SMTPHost, &m.SMTPPort, &m.Enabled, &m.CreatedAt, &m.LastCheckedAt); err != nil {
+			return nil, fmt.Errorf("settings: list mailboxes: %w", err)
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("settings: list mailboxes: %w", err)
 	}
 	return out, nil
 }

@@ -108,6 +108,7 @@ func (a *AccountData) Exporter() *account.Exporter {
 			section("routingGroups", a.routingGroups),
 			section("routingProfiles", a.listRoutingProfiles),
 			section("routerKeys", a.listRouterKeys),
+			section("mailboxes", a.listMailboxes),
 			section("team", a.team),
 			section("pools", a.listPools),
 			section("requests", a.listRequests),

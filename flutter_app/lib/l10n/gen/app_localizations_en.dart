@@ -6417,4 +6417,214 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get proxyTestFailed => 'Proxy connection failed; it is cooling down.';
+
+  @override
+  String get navMail => 'Email';
+
+  @override
+  String get permMailManage => 'Add and change';
+
+  @override
+  String get mailTitle => 'Email';
+
+  @override
+  String get mailDescription =>
+      'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.';
+
+  @override
+  String get mailAdd => 'Add mailbox';
+
+  @override
+  String get mailEmptyTitle => 'No mailboxes yet';
+
+  @override
+  String get mailEmptyMessage =>
+      'Add a mailbox with its address and an app password. Gmail, Outlook, iCloud and others are set up for you.';
+
+  @override
+  String get mailKeysHint =>
+      'Keys can\'t use a mailbox until you allow it under Email access in the key\'s settings.';
+
+  @override
+  String get mailOpenKeys => 'Open API keys';
+
+  @override
+  String get mailTest => 'Test connection';
+
+  @override
+  String get mailTestOk => 'Receiving and sending both work.';
+
+  @override
+  String get mailRemove => 'Remove mailbox';
+
+  @override
+  String mailRemoveConfirm(String email) {
+    return 'Remove $email? Keys that use it lose access. Nothing in the mailbox itself is deleted.';
+  }
+
+  @override
+  String mailTestReceiveFailed(String error) {
+    return 'Receiving failed: $error';
+  }
+
+  @override
+  String mailTestSendFailed(String error) {
+    return 'Sending failed: $error';
+  }
+
+  @override
+  String get mailStatusOk => 'Connected';
+
+  @override
+  String get mailStatusFailing => 'Not working';
+
+  @override
+  String get mailStatusUnchecked => 'Not checked yet';
+
+  @override
+  String get mailEmailInvalid => 'Enter the mailbox\'s email address.';
+
+  @override
+  String get mailPasswordRequired => 'Enter the password or app password.';
+
+  @override
+  String get mailServersRequired =>
+      'Enter the incoming and outgoing servers under Advanced.';
+
+  @override
+  String mailAdded(String email) {
+    return '$email was added.';
+  }
+
+  @override
+  String get mailFormSubtitle => 'IMAP for reading, SMTP for sending.';
+
+  @override
+  String get mailEmail => 'Email address';
+
+  @override
+  String get mailProvider => 'Provider';
+
+  @override
+  String get mailProviderOther => 'Other (enter servers)';
+
+  @override
+  String get mailPassword => 'Password';
+
+  @override
+  String get mailPasswordKeep => 'Password (leave empty to keep it)';
+
+  @override
+  String mailAppPasswordHint(String provider) {
+    return '$provider needs an app password, not your normal one.';
+  }
+
+  @override
+  String get mailAppPasswordLink => 'How to get one';
+
+  @override
+  String get mailDisplayName => 'Your name';
+
+  @override
+  String get mailDisplayNameHint => 'Shown to people you send mail to.';
+
+  @override
+  String get mailName => 'Name in NeoRouter';
+
+  @override
+  String get mailIncoming => 'Incoming mail (IMAP)';
+
+  @override
+  String get mailOutgoing => 'Outgoing mail (SMTP)';
+
+  @override
+  String get mailUsername => 'Username';
+
+  @override
+  String get mailSmtpUsername => 'Username for sending';
+
+  @override
+  String get mailSmtpUsernameHint => 'Only if it differs from the one above.';
+
+  @override
+  String get mailFoldersHint =>
+      'Folders are found on their own. Set them only if the wrong ones are used.';
+
+  @override
+  String get mailSentFolder => 'Sent';
+
+  @override
+  String get mailDraftsFolder => 'Drafts';
+
+  @override
+  String get mailTrashFolder => 'Trash';
+
+  @override
+  String get mailServer => 'Server';
+
+  @override
+  String get mailPort => 'Port';
+
+  @override
+  String get mailSecurity => 'Security';
+
+  @override
+  String get mailSecurityTls => 'SSL/TLS';
+
+  @override
+  String get mailSecurityStartTls => 'STARTTLS';
+
+  @override
+  String get mailSecurityNone => 'None';
+
+  @override
+  String get mailReceiving => 'Receiving';
+
+  @override
+  String get mailSending => 'Sending';
+
+  @override
+  String mailTestHalfOk(String part) {
+    return '$part works.';
+  }
+
+  @override
+  String mailTestHalfFailed(String part, String error) {
+    return '$part failed: $error';
+  }
+
+  @override
+  String get mailPermRead => 'Read';
+
+  @override
+  String get mailPermSend => 'Send';
+
+  @override
+  String get mailPermOrganize => 'Organize';
+
+  @override
+  String get mailPermDelete => 'Delete';
+
+  @override
+  String get mailKeySection => 'Email access';
+
+  @override
+  String get mailKeyNone => 'None';
+
+  @override
+  String get mailKeyAll => 'All mailboxes';
+
+  @override
+  String get mailKeySome => 'Only some';
+
+  @override
+  String get mailKeyNoneHint => 'This key can\'t reach any mailbox.';
+
+  @override
+  String get mailKeyPermissionsHint =>
+      'Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.';
+
+  @override
+  String get mailKeyNoMailboxes =>
+      'Add a mailbox under Email to let keys read and send mail.';
 }

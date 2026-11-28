@@ -6469,4 +6469,217 @@ class AppL10nDe extends AppL10n {
   @override
   String get proxyTestFailed =>
       'Proxy-Verbindung fehlgeschlagen; pausiert vorübergehend.';
+
+  @override
+  String get navMail => 'E-Mail';
+
+  @override
+  String get permMailManage => 'Hinzufügen und ändern';
+
+  @override
+  String get mailTitle => 'E-Mail';
+
+  @override
+  String get mailDescription =>
+      'Verbinden Sie Ihre Postfächer, damit Ihre API-Schlüssel E-Mails lesen, senden und sortieren können. Jeder Schlüssel erreicht nur die Postfächer, die Sie erlauben.';
+
+  @override
+  String get mailAdd => 'Postfach hinzufügen';
+
+  @override
+  String get mailEmptyTitle => 'Noch keine Postfächer';
+
+  @override
+  String get mailEmptyMessage =>
+      'Fügen Sie ein Postfach mit Adresse und App-Passwort hinzu. Gmail, Outlook, iCloud und andere werden für Sie eingerichtet.';
+
+  @override
+  String get mailKeysHint =>
+      'Schlüssel können ein Postfach erst nutzen, wenn Sie es in den Einstellungen des Schlüssels unter E-Mail-Zugriff erlauben.';
+
+  @override
+  String get mailOpenKeys => 'API-Schlüssel öffnen';
+
+  @override
+  String get mailTest => 'Verbindung testen';
+
+  @override
+  String get mailTestOk => 'Empfangen und Senden funktionieren.';
+
+  @override
+  String get mailRemove => 'Postfach entfernen';
+
+  @override
+  String mailRemoveConfirm(String email) {
+    return '$email entfernen? Schlüssel, die es nutzen, verlieren den Zugriff. Im Postfach selbst wird nichts gelöscht.';
+  }
+
+  @override
+  String mailTestReceiveFailed(String error) {
+    return 'Empfangen fehlgeschlagen: $error';
+  }
+
+  @override
+  String mailTestSendFailed(String error) {
+    return 'Senden fehlgeschlagen: $error';
+  }
+
+  @override
+  String get mailStatusOk => 'Verbunden';
+
+  @override
+  String get mailStatusFailing => 'Funktioniert nicht';
+
+  @override
+  String get mailStatusUnchecked => 'Noch nicht geprüft';
+
+  @override
+  String get mailEmailInvalid =>
+      'Geben Sie die E-Mail-Adresse des Postfachs ein.';
+
+  @override
+  String get mailPasswordRequired =>
+      'Geben Sie das Passwort oder App-Passwort ein.';
+
+  @override
+  String get mailServersRequired =>
+      'Geben Sie unter Erweitert den Posteingangs- und Postausgangsserver ein.';
+
+  @override
+  String mailAdded(String email) {
+    return '$email wurde hinzugefügt.';
+  }
+
+  @override
+  String get mailFormSubtitle => 'IMAP zum Lesen, SMTP zum Senden.';
+
+  @override
+  String get mailEmail => 'E-Mail-Adresse';
+
+  @override
+  String get mailProvider => 'Anbieter';
+
+  @override
+  String get mailProviderOther => 'Anderer (Server eingeben)';
+
+  @override
+  String get mailPassword => 'Passwort';
+
+  @override
+  String get mailPasswordKeep => 'Passwort (leer lassen, um es zu behalten)';
+
+  @override
+  String mailAppPasswordHint(String provider) {
+    return '$provider braucht ein App-Passwort, nicht Ihr normales.';
+  }
+
+  @override
+  String get mailAppPasswordLink => 'So erhalten Sie eins';
+
+  @override
+  String get mailDisplayName => 'Ihr Name';
+
+  @override
+  String get mailDisplayNameHint => 'Wird Empfängern Ihrer E-Mails angezeigt.';
+
+  @override
+  String get mailName => 'Name in NeoRouter';
+
+  @override
+  String get mailIncoming => 'Posteingang (IMAP)';
+
+  @override
+  String get mailOutgoing => 'Postausgang (SMTP)';
+
+  @override
+  String get mailUsername => 'Benutzername';
+
+  @override
+  String get mailSmtpUsername => 'Benutzername zum Senden';
+
+  @override
+  String get mailSmtpUsernameHint =>
+      'Nur wenn er sich vom obigen unterscheidet.';
+
+  @override
+  String get mailFoldersHint =>
+      'Ordner werden automatisch gefunden. Legen Sie sie nur fest, wenn die falschen verwendet werden.';
+
+  @override
+  String get mailSentFolder => 'Gesendet';
+
+  @override
+  String get mailDraftsFolder => 'Entwürfe';
+
+  @override
+  String get mailTrashFolder => 'Papierkorb';
+
+  @override
+  String get mailServer => 'Server';
+
+  @override
+  String get mailPort => 'Port';
+
+  @override
+  String get mailSecurity => 'Sicherheit';
+
+  @override
+  String get mailSecurityTls => 'SSL/TLS';
+
+  @override
+  String get mailSecurityStartTls => 'STARTTLS';
+
+  @override
+  String get mailSecurityNone => 'Keine';
+
+  @override
+  String get mailReceiving => 'Empfangen';
+
+  @override
+  String get mailSending => 'Senden';
+
+  @override
+  String mailTestHalfOk(String part) {
+    return '$part funktioniert.';
+  }
+
+  @override
+  String mailTestHalfFailed(String part, String error) {
+    return '$part fehlgeschlagen: $error';
+  }
+
+  @override
+  String get mailPermRead => 'Lesen';
+
+  @override
+  String get mailPermSend => 'Senden';
+
+  @override
+  String get mailPermOrganize => 'Sortieren';
+
+  @override
+  String get mailPermDelete => 'Löschen';
+
+  @override
+  String get mailKeySection => 'E-Mail-Zugriff';
+
+  @override
+  String get mailKeyNone => 'Kein';
+
+  @override
+  String get mailKeyAll => 'Alle Postfächer';
+
+  @override
+  String get mailKeySome => 'Nur einige';
+
+  @override
+  String get mailKeyNoneHint => 'Dieser Schlüssel erreicht kein Postfach.';
+
+  @override
+  String get mailKeyPermissionsHint =>
+      'Lesen listet, durchsucht und öffnet E-Mails. Senden sendet und antwortet. Sortieren markiert, verschiebt und speichert Entwürfe. Löschen verschiebt E-Mails in den Papierkorb oder entfernt sie.';
+
+  @override
+  String get mailKeyNoMailboxes =>
+      'Fügen Sie unter E-Mail ein Postfach hinzu, damit Schlüssel E-Mails lesen und senden können.';
 }

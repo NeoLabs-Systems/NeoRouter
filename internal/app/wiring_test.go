@@ -16,6 +16,7 @@ var optionalCollaborators = map[string]string{
 	"Auth.sealerCache":    "filled on first use",
 	"Live.opts.Resolve":   "nil uses the system resolver",
 	"Local.opts.HFFiles":  "nil asks Hugging Face",
+	"Mail.Resolver":       "nil uses the system resolver",
 	"Local.opts.Hardware": "nil probes this machine",
 	"Pools.clock":         "test clock",
 	"Status.Now":          "test clock",

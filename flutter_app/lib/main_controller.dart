@@ -12,7 +12,7 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 import 'src/router_api.dart';
 
-enum AppPage { home, playground, models, providers, keys, activity, routing, groups, processing, team, settings, admin, benchmarks }
+enum AppPage { home, playground, models, providers, mail, keys, activity, routing, groups, processing, team, settings, admin, benchmarks }
 
 /// What a team member needs to open a page in someone else's space. Pages
 /// missing here are only ever shown in the user's own space.
@@ -24,6 +24,7 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
   AppPage.models: 'providers.view',
   AppPage.providers: 'providers.view',
   AppPage.keys: 'keys.view',
+  AppPage.mail: 'mail.view',
   AppPage.routing: 'routing.view',
   AppPage.groups: 'routing.view',
   AppPage.processing: 'processing.view',

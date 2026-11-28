@@ -323,6 +323,44 @@ Returns the same shape whichever service answered; a part not asked for is `null
  "daily": [{"date", "temperature_max", "temperature_min", "precipitation", "precipitation_probability", "condition", "sunrise", "sunset"}]}
 ```
 
+## Email
+
+Mailboxes the key's owner connected under Email. A key reaches only the
+mailboxes its settings allow, each with its own permissions: `read` (list,
+search, read, attachments), `send` (send, reply), `organize` (mark, move,
+drafts) and `delete`. A key starts with no email access.
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/v1/mail/mailboxes` | any |
+| GET | `/v1/mail/mailboxes/{id}/folders` | read |
+| GET | `/v1/mail/mailboxes/{id}/messages?folder=INBOX&q=&from=&to=&subject=&unread=&flagged=&since=&before=&limit=25&cursor=` | read |
+| GET | `/v1/mail/mailboxes/{id}/messages/{messageId}` | read |
+| GET | `/v1/mail/mailboxes/{id}/messages/{messageId}/attachments/{index}` | read |
+| POST | `/v1/mail/mailboxes/{id}/send` | send |
+| POST | `/v1/mail/mailboxes/{id}/messages/{messageId}/reply` | send |
+| PATCH | `/v1/mail/mailboxes/{id}/messages/{messageId}` | organize |
+| POST | `/v1/mail/mailboxes/{id}/drafts` | organize |
+| DELETE | `/v1/mail/mailboxes/{id}/messages/{messageId}?permanent=false` | delete |
+
+```json
+{"to": ["ada@example.com"], "cc": [], "bcc": [], "subject": "Hello", "text": "Plain body", "html": "<p>Optional</p>",
+ "attachments": [{"filename": "notes.txt", "contentType": "text/plain", "content": "<base64>"}]}
+```
+
+Listings return `{"folder", "total", "messages": [{"id", "subject", "from", "to", "date", "seen", "flagged", …}], "nextCursor"}`;
+pass `nextCursor` back as `cursor` for the next page. Reading a message does not
+mark it read. A reply takes `{"text", "html", "replyAll"}` and keeps the thread.
+An update takes `{"seen", "flagged", "folder"}`. Delete moves to Trash unless
+`permanent=true`.
+
+### MCP
+
+`https://neorouter.example.com/v1/mcp` is a streamable-HTTP MCP server with the same key as a Bearer
+token. It lists only the tools the key may use: `mail_list_mailboxes`,
+`mail_list_folders`, `mail_search`, `mail_read`, `mail_get_attachment`,
+`mail_send`, `mail_reply`, `mail_update`, `mail_save_draft`, `mail_delete`.
+
 ## Live voice (WebSocket)
 
 Connect to the same path you would use at the provider, with a router key
@@ -359,6 +397,9 @@ A failure after a stream started arrives as an `error` event in the stream.
 | 401 | `INVALID_API_KEY` | Send a valid `nrt_…` key. |
 | 402 | `BUDGET_EXHAUSTED` | The key's budget is used up. Wait for the period to reset or ask the owner. |
 | 403 | `MODEL_NOT_ALLOWED` | The named model is outside the key's policy. Use `auto` or a listed model. |
+| 403 | `MAIL_NOT_ALLOWED`, `MAIL_PERMISSION` | The key has no email access, or not this permission on the mailbox. Ask the owner. |
+| 404 | `MAILBOX_NOT_FOUND`, `MESSAGE_NOT_FOUND` | The mailbox is not one this key may use, or the message id is unknown. |
+| 404 | `MESSAGE_GONE` | The folder was rebuilt on the server. List the messages again. |
 | 404 | `MODEL_NOT_FOUND` | The model is not in the catalog. Use `GET /v1/models`. |
 | 413 | `BODY_TOO_LARGE`, `FILE_TOO_LARGE` | Send less. |
 | 429 | `KEY_RATE_LIMITED` | Wait `Retry-After` seconds. |

@@ -39,11 +39,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+3)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+4)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -337,6 +337,47 @@ UPDATE users SET email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE 
 `)
 	if err != nil {
 		return fmt.Errorf("schema: email verified: %w", err)
+	}
+	return nil
+}
+
+// mailboxes (step 45) adds the email service: IMAP/SMTP mailboxes a user
+// connects, and on each router key which of them it may use and how. A key
+// without mail_access_json has no mail access.
+func mailboxes(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+CREATE TABLE mailboxes (
+	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	created_by_user_id TEXT,
+	name TEXT NOT NULL,
+	email_address TEXT NOT NULL,
+	display_name TEXT NOT NULL DEFAULT '',
+	preset TEXT NOT NULL DEFAULT 'custom',
+	username TEXT NOT NULL,
+	secret_encrypted TEXT NOT NULL,
+	imap_host TEXT NOT NULL,
+	imap_port INTEGER NOT NULL,
+	imap_security TEXT NOT NULL DEFAULT 'tls',
+	smtp_host TEXT NOT NULL,
+	smtp_port INTEGER NOT NULL,
+	smtp_security TEXT NOT NULL DEFAULT 'tls',
+	smtp_username TEXT,
+	sent_folder TEXT,
+	trash_folder TEXT,
+	drafts_folder TEXT,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	private_allowed INTEGER NOT NULL DEFAULT 0,
+	last_checked_at TEXT,
+	last_error TEXT,
+	created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+	updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX idx_mailboxes_user ON mailboxes(user_id);
+ALTER TABLE router_keys ADD COLUMN mail_access_json TEXT;
+`)
+	if err != nil {
+		return fmt.Errorf("schema: mailboxes: %w", err)
 	}
 	return nil
 }

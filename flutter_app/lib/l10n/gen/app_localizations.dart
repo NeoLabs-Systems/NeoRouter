@@ -11160,6 +11160,384 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Proxy connection failed; it is cooling down.'**
   String get proxyTestFailed;
+
+  /// No description provided for @navMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get navMail;
+
+  /// No description provided for @permMailManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and change'**
+  String get permMailManage;
+
+  /// No description provided for @mailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get mailTitle;
+
+  /// No description provided for @mailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.'**
+  String get mailDescription;
+
+  /// No description provided for @mailAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add mailbox'**
+  String get mailAdd;
+
+  /// No description provided for @mailEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No mailboxes yet'**
+  String get mailEmptyTitle;
+
+  /// No description provided for @mailEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mailbox with its address and an app password. Gmail, Outlook, iCloud and others are set up for you.'**
+  String get mailEmptyMessage;
+
+  /// No description provided for @mailKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys can\'t use a mailbox until you allow it under Email access in the key\'s settings.'**
+  String get mailKeysHint;
+
+  /// No description provided for @mailOpenKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Open API keys'**
+  String get mailOpenKeys;
+
+  /// No description provided for @mailTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get mailTest;
+
+  /// No description provided for @mailTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving and sending both work.'**
+  String get mailTestOk;
+
+  /// No description provided for @mailRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mailbox'**
+  String get mailRemove;
+
+  /// No description provided for @mailRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {email}? Keys that use it lose access. Nothing in the mailbox itself is deleted.'**
+  String mailRemoveConfirm(String email);
+
+  /// No description provided for @mailTestReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving failed: {error}'**
+  String mailTestReceiveFailed(String error);
+
+  /// No description provided for @mailTestSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending failed: {error}'**
+  String mailTestSendFailed(String error);
+
+  /// No description provided for @mailStatusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get mailStatusOk;
+
+  /// No description provided for @mailStatusFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working'**
+  String get mailStatusFailing;
+
+  /// No description provided for @mailStatusUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get mailStatusUnchecked;
+
+  /// No description provided for @mailEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the mailbox\'s email address.'**
+  String get mailEmailInvalid;
+
+  /// No description provided for @mailPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password or app password.'**
+  String get mailPasswordRequired;
+
+  /// No description provided for @mailServersRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the incoming and outgoing servers under Advanced.'**
+  String get mailServersRequired;
+
+  /// No description provided for @mailAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} was added.'**
+  String mailAdded(String email);
+
+  /// No description provided for @mailFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAP for reading, SMTP for sending.'**
+  String get mailFormSubtitle;
+
+  /// No description provided for @mailEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get mailEmail;
+
+  /// No description provided for @mailProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get mailProvider;
+
+  /// No description provided for @mailProviderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other (enter servers)'**
+  String get mailProviderOther;
+
+  /// No description provided for @mailPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailPassword;
+
+  /// No description provided for @mailPasswordKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Password (leave empty to keep it)'**
+  String get mailPasswordKeep;
+
+  /// No description provided for @mailAppPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} needs an app password, not your normal one.'**
+  String mailAppPasswordHint(String provider);
+
+  /// No description provided for @mailAppPasswordLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to get one'**
+  String get mailAppPasswordLink;
+
+  /// No description provided for @mailDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get mailDisplayName;
+
+  /// No description provided for @mailDisplayNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to people you send mail to.'**
+  String get mailDisplayNameHint;
+
+  /// No description provided for @mailName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name in NeoRouter'**
+  String get mailName;
+
+  /// No description provided for @mailIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming mail (IMAP)'**
+  String get mailIncoming;
+
+  /// No description provided for @mailOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing mail (SMTP)'**
+  String get mailOutgoing;
+
+  /// No description provided for @mailUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailUsername;
+
+  /// No description provided for @mailSmtpUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username for sending'**
+  String get mailSmtpUsername;
+
+  /// No description provided for @mailSmtpUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if it differs from the one above.'**
+  String get mailSmtpUsernameHint;
+
+  /// No description provided for @mailFoldersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders are found on their own. Set them only if the wrong ones are used.'**
+  String get mailFoldersHint;
+
+  /// No description provided for @mailSentFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mailSentFolder;
+
+  /// No description provided for @mailDraftsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get mailDraftsFolder;
+
+  /// No description provided for @mailTrashFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get mailTrashFolder;
+
+  /// No description provided for @mailServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mailServer;
+
+  /// No description provided for @mailPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailPort;
+
+  /// No description provided for @mailSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get mailSecurity;
+
+  /// No description provided for @mailSecurityTls.
+  ///
+  /// In en, this message translates to:
+  /// **'SSL/TLS'**
+  String get mailSecurityTls;
+
+  /// No description provided for @mailSecurityStartTls.
+  ///
+  /// In en, this message translates to:
+  /// **'STARTTLS'**
+  String get mailSecurityStartTls;
+
+  /// No description provided for @mailSecurityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mailSecurityNone;
+
+  /// No description provided for @mailReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get mailReceiving;
+
+  /// No description provided for @mailSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get mailSending;
+
+  /// No description provided for @mailTestHalfOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{part} works.'**
+  String mailTestHalfOk(String part);
+
+  /// No description provided for @mailTestHalfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{part} failed: {error}'**
+  String mailTestHalfFailed(String part, String error);
+
+  /// No description provided for @mailPermRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get mailPermRead;
+
+  /// No description provided for @mailPermSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get mailPermSend;
+
+  /// No description provided for @mailPermOrganize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize'**
+  String get mailPermOrganize;
+
+  /// No description provided for @mailPermDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mailPermDelete;
+
+  /// No description provided for @mailKeySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Email access'**
+  String get mailKeySection;
+
+  /// No description provided for @mailKeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mailKeyNone;
+
+  /// No description provided for @mailKeyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All mailboxes'**
+  String get mailKeyAll;
+
+  /// No description provided for @mailKeySome.
+  ///
+  /// In en, this message translates to:
+  /// **'Only some'**
+  String get mailKeySome;
+
+  /// No description provided for @mailKeyNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t reach any mailbox.'**
+  String get mailKeyNoneHint;
+
+  /// No description provided for @mailKeyPermissionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.'**
+  String get mailKeyPermissionsHint;
+
+  /// No description provided for @mailKeyNoMailboxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mailbox under Email to let keys read and send mail.'**
+  String get mailKeyNoMailboxes;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

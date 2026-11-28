@@ -68,24 +68,25 @@ func (f *Field[T]) UnmarshalJSON(data []byte) error {
 
 // Input is a create or update request for a router key.
 type Input struct {
-	Name               Field[string]   `json:"name"`
-	Mode               Field[string]   `json:"mode"`
-	AllowFree          Field[bool]     `json:"allowFree"`
-	AllowPlan          Field[bool]     `json:"allowPlan"`
-	AllowPaid          Field[bool]     `json:"allowPaid"`
-	BudgetUSD          Field[float64]  `json:"budgetUsd"`
-	BudgetPeriod       Field[string]   `json:"budgetPeriod"`
-	ConcurrentLimit    Field[int64]    `json:"concurrentLimit"`
-	RPMLimit           Field[int64]    `json:"rpmLimit"`
-	MaxPricePerMillion Field[float64]  `json:"maxPricePerMillion"`
-	PoolAccess         Field[string]   `json:"poolAccess"`
-	TokenLimit         Field[int64]    `json:"tokenLimit"`
-	TokenPeriod        Field[string]   `json:"tokenPeriod"`
-	Priority           Field[string]   `json:"priority"`
-	AllowedModels      Field[[]string] `json:"allowedModels"`
-	RoutingGroup       Field[string]   `json:"routingGroup"`
-	Profile            Field[string]   `json:"profile"`
-	ExpiresAt          Field[string]   `json:"expiresAt"`
+	Name               Field[string]     `json:"name"`
+	Mode               Field[string]     `json:"mode"`
+	AllowFree          Field[bool]       `json:"allowFree"`
+	AllowPlan          Field[bool]       `json:"allowPlan"`
+	AllowPaid          Field[bool]       `json:"allowPaid"`
+	BudgetUSD          Field[float64]    `json:"budgetUsd"`
+	BudgetPeriod       Field[string]     `json:"budgetPeriod"`
+	ConcurrentLimit    Field[int64]      `json:"concurrentLimit"`
+	RPMLimit           Field[int64]      `json:"rpmLimit"`
+	MaxPricePerMillion Field[float64]    `json:"maxPricePerMillion"`
+	PoolAccess         Field[string]     `json:"poolAccess"`
+	TokenLimit         Field[int64]      `json:"tokenLimit"`
+	TokenPeriod        Field[string]     `json:"tokenPeriod"`
+	Priority           Field[string]     `json:"priority"`
+	AllowedModels      Field[[]string]   `json:"allowedModels"`
+	RoutingGroup       Field[string]     `json:"routingGroup"`
+	Profile            Field[string]     `json:"profile"`
+	ExpiresAt          Field[string]     `json:"expiresAt"`
+	MailAccess         Field[MailAccess] `json:"mailAccess"`
 }
 
 // App marks a key made for a connected app ("Connect with NeoRouter"). Origin
@@ -128,6 +129,7 @@ type Row struct {
 	PoolAccess      string
 	PeerLinkID      *string
 	RoutingGroup    *string
+	MailAccessJSON  *string
 	// UserDisabled is set by Authenticate: the owner's account is disabled.
 	UserDisabled *string
 }
@@ -136,19 +138,19 @@ const rowColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.mode, k.bud
 	k.rpm_limit, k.concurrent_limit, k.allowed_models_json, k.profile, k.expires_at, k.revoked_at,
 	k.last_used_at, k.created_at, k.created_by_user_id, k.allow_free, k.allow_plan, k.app_name,
 	k.app_origin, k.app_scopes_json, k.token_limit, k.token_period, k.priority, k.max_price_per_million,
-	k.pool_access, k.peer_link_id, k.routing_group`
+	k.pool_access, k.peer_link_id, k.routing_group, k.mail_access_json`
 
 // scanRow reads rowColumns, plus the owner's disabled_at when extra is set.
 func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var row Row
 	var budget, maxPrice sql.NullFloat64
 	var rpm, concurrent, tokenLimit sql.NullInt64
-	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup sql.NullString
+	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, mailAccess sql.NullString
 	dest := []any{&row.ID, &row.UserID, &row.Name, &row.Prefix, &row.KeyHash, &row.Mode, &budget, &row.BudgetPeriod,
 		&rpm, &concurrent, &row.AllowedModels, &row.Profile, &expires, &revoked,
 		&lastUsed, &row.CreatedAt, &createdBy, &row.AllowFree, &row.AllowPlan, &appName,
 		&appOrigin, &appScopes, &tokenLimit, &row.TokenPeriod, &row.Priority, &maxPrice,
-		&row.PoolAccess, &peerLink, &routingGroup}
+		&row.PoolAccess, &peerLink, &routingGroup, &mailAccess}
 	dest = append(dest, extra...)
 	if err := scan(dest...); err != nil {
 		return nil, err
@@ -167,6 +169,7 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	row.AppScopes = nullString(appScopes)
 	row.PeerLinkID = nullString(peerLink)
 	row.RoutingGroup = nullString(routingGroup)
+	row.MailAccessJSON = nullString(mailAccess)
 	return &row, nil
 }
 
@@ -236,6 +239,10 @@ type Keys struct {
 	Require func(permission string) func(http.Handler) http.Handler
 	// Space resolves the request's space (internal/teams).
 	Space func(ctx context.Context) (Space, bool)
+	// MailboxesOwned refuses mailbox ids the person does not own (internal/mail).
+	MailboxesOwned func(ctx context.Context, userID string, ids []string) error
+	// MailboxExists reports whether a mailbox of the person still exists.
+	MailboxExists func(userID, id string) bool
 
 	Concurrency *Concurrency
 
@@ -374,6 +381,12 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 	if err != nil {
 		return nil, "", err
 	}
+	var mailAccess any
+	if app == nil {
+		if mailAccess, err = k.prepareMailAccess(userID, in.MailAccess.Value); err != nil {
+			return nil, "", err
+		}
+	}
 	prefixBytes := make([]byte, 4)
 	if _, err := rand.Read(prefixBytes); err != nil {
 		return nil, "", fmt.Errorf("routerkeys: generate prefix: %w", err)
@@ -439,6 +452,11 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 	if in.RoutingGroup.Value != nil {
 		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET routing_group = ? WHERE id = ?`, *in.RoutingGroup.Value, id); err != nil {
 			return nil, "", fmt.Errorf("routerkeys: set routing group: %w", err)
+		}
+	}
+	if mailAccess != nil {
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET mail_access_json = ? WHERE id = ?`, mailAccess, id); err != nil {
+			return nil, "", fmt.Errorf("routerkeys: set mail access: %w", err)
 		}
 	}
 	key, err := k.Get(userID, id)
@@ -605,6 +623,18 @@ func (k *Keys) Update(userID, id string, in Input) (*PublicKey, error) {
 	if in.RoutingGroup.Set {
 		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET routing_group = ? WHERE id = ?`, in.RoutingGroup.Value, id); err != nil {
 			return nil, fmt.Errorf("routerkeys: set routing group: %w", err)
+		}
+	}
+	if in.MailAccess.Set {
+		var mailAccess any
+		// Keys of connected apps never get mail access.
+		if row.AppName == nil {
+			if mailAccess, err = k.prepareMailAccess(userID, in.MailAccess.Value); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET mail_access_json = ? WHERE id = ?`, mailAccess, id); err != nil {
+			return nil, fmt.Errorf("routerkeys: set mail access: %w", err)
 		}
 	}
 	return k.Get(userID, id)

@@ -145,7 +145,7 @@ const wantExport = `{` +
 	`"routerKeys":[{"id":"k1","name":"laptop","prefix":"nrs_abc","mode":"both","budget_usd":5.5,` +
 	`"budget_period":"monthly","rpm_limit":60,"concurrent_limit":null,"profile":"balanced","routing_group":null,` +
 	`"expires_at":null,"revoked_at":null,"last_used_at":null,"created_at":"2026-01-07T00:00:00.000Z",` +
-	`"app_name":null,"token_limit":null,"token_period":"monthly","priority":"normal","allowedModels":["a"]}],` +
+	`"app_name":null,"token_limit":null,"token_period":"monthly","priority":"normal","allowedModels":["a"],"mailAccess":null}],"mailboxes":[],` +
 	`"team":{"memberOf":{"owner_user_id":"u-admin","created_at":"2026-01-04T00:00:00.000Z"},"members":[]},` +
 	`"pools":[{"id":"pool-1","name":"Home","host":false,"myName":"ada-laptop","share":{"free":true},` +
 	`"paused":false,"joinedAt":"2026-01-08T00:00:00.000Z"}],` +

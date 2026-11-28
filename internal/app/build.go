@@ -26,6 +26,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/live"
 	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
+	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/media"
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
 	"github.com/NeoLabs-Systems/neorouter/internal/pools"
@@ -67,6 +68,7 @@ type services struct {
 	Processing  *processing.Service
 	Gateway     *gateway.Service
 	Media       *media.Service
+	Mail        *mail.Service
 	Live        *live.Service
 	Pools       *pools.Service
 	Local       *localmodels.Service
@@ -407,6 +409,18 @@ func (d *deps) build(ctx context.Context) error {
 	})
 	d.Media = mediaSvc
 	mediaRef = mediaSvc
+
+	// ---- mail: mailboxes router keys may read and send from ---------------
+	mailSvc := mail.New(d.db, sealer, d.log)
+	mailSvc.IsAdmin = accounts.IsAdmin
+	mailSvc.AllowAllPrivate = func() bool { return cfg().AllowPrivateProviderURLs }
+	mailSvc.KeyAuth = mediaKeyAuth{gateway: gatewaySvc}
+	mailSvc.ConsumeRPM = keys.ConsumeRPM
+	mailSvc.Space = mailSpace
+	mailSvc.Require = requirePermissionFunc()
+	d.Mail = mailSvc
+	keys.MailboxesOwned = mailSvc.Owned
+	keys.MailboxExists = mailSvc.Exists
 
 	liveSvc := live.New(live.Options{
 		Routing:         routingSvc,

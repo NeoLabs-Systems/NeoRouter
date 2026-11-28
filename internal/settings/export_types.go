@@ -80,6 +80,24 @@ type ExportRouterKey struct {
 	TokenPeriod   string          `json:"token_period"`
 	Priority      string          `json:"priority"`
 	AllowedModels json.RawMessage `json:"allowedModels"`
+	MailAccess    json.RawMessage `json:"mailAccess"`
+}
+
+// ExportMailbox is one connected mailbox, without its password.
+type ExportMailbox struct {
+	ID            string  `json:"id"`
+	Name          string  `json:"name"`
+	EmailAddress  string  `json:"email_address"`
+	DisplayName   string  `json:"display_name"`
+	Preset        string  `json:"preset"`
+	Username      string  `json:"username"`
+	IMAPHost      string  `json:"imap_host"`
+	IMAPPort      int     `json:"imap_port"`
+	SMTPHost      string  `json:"smtp_host"`
+	SMTPPort      int     `json:"smtp_port"`
+	Enabled       bool    `json:"enabled"`
+	CreatedAt     string  `json:"created_at"`
+	LastCheckedAt *string `json:"last_checked_at"`
 }
 
 // ExportTeam is who this person belongs to and who belongs to them.

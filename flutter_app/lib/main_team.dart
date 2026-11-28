@@ -27,6 +27,11 @@ List<(String, List<(String, String)>)> permissionGroups(AppL10n t) => <(String, 
         ('providers.delete', t.permDelete),
         ('models.manage', t.permModelsManage),
       ]),
+      (t.navMail, <(String, String)>[
+        ('mail.view', t.permView),
+        ('mail.manage', t.permMailManage),
+        ('mail.delete', t.permDelete),
+      ]),
       (t.navRouting, <(String, String)>[('routing.view', t.permView), ('routing.edit', t.permEdit)]),
       (t.navProcessing, <(String, String)>[('processing.view', t.permView), ('processing.edit', t.permEdit)]),
     ];

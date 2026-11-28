@@ -120,6 +120,19 @@ class RouterApi {
   Future<void> bulkEnable({String? accountId, required bool enabled, bool onlyFree = false}) =>
       client.post('$_base/models/bulk', <String, Object>{if (accountId != null) 'accountId': accountId, 'enabled': enabled, 'onlyFree': onlyFree});
 
+  // ---- email -----------------------------------------------------------------
+  Future<List<MailPreset>> mailPresets() async => _list(await client.get('$_base/mail/presets'), 'presets', MailPreset.new);
+  Future<List<Mailbox>> mailboxes() async => _list(await client.get('$_base/mail/mailboxes'), 'mailboxes', Mailbox.new);
+  Future<Mailbox> createMailbox(Map<String, Object?> body) async =>
+      Mailbox(Map<String, dynamic>.from((await client.post('$_base/mail/mailboxes', _clean(body)))['mailbox'] as Map));
+  Future<Mailbox> updateMailbox(String id, Map<String, Object?> body) async =>
+      Mailbox(Map<String, dynamic>.from((await client.patch('$_base/mail/mailboxes/$id', _clean(body)))['mailbox'] as Map));
+  Future<void> deleteMailbox(String id) => client.delete('$_base/mail/mailboxes/$id');
+  /// Signs in to a saved mailbox's servers: {"imap": {"ok", "error"}, "smtp": {...}, "ok"}.
+  Future<Map<String, dynamic>> testMailbox(String id) => client.post('$_base/mail/mailboxes/$id/test');
+  /// Tests settings before they are saved; with an id, changes to that mailbox.
+  Future<Map<String, dynamic>> testMailSettings(Map<String, Object?> body) => client.post('$_base/mail/test', _clean(body));
+
   // ---- router keys ----------------------------------------------------------
   Future<List<RouterKey>> keys() async => _list(await client.get('$_base/keys'), 'keys', RouterKey.new);
   Future<({RouterKey key, String secret})> createKey(Map<String, Object?> body) async {

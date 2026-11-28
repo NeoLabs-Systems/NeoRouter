@@ -40,6 +40,7 @@ type PublicKey struct {
 	CreatedAt       string      `json:"createdAt"`
 	CreatedBy       any         `json:"createdBy"`
 	App             *PublicApp  `json:"app"`
+	MailAccess      *MailAccess `json:"mailAccess"`
 }
 
 // PublicPace is how a key's budget is pacing, as the keys API shows it.
@@ -94,6 +95,7 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 	if row.PoolAccess == PoolAlso {
 		key.PoolAccess = PoolAlso
 	}
+	key.MailAccess = k.publicMailAccess(row)
 	if row.AllowedModels != "" {
 		if err := json.Unmarshal([]byte(row.AllowedModels), &key.AllowedModels); err != nil {
 			return nil, fmt.Errorf("routerkeys: read allowed models: %w", err)
