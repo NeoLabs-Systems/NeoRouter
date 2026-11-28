@@ -1,7 +1,6 @@
 package auth_test
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"sync"
@@ -155,8 +154,8 @@ func TestTwoFactorReadFailureFailsClosed(t *testing.T) {
 	if login.status != http.StatusInternalServerError {
 		t.Fatalf("login: %d %s", login.status, login.body)
 	}
-	if err := h.service.Confirm(h.context(), h.adminID, h.password, "", false); err == nil {
-		t.Fatal("a step that needs the code went through")
+	if export := h.do("POST", "/api/v1/auth/account/export", map[string]any{"currentPassword": h.password}, h.token); export.status != http.StatusInternalServerError {
+		t.Fatalf("a step that needs the code went through: %d %s", export.status, export.body)
 	}
 }
 
@@ -192,13 +191,11 @@ func TestSignOutEverywhereDisableAndDelete(t *testing.T) {
 	}
 
 	h.signIn("member")
-	var left []string
-	h.service.BeforeDelete = func(_ context.Context, userID string) { left = append(left, userID) }
-	if err := h.service.DeleteUser(h.context(), h.adminID, id); err != nil {
-		t.Fatal(err)
+	if deleted := h.do("DELETE", "/api/v1/admin/users/"+id, nil, h.token); deleted.status != http.StatusNoContent {
+		t.Fatalf("delete: %d %s", deleted.status, deleted.body)
 	}
-	if count(id) != 0 || len(left) != 1 || left[0] != id {
-		t.Fatalf("deleting: %d sessions, left %v", count(id), left)
+	if count(id) != 0 {
+		t.Fatalf("deleting leaves %d sessions", count(id))
 	}
 }
 

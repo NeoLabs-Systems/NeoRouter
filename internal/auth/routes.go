@@ -1,10 +1,14 @@
 package auth
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neolabs-go/userid"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -12,9 +16,12 @@ import (
 // are public, so the wiring mounts them before the API's session middleware;
 // everything from /me on is wrapped here with Middleware.
 //
-// The account data endpoints (/auth/account/export, /export-keys, /delete) are
-// registered here and delegate to the settings domain's AccountData surface.
+// The account endpoints (export, export-keys, delete, email change, sessions)
+// are the shared neolabs-go/account handlers; the export itself comes from the
+// settings domain through Exporter and ExportKeys. Set every field before
+// calling Routes.
 func (s *Service) Routes(mux *http.ServeMux) {
+	s.account = s.newAccount()
 	signIn := func() *httpserver.SlidingWindow {
 		return httpserver.NewSlidingWindow(httpserver.SlidingWindowOptions{
 			Window: time.Minute, Limit: 10, Key: s.clientIP, Log: s.Log,
@@ -40,20 +47,25 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/auth/2fa/disable", s.Middleware(twoFactorLimit.Middleware(http.HandlerFunc(s.disableHandler))))
 	mux.Handle("POST /api/v1/auth/2fa/recovery-codes", s.Middleware(twoFactorLimit.Middleware(http.HandlerFunc(s.recoveryCodesHandler))))
 	mux.Handle("POST /api/v1/auth/logout", s.Middleware(http.HandlerFunc(s.logoutHandler)))
-	mux.Handle("POST /api/v1/auth/logout-all", s.Middleware(http.HandlerFunc(s.logoutAllHandler)))
+	mux.Handle("POST /api/v1/auth/logout-all", s.Middleware(s.account.SignOutEverywhere(false, nil)))
+	mux.Handle("GET /api/v1/auth/sessions", s.Middleware(s.account.ListSessions()))
+	mux.Handle("DELETE /api/v1/auth/sessions/{id}", s.Middleware(s.account.RevokeSession("id")))
 	mux.Handle("PUT /api/v1/auth/password", s.Middleware(http.HandlerFunc(s.changePasswordHandler)))
 	mux.Handle("PATCH /api/v1/auth/profile", s.Middleware(http.HandlerFunc(s.profileHandler)))
 
-	// Your own account: export it, export the saved keys, delete it. Each route
-	// gets its own 5-per-minute limiter.
-	accountLimit := func() *httpserver.SlidingWindow {
-		return httpserver.NewSlidingWindow(httpserver.SlidingWindowOptions{
+	// Your own account: export it, export the saved keys, delete it, change
+	// its address. Each asks for the password again (and the code when 2FA is
+	// on) and gets its own 5-per-minute limiter.
+	accountLimit := func(h http.Handler) http.Handler {
+		return s.Middleware(httpserver.NewSlidingWindow(httpserver.SlidingWindowOptions{
 			Window: time.Minute, Limit: 5, Key: s.userKey, Log: s.Log,
-		})
+		}).Middleware(h))
 	}
-	mux.Handle("POST /api/v1/auth/account/export", s.Middleware(accountLimit().Middleware(s.accountHandler("export"))))
-	mux.Handle("POST /api/v1/auth/account/export-keys", s.Middleware(accountLimit().Middleware(s.accountHandler("export-keys"))))
-	mux.Handle("POST /api/v1/auth/account/delete", s.Middleware(accountLimit().Middleware(s.accountHandler("delete"))))
+	mux.Handle("POST /api/v1/auth/account/export", accountLimit(s.account.Export(true)))
+	mux.Handle("POST /api/v1/auth/account/export-keys", accountLimit(http.HandlerFunc(s.exportKeysHandler)))
+	mux.Handle("POST /api/v1/auth/account/delete", accountLimit(s.account.DeleteAccount(account.DeleteOptions{Reauth: true})))
+	mux.Handle("PUT /api/v1/auth/email", accountLimit(s.account.ChangeEmail(s.emailDone)))
+	mux.Handle("POST /api/v1/auth/email/resend", accountLimit(s.account.ResendEmail(s.emailDone)))
 }
 
 // userKey is the rate limiter's default key, req.auth?.userId || req.ip.
@@ -67,6 +79,8 @@ func (s *Service) userKey(r *http.Request) string {
 type meResponse struct {
 	User      PublicUser      `json:"user"`
 	TwoFactor TwoFactorStatus `json:"twoFactor"`
+	// PendingEmail is the new address waiting for its confirmation link.
+	PendingEmail *string `json:"pendingEmail"`
 }
 
 type profileResponse struct {
@@ -176,7 +190,77 @@ func (s *Service) meHandler(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, s.log(), err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, meResponse{User: caller.User, TwoFactor: status})
+	pending, err := s.pendingEmail(r.Context(), caller.UserID)
+	if err != nil {
+		httpserver.WriteError(w, r, s.log(), err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, meResponse{User: caller.User, TwoFactor: status, PendingEmail: pending})
+}
+
+// pendingEmail is the address waiting for confirmation, nil when none.
+func (s *Service) pendingEmail(ctx context.Context, userID string) (*string, error) {
+	pending, err := s.account.Recovery.PendingEmail(ctx, userid.ID(userID))
+	if err != nil || pending == "" {
+		return nil, err
+	}
+	return &pending, nil
+}
+
+type emailResponse struct {
+	User         PublicUser `json:"user"`
+	PendingEmail *string    `json:"pendingEmail"`
+}
+
+// emailDone answers an email change or resend with the account and the
+// address waiting for confirmation.
+func (s *Service) emailDone(w http.ResponseWriter, r *http.Request, a account.Account, pending string) {
+	user, err := s.findUser(r.Context(), s.DB.R, string(a.ID))
+	if err != nil {
+		httpserver.WriteError(w, r, s.log(), err)
+		return
+	}
+	body := emailResponse{User: publicUser(user)}
+	if pending != "" {
+		body.PendingEmail = &pending
+	}
+	httpx.WriteJSON(w, http.StatusOK, body)
+}
+
+// exportKeysHandler serves POST /api/v1/auth/account/export-keys: the saved
+// provider keys leave in plain text, so it needs the password and 2FA.
+func (s *Service) exportKeysHandler(w http.ResponseWriter, r *http.Request) {
+	decoded, ok := readBody(w, r)
+	if !ok {
+		return
+	}
+	v := &validation{body: decoded}
+	password := v.str("currentPassword", 1, 1024)
+	code := v.strOptional("code", 64)
+	if err := v.err(); err != nil {
+		httpserver.WriteError(w, r, s.log(), err)
+		return
+	}
+	codeText := ""
+	if code != nil {
+		codeText = *code
+	}
+	userID := caller(r).UserID
+	if err := s.account.Reauth.Confirm(r.Context(), userid.ID(userID), password, codeText, true); err != nil {
+		httpserver.WriteError(w, r, s.log(), accountFailure(err))
+		return
+	}
+	if s.ExportKeys == nil {
+		httpserver.WriteError(w, r, s.log(), errors.New("auth: ExportKeys is not wired"))
+		return
+	}
+	document, err := s.ExportKeys(r.Context(), userID)
+	if err != nil {
+		httpserver.WriteError(w, r, s.log(), err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.WriteJSON(w, http.StatusOK, document)
 }
 
 func (s *Service) twoFactorStatusHandler(w http.ResponseWriter, r *http.Request) {
@@ -304,14 +388,6 @@ func (s *Service) logoutHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Logout(r.Context(), caller.SessionID); err != nil {
-		httpserver.WriteError(w, r, s.log(), err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (s *Service) logoutAllHandler(w http.ResponseWriter, r *http.Request) {
-	if err := s.LogoutAll(r.Context(), caller(r).UserID); err != nil {
 		httpserver.WriteError(w, r, s.log(), err)
 		return
 	}

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
@@ -74,7 +75,9 @@ func (h *harness) advance(d time.Duration) {
 
 const testPassword = "correct horse battery staple"
 
-func newHarness(t *testing.T) *harness {
+// newHarness serves auth over a fresh database. configure runs before the
+// routes are mounted, as the wiring sets every field first.
+func newHarness(t *testing.T, configure ...func(*auth.Service)) *harness {
 	t.Helper()
 	dir := t.TempDir()
 	data := filepath.Join(dir, "data")
@@ -105,9 +108,15 @@ func newHarness(t *testing.T) *harness {
 		Log:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Settings: g,
 		HashCost: bcrypt.MinCost,
+		Exporter: &account.Exporter{Sections: []account.Section{{Key: "userId",
+			Value: func(_ context.Context, a account.Account) (any, error) { return a.ID, nil }}}},
+	}
+	for _, fn := range configure {
+		fn(service)
 	}
 	mux := http.NewServeMux()
 	service.Routes(mux)
+	mux.Handle("DELETE /api/v1/admin/users/{id}", service.Middleware(service.AdminOnly(service.AdminDeleteAccount())))
 	h := &harness{t: t, service: service, db: db, gate: g, handler: mux, cfg: cfg, password: testPassword, clock: time.Now()}
 	service.Now = h.now
 	return h

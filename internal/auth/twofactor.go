@@ -135,11 +135,7 @@ func (s *Service) AssertPassword(ctx context.Context, userID, password string) e
 
 func (s *Service) assertPassword(ctx context.Context, userID, password string) error {
 	right, err := s.throttled(ctx, lockout.ConfirmKey(userID), "password", confirmLocked, func() (bool, error) {
-		hash, found, err := s.passwordHash(ctx, userID)
-		if err != nil {
-			return false, err
-		}
-		return found && passhash.Verify(hash, password), nil
+		return s.passwordMatches(ctx, userID, password)
 	})
 	if err != nil {
 		return err
@@ -329,24 +325,4 @@ func (s *Service) verifyCode(ctx context.Context, userID, code string) (bool, er
 	return s.throttled(ctx, signInKey(userID), "code", signInLocked, func() (bool, error) {
 		return s.matchCode(ctx, userID, code)
 	})
-}
-
-// Confirm is what a step that matters (turning 2FA off, exporting data, deleting
-// the account) asks for: the password again, and a code when 2FA is on.
-// requireFactor refuses outright when 2FA is off.
-func (s *Service) Confirm(ctx context.Context, userID, currentPassword, code string, requireFactor bool) error {
-	if err := s.assertPassword(ctx, userID, currentPassword); err != nil {
-		return err
-	}
-	enabled, err := s.twoFactorEnabled(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if !enabled {
-		if requireFactor {
-			return httpserver.New(http.StatusForbidden, "TWO_FACTOR_REQUIRED", "Turn on two-factor authentication first.")
-		}
-		return nil
-	}
-	return s.assertCode(ctx, userID, code)
 }

@@ -88,25 +88,3 @@ func (s *Service) SetUserRole(ctx context.Context, actorID, userID, role string)
 	}
 	return nil
 }
-
-// DeleteUser removes an account and everything that cascades from it.
-func (s *Service) DeleteUser(ctx context.Context, actorID, userID string) error {
-	if actorID == userID {
-		return httpserver.New(http.StatusBadRequest, "CANNOT_DELETE_SELF", "You cannot delete your own account.")
-	}
-	if s.BeforeDelete != nil {
-		s.BeforeDelete(ctx, userID)
-	}
-	result, err := s.DB.W.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, userID)
-	if err != nil {
-		return fmt.Errorf("auth: delete user: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("auth: delete user: %w", err)
-	}
-	if changed == 0 {
-		return httpserver.New(http.StatusNotFound, "USER_NOT_FOUND", "This account does not exist.")
-	}
-	return s.LogoutAll(ctx, userID)
-}

@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/NeoLabs-Systems/neolabs-go/servicemail"
+	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/fxamacker/cbor/v2"
 )
 
@@ -41,18 +42,28 @@ func (h *harness) postForm(target string, values url.Values) response {
 	return response{status: recorder.Code, body: recorder.Body.Bytes(), header: recorder.Header()}
 }
 
-func TestPasswordResetByMail(t *testing.T) {
-	h := newHarness(t)
-	h.registerAdmin()
+// withMail switches service mail on, delivering into box.
+func withMail(box *mailbox) func(*auth.Service) {
+	return func(s *auth.Service) {
+		s.Mailer = box
+		s.Mail = servicemail.Config{Enabled: true, PublicURL: "https://router.example.test", TokenTTLHours: 1}
+	}
+}
 
-	options := h.do("GET", "/api/v1/auth/options", nil, "")
+func TestPasswordResetByMail(t *testing.T) {
+	off := newHarness(t)
+	off.registerAdmin()
+	options := off.do("GET", "/api/v1/auth/options", nil, "")
 	if path(t, options.object(t), "passwordReset") != false {
 		t.Fatalf("without mail the reset is off: %s", options.body)
 	}
 
 	box := &mailbox{}
-	h.service.Mailer = box
-	h.service.Mail = servicemail.Config{Enabled: true, PublicURL: "https://router.example.test", TokenTTLHours: 1}
+	h := newHarness(t, withMail(box))
+	h.registerAdmin()
+	if options := h.do("GET", "/api/v1/auth/options", nil, ""); path(t, options.object(t), "passwordReset") != true {
+		t.Fatalf("with mail the reset is on: %s", options.body)
+	}
 	if forgot := h.do("POST", "/api/v1/auth/password/forgot", map[string]any{"account": "nobody"}, ""); forgot.status != http.StatusOK {
 		t.Fatalf("forgot: %d %s", forgot.status, forgot.body)
 	}
@@ -76,8 +87,9 @@ func TestPasswordResetByMail(t *testing.T) {
 	submit := func(password string) response {
 		return h.postForm(link.Path, url.Values{"token": {token}, "password": {password}, "confirmPassword": {password}})
 	}
-	if weak := submit("aaaaaaaaaaaa"); weak.status != http.StatusBadRequest {
-		t.Fatalf("weak password: %d", weak.status)
+	// A refused password is shown on the page and leaves the link usable.
+	if weak := submit("aaaaaaaaaaaa"); weak.status != http.StatusBadRequest || !strings.Contains(string(weak.body), "#b91c1c") {
+		t.Fatalf("weak password: %d %s", weak.status, weak.body)
 	}
 	if done := submit("violet-Harbor-9-lantern"); done.status != http.StatusOK {
 		t.Fatalf("reset: %d %s", done.status, done.body)
@@ -85,8 +97,8 @@ func TestPasswordResetByMail(t *testing.T) {
 	if me := h.do("GET", "/api/v1/auth/me", nil, h.token); me.status != http.StatusUnauthorized {
 		t.Fatalf("a reset signs every session out: %d", me.status)
 	}
-	if again := submit("another-Harbor-9-lantern"); again.status != http.StatusBadRequest {
-		t.Fatalf("the link works once: %d", again.status)
+	if again := submit("another-Harbor-9-lantern"); again.status != http.StatusBadRequest || !strings.Contains(string(again.body), "invalid or expired") {
+		t.Fatalf("the link works once: %d %s", again.status, again.body)
 	}
 	login := h.do("POST", "/api/v1/auth/login", map[string]any{"account": "admin", "password": "violet-Harbor-9-lantern"}, "")
 	if login.status != http.StatusOK {

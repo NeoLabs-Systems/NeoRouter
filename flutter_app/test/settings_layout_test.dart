@@ -16,6 +16,8 @@ class _SettingsClient extends BackendClient {
   @override
   Future<Map<String, dynamic>> get(String path) async => switch (path) {
         '/api/v1/auth/2fa' => <String, dynamic>{'enabled': false},
+        '/api/v1/auth/me' => <String, dynamic>{'twoFactor': <String, dynamic>{'enabled': false}, 'pendingEmail': null},
+        '/api/v1/auth/sessions' => <String, dynamic>{'sessions': <Object>[]},
         _ => throw StateError(path),
       };
 }

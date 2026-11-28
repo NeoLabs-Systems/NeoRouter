@@ -1766,14 +1766,6 @@ class AppL10nDe extends AppL10n {
   String get accountDeleted => 'Ihr Konto wurde gelöscht.';
 
   @override
-  String get accountConfirmPassword =>
-      'Geben Sie Ihr Passwort ein, um fortzufahren.';
-
-  @override
-  String get accountConfirmPasswordCode =>
-      'Geben Sie Ihr Passwort und einen Code aus Ihrer Authenticator-App ein.';
-
-  @override
   String get accountExported => 'Heruntergeladen.';
 
   @override
@@ -1786,6 +1778,57 @@ class AppL10nDe extends AppL10n {
   @override
   String get accountTooManyTries =>
       'Zu viele falsche Versuche. Warten Sie ein paar Minuten und versuchen Sie es dann noch einmal.';
+
+  @override
+  String accountTypeToConfirm(String name) {
+    return 'Zum Bestätigen $name eingeben';
+  }
+
+  @override
+  String get accountKeysGroupTitle => 'Gespeicherte API-Schlüssel';
+
+  @override
+  String get sessionsTitle => 'Angemeldete Geräte';
+
+  @override
+  String get sessionsHint =>
+      'Melden Sie ein Gerät ab, wenn Sie es nicht mehr nutzen oder nicht erkennen.';
+
+  @override
+  String get sessionsCurrent => 'Dieses Gerät';
+
+  @override
+  String get sessionsEmpty => 'Keine angemeldeten Geräte.';
+
+  @override
+  String get sessionsUnknownDevice => 'Unbekanntes Gerät';
+
+  @override
+  String sessionsSignedIn(String date) {
+    return 'Angemeldet am $date';
+  }
+
+  @override
+  String get emailChangeTitle => 'E-Mail ändern';
+
+  @override
+  String emailChangeMessage(String email) {
+    return 'Bestätigen Sie mit Ihrem Passwort, um $email zu verwenden.';
+  }
+
+  @override
+  String emailPending(String email) {
+    return '$email wartet auf Bestätigung. Öffnen Sie den dorthin gesendeten Link.';
+  }
+
+  @override
+  String get emailUnconfirmed => 'Diese Adresse ist noch nicht bestätigt.';
+
+  @override
+  String get emailResend => 'Link erneut senden';
+
+  @override
+  String get emailLinkSent => 'Bestätigungslink gesendet.';
 
   @override
   String get accountWrongCode =>

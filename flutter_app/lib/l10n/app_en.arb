@@ -991,12 +991,52 @@
   "accountDelete": "Delete account",
   "accountDeleteConfirm": "Everything in this account is deleted for good. Export your data first if you want to keep it.",
   "accountDeleted": "Your account was deleted.",
-  "accountConfirmPassword": "Enter your password to continue.",
-  "accountConfirmPasswordCode": "Enter your password and a code from your authenticator app.",
   "accountExported": "Downloaded.",
   "accountLastAdmin": "You are the only admin. Make someone else an admin first.",
   "accountWrongPassword": "The password is not correct.",
   "accountTooManyTries": "Too many wrong tries. Wait a few minutes and try again.",
+  "accountTypeToConfirm": "Type {name} to confirm",
+  "@accountTypeToConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountKeysGroupTitle": "Saved API keys",
+  "sessionsTitle": "Signed-in devices",
+  "sessionsHint": "Sign a device out if you no longer use it or do not recognise it.",
+  "sessionsCurrent": "This device",
+  "sessionsEmpty": "No signed-in devices.",
+  "sessionsUnknownDevice": "Unknown device",
+  "sessionsSignedIn": "Signed in {date}",
+  "@sessionsSignedIn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "emailChangeTitle": "Change email",
+  "emailChangeMessage": "Confirm with your password to use {email}.",
+  "@emailChangeMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailPending": "{email} is waiting for confirmation. Open the link sent there.",
+  "@emailPending": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailUnconfirmed": "This address is not confirmed yet.",
+  "emailResend": "Send link again",
+  "emailLinkSent": "Confirmation link sent.",
   "accountWrongCode": "That code did not work. A code works once, so wait for the next one.",
   "twoFactorTitle": "Two-factor authentication",
   "twoFactorOn": "2FA on",

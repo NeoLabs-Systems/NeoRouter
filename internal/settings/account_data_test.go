@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,15 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
-	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
+	"github.com/NeoLabs-Systems/neolabs-go/userid"
 )
 
 const (
-	testPassword    = "correct-horse-battery"
-	testSecret      = "good-key"
-	testExportedAt  = "2026-02-01T12:00:00.000Z"
-	testTwoFactorOK = "123456"
+	testSecret     = "good-key"
+	testExportedAt = "2026-02-01T12:00:00.000Z"
 )
 
 // accountFixture is an AccountData with the other domains' hooks recorded.
@@ -42,22 +42,6 @@ func newAccountFixture(t *testing.T) *accountFixture {
 		Log:    slog.New(slog.DiscardHandler),
 		Sealer: testCrypt(t),
 		Now:    func() time.Time { return time.Date(2026, 2, 1, 12, 0, 0, 0, time.UTC) },
-	}
-	// The password (and code) confirmation of auth two_factor_service.confirm.
-	fixture.TwoFactorConfirm = func(_ context.Context, userID string, creds Credentials, requireFactor bool) error {
-		if creds.CurrentPassword != testPassword {
-			return httpserver.New(http.StatusUnauthorized, "INVALID_PASSWORD", "The current password is incorrect.")
-		}
-		if !fixture.twoFactorOn[userID] {
-			if requireFactor {
-				return httpserver.New(http.StatusForbidden, "TWO_FACTOR_REQUIRED", "Turn on two-factor authentication first.")
-			}
-			return nil
-		}
-		if creds.Code != testTwoFactorOK {
-			return httpserver.New(http.StatusUnauthorized, "INVALID_TWO_FACTOR", "The code is not valid.")
-		}
-		return nil
 	}
 	fixture.TwoFactorEnabled = func(_ context.Context, userID string) (bool, error) { return fixture.twoFactorOn[userID], nil }
 	fixture.RoutingGroups = func(context.Context, string) (json.RawMessage, error) { return fixture.groups, nil }
@@ -172,65 +156,59 @@ const wantExport = `{` +
 	`"mediaJobs":[{"id":"m1","capability":"image","model_label":null,"status":"done",` +
 	`"created_at":1767225600000,"request":{"prompt":"x"},"result":null}]}`
 
+// export writes the account export the way the auth route does.
+func (f *accountFixture) export(t *testing.T, userID, username string) (string, error) {
+	t.Helper()
+	var out bytes.Buffer
+	exporter := f.Exporter()
+	err := exporter.WriteTo(context.Background(), &out, account.Account{ID: userid.ID(userID), Username: username}, f.Now())
+	return out.String(), err
+}
+
 func TestExportData(t *testing.T) {
 	fixture := newAccountFixture(t)
 	seed(t, fixture.DB)
 
-	data, err := fixture.ExportData(context.Background(), "u-ada", Credentials{CurrentPassword: testPassword})
+	encoded, err := fixture.export(t, "u-ada", "ada")
 	if err != nil {
 		t.Fatalf("export data: %v", err)
 	}
-	encoded, err := marshalNoEscape(data)
-	if err != nil {
-		t.Fatalf("encode export: %v", err)
-	}
-	if string(encoded) != wantExport {
+	if encoded != wantExport {
 		t.Fatalf("export =\n%s\nwant\n%s", encoded, wantExport)
 	}
 	// No secret leaves the server in the data export: the saved key, the
 	// password hash, the key hash and every encrypted column stay behind.
 	for _, secret := range []string{testSecret, "password_hash", "key_hash", "secret_encrypted", "token_hash",
 		"sealed-peer", "hash-ada"} {
-		if strings.Contains(string(encoded), secret) {
+		if strings.Contains(encoded, secret) {
 			t.Fatalf("the export leaks %q", secret)
 		}
 	}
+	if name := fixture.Exporter().Filename(account.Account{Username: "ada"}, fixture.Now()); name != "neorouter-account-ada-2026-02-01.json" {
+		t.Fatalf("filename = %q", name)
+	}
 }
 
-func TestExportDataNeedsThePassword(t *testing.T) {
+func TestExportDataOfAnUnknownAccount(t *testing.T) {
 	fixture := newAccountFixture(t)
 	seed(t, fixture.DB)
-	ctx := context.Background()
-
-	_, err := fixture.ExportData(ctx, "u-ada", Credentials{CurrentPassword: "wrong-password-1"})
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusUnauthorized || httpErr.Code != "INVALID_PASSWORD" {
-		t.Fatalf("wrong password: %d %s", httpErr.Status, httpErr.Code)
-	}
-
-	_, err = fixture.ExportData(ctx, "u-nobody", Credentials{CurrentPassword: testPassword})
+	_, err := fixture.export(t, "u-nobody", "nobody")
 	httpErr := httpError(t, err)
-	if httpErr.Status != http.StatusNotFound || httpErr.Code != "USER_NOT_FOUND" ||
-		httpErr.Message != "This account does not exist." {
+	if httpErr.Status != http.StatusNotFound || httpErr.Code != "USER_NOT_FOUND" {
 		t.Fatalf("unknown account: %d %s %q", httpErr.Status, httpErr.Code, httpErr.Message)
 	}
 }
 
-func TestExportDataWithTwoFactorNeedsACode(t *testing.T) {
+func TestExportDataReportsTwoFactor(t *testing.T) {
 	fixture := newAccountFixture(t)
 	seed(t, fixture.DB)
 	fixture.twoFactorOn["u-ada"] = true
-	ctx := context.Background()
-
-	_, err := fixture.ExportData(ctx, "u-ada", Credentials{CurrentPassword: testPassword})
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusUnauthorized || httpErr.Code != "INVALID_TWO_FACTOR" {
-		t.Fatalf("missing code: %d %s", httpErr.Status, httpErr.Code)
-	}
-	data, err := fixture.ExportData(ctx, "u-ada", Credentials{CurrentPassword: testPassword, Code: testTwoFactorOK})
+	encoded, err := fixture.export(t, "u-ada", "ada")
 	if err != nil {
-		t.Fatalf("export with a code: %v", err)
+		t.Fatalf("export: %v", err)
 	}
-	if !data.TwoFactor.Enabled {
-		t.Fatalf("twoFactor.enabled = false, want true")
+	if !strings.Contains(encoded, `"twoFactor":{"enabled":true}`) {
+		t.Fatalf("twoFactor.enabled should be true: %s", encoded)
 	}
 }
 
@@ -247,30 +225,8 @@ const wantKeys = `{` +
 func TestExportKeys(t *testing.T) {
 	fixture := newAccountFixture(t)
 	seed(t, fixture.DB)
-	fixture.twoFactorOn["u-ada"] = true
 	ctx := context.Background()
-	creds := Credentials{CurrentPassword: testPassword, Code: testTwoFactorOK}
-
-	// The keys leave the server in plain text, so two-factor is required even
-	// when the account has it off.
-	fixture.twoFactorOn["u-ada"] = false
-	_, err := fixture.ExportKeys(ctx, "u-ada", creds)
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusForbidden || httpErr.Code != "TWO_FACTOR_REQUIRED" {
-		t.Fatalf("without two-factor: %d %s", httpErr.Status, httpErr.Code)
-	}
-	fixture.twoFactorOn["u-ada"] = true
-
-	// Every step confirms the password and the code again.
-	_, err = fixture.ExportKeys(ctx, "u-ada", Credentials{CurrentPassword: testPassword, Code: "000000"})
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusUnauthorized || httpErr.Code != "INVALID_TWO_FACTOR" {
-		t.Fatalf("wrong code: %d %s", httpErr.Status, httpErr.Code)
-	}
-	_, err = fixture.ExportKeys(ctx, "u-ada", Credentials{CurrentPassword: "wrong-password-1", Code: testTwoFactorOK})
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusUnauthorized || httpErr.Code != "INVALID_PASSWORD" {
-		t.Fatalf("wrong password: %d %s", httpErr.Status, httpErr.Code)
-	}
-
-	exported, err := fixture.ExportKeys(ctx, "u-ada", creds)
+	exported, err := fixture.ExportKeys(ctx, "u-ada")
 	if err != nil {
 		t.Fatalf("export keys: %v", err)
 	}
@@ -303,8 +259,7 @@ func TestExportKeysSkipsConnectionsWithoutSecrets(t *testing.T) {
 		"u-bob", "bob", "bob@example.test", "hash-bob", "user")
 	exec(t, fixture.DB, `INSERT INTO provider_accounts (id, user_id, definition_id, slug, label, options_json, billing_mode)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`, "acc-2", "u-bob", "custom_openai", "custom-openai", "No key", `{"region":"eu"}`, "paid")
-	fixture.twoFactorOn["u-bob"] = true
-	exported, err := fixture.ExportKeys(context.Background(), "u-bob", Credentials{CurrentPassword: testPassword, Code: testTwoFactorOK})
+	exported, err := fixture.ExportKeys(context.Background(), "u-bob")
 	if err != nil {
 		t.Fatalf("export keys: %v", err)
 	}
@@ -330,10 +285,8 @@ func TestExportKeysUsesPublicBillingForPaidPlans(t *testing.T) {
 		options_json, billing_mode, prepaid, classification, overflow_policy, slot_wait_ms)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"acc-2", "u-bob", "custom_openai", "custom-openai", "Plan", sealed, `{}`, "paid", 3, "free", "queue", 1500)
-	fixture.twoFactorOn["u-bob"] = true
 
-	exported, err := fixture.ExportKeys(context.Background(), "u-bob",
-		Credentials{CurrentPassword: testPassword, Code: testTwoFactorOK})
+	exported, err := fixture.ExportKeys(context.Background(), "u-bob")
 	if err != nil {
 		t.Fatalf("export keys: %v", err)
 	}
@@ -346,113 +299,16 @@ func TestExportKeysUsesPublicBillingForPaidPlans(t *testing.T) {
 	}
 }
 
-func TestDeleteAccount(t *testing.T) {
+// Leaving the pools is what runs before an account is deleted: every pool is
+// told, and one that cannot be reached does not keep the account alive.
+func TestLeavePools(t *testing.T) {
 	fixture := newAccountFixture(t)
 	seed(t, fixture.DB)
 	fixture.leaveErr = errors.New("partner unreachable")
-	ctx := context.Background()
-
-	if err := fixture.DeleteAccount(ctx, "u-ada", Credentials{CurrentPassword: "wrong-password-1"}); err == nil {
-		t.Fatalf("the password must be confirmed")
-	}
-	if err := fixture.DeleteAccount(ctx, "u-ada", Credentials{CurrentPassword: testPassword}); err != nil {
-		t.Fatalf("delete account: %v", err)
+	if err := fixture.LeavePools(context.Background(), "u-ada"); err != nil {
+		t.Fatalf("leave pools: %v", err)
 	}
 	if len(fixture.leftPools) != 1 || fixture.leftPools[0] != "pool-1" {
 		t.Fatalf("the pools were not left: %v", fixture.leftPools)
-	}
-	if len(fixture.audits) != 1 {
-		t.Fatalf("audit events = %v, want one", fixture.audits)
-	}
-	event := fixture.audits[0]
-	if event.Action != "account.deleted" || event.ActorUserID != nil || event.SubjectUserID != nil {
-		t.Fatalf("audit event = %+v", event)
-	}
-	if detail, ok := event.Detail.(map[string]string); !ok || detail["username"] != "ada" {
-		t.Fatalf("audit detail = %v", event.Detail)
-	}
-	var users, settings, keys int
-	if err := fixture.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE id = 'u-ada'`).Scan(&users); err != nil {
-		t.Fatalf("count users: %v", err)
-	}
-	if err := fixture.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_settings WHERE user_id = 'u-ada'`).Scan(&settings); err != nil {
-		t.Fatalf("count settings: %v", err)
-	}
-	if err := fixture.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM router_keys WHERE user_id = 'u-ada'`).Scan(&keys); err != nil {
-		t.Fatalf("count keys: %v", err)
-	}
-	if users != 0 || settings != 0 || keys != 0 {
-		t.Fatalf("the account and its rows must be gone: users=%d settings=%d keys=%d", users, settings, keys)
-	}
-}
-
-func TestDeleteAccountLastAdmin(t *testing.T) {
-	fixture := newAccountFixture(t)
-	seed(t, fixture.DB)
-	ctx := context.Background()
-
-	// u-admin is the only active admin, so the server would have nobody to run
-	// it if they left.
-	err := fixture.DeleteAccount(ctx, "u-admin", Credentials{CurrentPassword: testPassword})
-	httpErr := httpError(t, err)
-	if httpErr.Status != http.StatusConflict || httpErr.Code != "LAST_ADMIN" ||
-		httpErr.Message != "You are the only admin. Make someone else an admin first." {
-		t.Fatalf("last admin: %d %s %q", httpErr.Status, httpErr.Code, httpErr.Message)
-	}
-	var users int
-	if err := fixture.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&users); err != nil {
-		t.Fatalf("count users: %v", err)
-	}
-	if users != 2 {
-		t.Fatalf("nobody should be deleted, users=%d", users)
-	}
-
-	// A disabled admin does not count, and with a second active admin the first
-	// one may go.
-	exec(t, fixture.DB, `UPDATE users SET role = 'admin', disabled_at = '2026-01-09T00:00:00.000Z' WHERE id = 'u-ada'`)
-	if err := fixture.DeleteAccount(ctx, "u-admin", Credentials{CurrentPassword: testPassword}); httpError(t, err).Code != "LAST_ADMIN" {
-		t.Fatalf("a disabled admin must not count as one")
-	}
-	exec(t, fixture.DB, `UPDATE users SET disabled_at = NULL WHERE id = 'u-ada'`)
-	if err := fixture.DeleteAccount(ctx, "u-admin", Credentials{CurrentPassword: testPassword}); err != nil {
-		t.Fatalf("delete with two admins: %v", err)
-	}
-}
-
-func TestDeleteAccountUnknownUser(t *testing.T) {
-	fixture := newAccountFixture(t)
-	seed(t, fixture.DB)
-	err := fixture.DeleteAccount(context.Background(), "u-nobody", Credentials{CurrentPassword: testPassword})
-	httpErr := httpError(t, err)
-	if httpErr.Status != http.StatusNotFound || httpErr.Code != "USER_NOT_FOUND" {
-		t.Fatalf("unknown account: %d %s", httpErr.Status, httpErr.Code)
-	}
-}
-
-func TestDeleteAccountWithTwoFactorNeedsACode(t *testing.T) {
-	fixture := newAccountFixture(t)
-	seed(t, fixture.DB)
-	fixture.twoFactorOn["u-ada"] = true
-	ctx := context.Background()
-
-	err := fixture.DeleteAccount(ctx, "u-ada", Credentials{CurrentPassword: testPassword})
-	if httpErr := httpError(t, err); httpErr.Status != http.StatusUnauthorized || httpErr.Code != "INVALID_TWO_FACTOR" {
-		t.Fatalf("missing code: %d %s", httpErr.Status, httpErr.Code)
-	}
-	if err := fixture.DeleteAccount(ctx, "u-ada",
-		Credentials{CurrentPassword: testPassword, Code: testTwoFactorOK}); err != nil {
-		t.Fatalf("delete with a code: %v", err)
-	}
-}
-
-func TestExportDataNeedsItsWiring(t *testing.T) {
-	fixture := newAccountFixture(t)
-	exec(t, fixture.DB, `INSERT INTO users (id, username, email, password_hash, role) VALUES (?, ?, ?, ?, ?)`,
-		"u-bob", "bob", "bob@example.test", "hash-bob", "user")
-	ctx := context.Background()
-	fixture.TwoFactorConfirm = nil
-	if _, err := fixture.ExportData(ctx, "u-bob", Credentials{CurrentPassword: testPassword}); err == nil ||
-		!strings.Contains(err.Error(), "TwoFactorConfirm") {
-		t.Fatalf("a missing confirmation must be reported, got %v", err)
 	}
 }

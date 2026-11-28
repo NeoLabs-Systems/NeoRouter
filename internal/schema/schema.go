@@ -39,11 +39,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+2)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+3)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -324,4 +324,19 @@ func columns(ctx context.Context, db *sql.DB) (map[string]map[string]bool, error
 		out[table] = cols
 	}
 	return out, nil
+}
+
+// emailVerified (step 44) records when an account's address was proven by a
+// confirmation link, for the shared email change. NeoRouter has always mailed
+// password reset links to the address given at registration, so the addresses
+// already stored count as confirmed.
+func emailVerified(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE users ADD COLUMN email_verified_at TEXT;
+UPDATE users SET email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE email <> '';
+`)
+	if err != nil {
+		return fmt.Errorf("schema: email verified: %w", err)
+	}
+	return nil
 }

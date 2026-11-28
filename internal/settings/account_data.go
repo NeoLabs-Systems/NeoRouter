@@ -6,11 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
-	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
 // Format is the export document version.
@@ -28,13 +27,6 @@ var internalDefinitions = []string{"neorouter_peer"}
 // prepaidModes maps the stored prepaid marker to the paid arrangement it names.
 var prepaidModes = map[int64]string{1: "plan", 2: "plan_paid", 3: "flat_rate"}
 
-// Credentials is the confirmation a person types before exporting or deleting
-// their account: the current password and, when two-factor is on, a code.
-type Credentials struct {
-	CurrentPassword string
-	Code            string
-}
-
 // AuditEvent is one teams audit row.
 type AuditEvent struct {
 	Action        string
@@ -43,20 +35,18 @@ type AuditEvent struct {
 	Detail        any
 }
 
-// AccountData is what a person can do with their own account: take everything
-// with them, take the provider keys they saved, or delete the account.
+// AccountData is the account's own data: everything stored for a person as
+// an export (Exporter, for neolabs-go/account), the provider keys they saved
+// (ExportKeys), and the pools they leave before their account is deleted.
 //
-// Every step asks for the password again and, when two-factor is on, for a code;
-// exporting the keys requires two-factor either way, because they leave the
-// server in plain text.
+// The routes (POST /api/v1/auth/account/export, /export-keys and /delete)
+// belong to auth, which asks for the password again and, when two-factor is
+// on, for a code; exporting the keys requires two-factor either way, because
+// they leave the server in plain text.
 //
-// TwoFactorConfirm, TwoFactorEnabled, RoutingGroups, RecordAudit and LeavePool
-// belong to other domains and must be wired by internal/app; ProviderLabel is
-// optional. AccountData never imports them.
-//
-// The routes that serve these methods (POST /api/v1/auth/account/export,
-// /export-keys and /delete) belong to auth; they set Cache-Control: no-store on
-// the two exports.
+// TwoFactorEnabled, RoutingGroups, RecordAudit and LeavePool belong to other
+// domains and must be wired by internal/app; ProviderLabel is optional.
+// AccountData never imports them.
 type AccountData struct {
 	DB     *dbx.DB
 	Log    *slog.Logger
@@ -64,12 +54,6 @@ type AccountData struct {
 	// Now is the clock the exportedAt timestamps come from; nil means time.Now.
 	Now func() time.Time
 
-	// TwoFactorConfirm is auth two_factor_service.confirm: it verifies the
-	// password, then the code when two-factor is on, and refuses outright when
-	// requireFactor is set and two-factor is off. It returns the *HttpError the
-	// route answers with (401 INVALID_PASSWORD, 403 TWO_FACTOR_REQUIRED, 401
-	// INVALID_TWO_FACTOR).
-	TwoFactorConfirm func(ctx context.Context, userID string, creds Credentials, requireFactor bool) error
 	// TwoFactorEnabled is two_factor_service.isEnabled.
 	TwoFactorEnabled func(ctx context.Context, userID string) (bool, error)
 	// RoutingGroups is routing/groups.list, the account's routing groups as JSON.
@@ -91,82 +75,74 @@ func (a *AccountData) log() *slog.Logger {
 	return slog.Default()
 }
 
-// exportedAt is the current time in ISO 8601 UTC with milliseconds.
-func (a *AccountData) exportedAt() string {
-	now := time.Now
+func (a *AccountData) now() time.Time {
 	if a.Now != nil {
-		now = a.Now
+		return a.Now()
 	}
-	return now().UTC().Format("2006-01-02T15:04:05.000Z")
+	return time.Now()
 }
 
-// ExportData bundles everything stored for this person, without secrets.
-func (a *AccountData) ExportData(ctx context.Context, userID string, creds Credentials) (*AccountExport, error) {
-	if err := a.confirm(ctx, userID, creds, false); err != nil {
-		return nil, err
-	}
-	user, err := a.userRow(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	exportedAt := a.exportedAt()
+// isoMillis is ISO 8601 UTC with milliseconds, as exports date themselves.
+func isoMillis(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
 
-	enabled, err := a.twoFactorEnabled(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	data := &AccountExport{
-		Format:     Format,
-		Kind:       exportKindAccount,
-		ExportedAt: exportedAt,
-		Profile: ExportProfile{
-			ID:          user.id,
-			Username:    user.username,
-			Email:       user.email,
-			DisplayName: user.displayName,
-			Role:        user.role,
-			CreatedAt:   user.createdAt,
-			LastLoginAt: user.lastLoginAt,
+// Exporter builds the account export: everything stored for this person,
+// without passwords, keys or other secrets, in the order of format 1.
+func (a *AccountData) Exporter() *account.Exporter {
+	return &account.Exporter{
+		Format: account.JSON,
+		Filename: func(acc account.Account, now time.Time) string {
+			return "neorouter-account-" + acc.Username + "-" + now.UTC().Format("2006-01-02") + ".json"
 		},
-		TwoFactor: ExportTwoFactor{Enabled: enabled},
+		Head: func(_ context.Context, _ account.Account, now time.Time) ([]account.Field, error) {
+			return []account.Field{{Key: "format", Value: Format}, {Key: "kind", Value: exportKindAccount},
+				{Key: "exportedAt", Value: isoMillis(now)}}, nil
+		},
+		Sections: []account.Section{
+			section("profile", a.profile),
+			section("twoFactor", func(ctx context.Context, userID string) (ExportTwoFactor, error) {
+				enabled, err := a.twoFactorEnabled(ctx, userID)
+				return ExportTwoFactor{Enabled: enabled}, err
+			}),
+			section("settings", a.listSettings),
+			section("connections", a.listConnections),
+			section("routingGroups", a.routingGroups),
+			section("routingProfiles", a.listRoutingProfiles),
+			section("routerKeys", a.listRouterKeys),
+			section("team", a.team),
+			section("pools", a.listPools),
+			section("requests", a.listRequests),
+			section("mediaJobs", a.listMediaJobs),
+		},
+		Now: a.Now,
 	}
-	if data.Settings, err = a.listSettings(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.Connections, err = a.listConnections(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.RoutingGroups, err = a.routingGroups(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.RoutingProfiles, err = a.listRoutingProfiles(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.RouterKeys, err = a.listRouterKeys(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.Team, err = a.team(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.Pools, err = a.listPools(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.Requests, err = a.listRequests(ctx, userID); err != nil {
-		return nil, err
-	}
-	if data.MediaJobs, err = a.listMediaJobs(ctx, userID); err != nil {
-		return nil, err
-	}
-	a.log().Info("Account data exported", "userId", userID)
-	return data, nil
 }
 
-// ExportKeys returns the provider keys this person saved, in plain text. It
-// needs two-factor authentication, because the keys leave the server.
-func (a *AccountData) ExportKeys(ctx context.Context, userID string, creds Credentials) (*KeysExport, error) {
-	if err := a.confirm(ctx, userID, creds, true); err != nil {
-		return nil, err
-	}
+// section is one export block read for the account.
+func section[T any](key string, read func(ctx context.Context, userID string) (T, error)) account.Section {
+	return account.Section{Key: key, Value: func(ctx context.Context, acc account.Account) (any, error) {
+		value, err := read(ctx, string(acc.ID))
+		return value, err
+	}}
+}
+
+// profile is the account itself.
+func (a *AccountData) profile(ctx context.Context, userID string) (ExportProfile, error) {
+	user, err := a.userRow(ctx, userID)
+	return ExportProfile{
+		ID:          user.id,
+		Username:    user.username,
+		Email:       user.email,
+		DisplayName: user.displayName,
+		Role:        user.role,
+		CreatedAt:   user.createdAt,
+		LastLoginAt: user.lastLoginAt,
+	}, err
+}
+
+// ExportKeys returns the provider keys this person saved, in plain text. The
+// route confirms the password and a code first, because the keys leave the
+// server.
+func (a *AccountData) ExportKeys(ctx context.Context, userID string) (*KeysExport, error) {
 	// The account must exist even when it holds no keys.
 	if _, err := a.userRow(ctx, userID); err != nil {
 		return nil, err
@@ -234,50 +210,9 @@ func (a *AccountData) ExportKeys(ctx context.Context, userID string, creds Crede
 	return &KeysExport{
 		Format:     Format,
 		Kind:       exportKindKeys,
-		ExportedAt: a.exportedAt(),
+		ExportedAt: isoMillis(a.now()),
 		Keys:       keys,
 	}, nil
-}
-
-// DeleteAccount deletes the account and everything that belongs to it. Pools are
-// left first, so partners are told; the last admin cannot go, because the server
-// would have nobody to run it.
-func (a *AccountData) DeleteAccount(ctx context.Context, userID string, creds Credentials) error {
-	if err := a.confirm(ctx, userID, creds, false); err != nil {
-		return err
-	}
-	user, err := a.userRow(ctx, userID)
-	if err != nil {
-		return err
-	}
-	if user.role == "admin" {
-		var admins int64
-		if err := a.DB.R.QueryRowContext(ctx,
-			`SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled_at IS NULL`).Scan(&admins); err != nil {
-			return fmt.Errorf("settings: count admins: %w", err)
-		}
-		if admins <= 1 {
-			return httpserver.New(http.StatusConflict, "LAST_ADMIN",
-				"You are the only admin. Make someone else an admin first.")
-		}
-	}
-	if err := a.LeavePools(ctx, userID); err != nil {
-		return err
-	}
-	if a.RecordAudit == nil {
-		return errors.New("settings: RecordAudit is not wired")
-	}
-	// The account is gone, so the audit row names no actor and no subject; the
-	// username is kept because the row it came from is about to disappear.
-	a.RecordAudit(ctx, AuditEvent{
-		Action: "account.deleted",
-		Detail: map[string]string{"username": user.username},
-	})
-	if _, err := a.DB.W.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, userID); err != nil {
-		return fmt.Errorf("settings: delete account: %w", err)
-	}
-	a.log().Info("Account deleted by its owner", "userId", userID)
-	return nil
 }
 
 // LeavePools takes an account that is about to be deleted out of its pools, so
@@ -298,15 +233,6 @@ func (a *AccountData) LeavePools(ctx context.Context, userID string) error {
 		}
 	}
 	return nil
-}
-
-// confirm runs the password (and two-factor) confirmation that precedes every
-// account-data step.
-func (a *AccountData) confirm(ctx context.Context, userID string, creds Credentials, requireFactor bool) error {
-	if a.TwoFactorConfirm == nil {
-		return errors.New("settings: TwoFactorConfirm is not wired")
-	}
-	return a.TwoFactorConfirm(ctx, userID, creds, requireFactor)
 }
 
 func (a *AccountData) twoFactorEnabled(ctx context.Context, userID string) (bool, error) {

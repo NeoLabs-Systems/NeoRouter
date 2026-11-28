@@ -17,8 +17,10 @@ func TestAdminUserOperations(t *testing.T) {
 	assertHTTPError(t, self, http.StatusBadRequest, "CANNOT_DISABLE_SELF")
 	selfRole := h.service.SetUserRole(ctx, h.adminID, h.adminID, "user")
 	assertHTTPError(t, selfRole, http.StatusBadRequest, "CANNOT_CHANGE_OWN_ROLE")
-	selfDelete := h.service.DeleteUser(ctx, h.adminID, h.adminID)
-	assertHTTPError(t, selfDelete, http.StatusBadRequest, "CANNOT_DELETE_SELF")
+	if selfDelete := h.do("DELETE", "/api/v1/admin/users/"+h.adminID, nil, h.token); selfDelete.status != http.StatusBadRequest ||
+		selfDelete.code(t) != "CANNOT_DELETE_SELF" {
+		t.Fatalf("an admin deleting themselves: %d %s", selfDelete.status, selfDelete.body)
+	}
 	missing := h.service.SetUserRole(ctx, h.adminID, "does-not-exist", "admin")
 	assertHTTPError(t, missing, http.StatusNotFound, "USER_NOT_FOUND")
 
@@ -45,8 +47,8 @@ func TestAdminUserOperations(t *testing.T) {
 	if len(users) != 2 {
 		t.Fatalf("expected two accounts, got %d", len(users))
 	}
-	if err := h.service.DeleteUser(ctx, h.adminID, memberID); err != nil {
-		t.Fatalf("delete member: %v", err)
+	if deleted := h.do("DELETE", "/api/v1/admin/users/"+memberID, nil, h.token); deleted.status != http.StatusNoContent {
+		t.Fatalf("delete member: %d %s", deleted.status, deleted.body)
 	}
 	if users, err = h.service.ListUsers(ctx); err != nil || len(users) != 1 {
 		t.Fatalf("after deleting the member: %d users, %v", len(users), err)

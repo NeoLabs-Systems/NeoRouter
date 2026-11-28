@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/qrlogin"
 	"github.com/NeoLabs-Systems/neolabs-go/servicemail"
@@ -45,16 +46,25 @@ type Service struct {
 
 	// Settings answers whether registration is open beyond the first account.
 	Settings RegistrationGate
-	// AccountData exports and deletes the caller's own account (settings domain).
-	AccountData AccountData
-	// BeforeDelete runs before an administrator deletes an account, while its
-	// data is still there: the wiring leaves its pools.
+	// Exporter writes an account's data export (settings domain); the routes
+	// ask for the password and code first.
+	Exporter *account.Exporter
+	// ExportKeys returns the provider keys an account saved, in plain text
+	// (settings domain); the route asks for the password and a code first.
+	ExportKeys func(ctx context.Context, userID string) (any, error)
+	// BeforeDelete runs before an account is deleted, once the last-admin
+	// rule allowed it and while its data is still there: the wiring leaves
+	// its pools.
 	BeforeDelete func(ctx context.Context, userID string)
+	// RecordDeletion writes the audit entry of a deletion inside its
+	// transaction, before the account's rows go (teams domain).
+	RecordDeletion account.Step
 	// Secrets seals the second-factor secrets at rest. When nil the install's
 	// secret.key is used.
 	Secrets Secrets
-	// Mail is the service mail setup (NEOROUTER_EMAIL_*). Password reset is
-	// off unless it and its public URL are configured.
+	// Mail is the service mail setup (NEOROUTER_EMAIL_*). Password reset and
+	// email change confirmation are off unless it and its public URL are
+	// configured.
 	Mail servicemail.Config
 	// Mailer delivers mail; nil sends over SMTP with Mail.
 	Mailer servicemail.Mailer
@@ -72,11 +82,8 @@ type Service struct {
 	sealerCache  Secrets
 	sessionStore *sessionx.Store
 	qrStore      *qrlogin.Store
-
-	// attempts makes the lockout's check and record one step.
-	attempts   sync.Mutex
-	resetTries servicemail.AttemptLimiter
-	sending    sync.WaitGroup
+	// account is the shared account lifecycle, built by Routes.
+	account *account.Handlers
 
 	challenges challengeStore
 }
@@ -141,14 +148,17 @@ func (s *Service) sealer() (Secrets, error) {
 
 // PublicUser is an account as the API returns it.
 type PublicUser struct {
-	ID          string  `json:"id"`
-	Username    string  `json:"username"`
-	Email       string  `json:"email"`
-	DisplayName string  `json:"displayName"`
-	Role        string  `json:"role"`
-	Disabled    bool    `json:"disabled"`
-	CreatedAt   string  `json:"createdAt"`
-	LastLoginAt *string `json:"lastLoginAt"`
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	// EmailVerified is false while the address has not been proven by a
+	// confirmation link (set without one while service mail was off).
+	EmailVerified bool    `json:"emailVerified"`
+	DisplayName   string  `json:"displayName"`
+	Role          string  `json:"role"`
+	Disabled      bool    `json:"disabled"`
+	CreatedAt     string  `json:"createdAt"`
+	LastLoginAt   *string `json:"lastLoginAt"`
 }
 
 // Session is an issued bearer session. The token itself is returned once; only
@@ -173,19 +183,20 @@ type RequestContext struct {
 
 // userRow is one row of the users table.
 type userRow struct {
-	ID           string
-	Username     string
-	Email        string
-	DisplayName  sql.NullString
-	PasswordHash string
-	Role         string
-	DisabledAt   sql.NullString
-	CreatedAt    string
-	UpdatedAt    string
-	LastLoginAt  sql.NullString
+	ID              string
+	Username        string
+	Email           string
+	EmailVerifiedAt sql.NullString
+	DisplayName     sql.NullString
+	PasswordHash    string
+	Role            string
+	DisabledAt      sql.NullString
+	CreatedAt       string
+	UpdatedAt       string
+	LastLoginAt     sql.NullString
 }
 
-const userColumns = `id, username, email, display_name, password_hash, role, disabled_at, created_at, updated_at, last_login_at`
+const userColumns = `id, username, email, email_verified_at, display_name, password_hash, role, disabled_at, created_at, updated_at, last_login_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -193,7 +204,7 @@ type scanner interface {
 
 func scanUser(row scanner) (*userRow, error) {
 	var user userRow
-	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.DisplayName, &user.PasswordHash,
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.EmailVerifiedAt, &user.DisplayName, &user.PasswordHash,
 		&user.Role, &user.DisabledAt, &user.CreatedAt, &user.UpdatedAt, &user.LastLoginAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -214,14 +225,15 @@ func publicUser(user *userRow) PublicUser {
 		name = user.DisplayName.String
 	}
 	return PublicUser{
-		ID:          user.ID,
-		Username:    user.Username,
-		Email:       user.Email,
-		DisplayName: name,
-		Role:        user.Role,
-		Disabled:    user.DisabledAt.Valid,
-		CreatedAt:   user.CreatedAt,
-		LastLoginAt: stringPtr(user.LastLoginAt),
+		ID:            user.ID,
+		Username:      user.Username,
+		Email:         user.Email,
+		EmailVerified: user.EmailVerifiedAt.Valid,
+		DisplayName:   name,
+		Role:          user.Role,
+		Disabled:      user.DisabledAt.Valid,
+		CreatedAt:     user.CreatedAt,
+		LastLoginAt:   stringPtr(user.LastLoginAt),
 	}
 }
 

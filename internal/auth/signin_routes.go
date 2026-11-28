@@ -9,17 +9,12 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/apperr"
-	"github.com/NeoLabs-Systems/neolabs-go/authpages"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neolabs-go/qrlogin"
 	"github.com/NeoLabs-Systems/neolabs-go/ratelimit"
 	"github.com/NeoLabs-Systems/neolabs-go/webauthnx"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
-
-// forgotMinimumLatency covers the difference between looking an account up and
-// not finding one.
-const forgotMinimumLatency = 600 * time.Millisecond
 
 // The routes for QR sign-in, password reset and passkeys. The paths are the
 // shared NeoLabs ones under /api/v1.
@@ -40,9 +35,11 @@ func (s *Service) signInRoutes(mux *http.ServeMux) {
 	session := func(h http.HandlerFunc) http.Handler { return s.Middleware(h) }
 
 	mux.HandleFunc("GET /api/v1/auth/options", s.optionsHandler)
-	mux.Handle("POST /api/v1/auth/password/forgot", reset(s.forgotHandler))
-	mux.HandleFunc("GET "+passwordResetPath, s.resetPageHandler)
-	mux.Handle("POST "+passwordResetPath, reset(s.resetSubmitHandler))
+	mux.Handle("POST /api/v1/auth/password/forgot", reset(s.account.Forgot()))
+	mux.Handle("GET "+passwordResetPath, s.account.ResetPage())
+	mux.Handle("POST "+passwordResetPath, reset(s.account.ResetSubmit()))
+	mux.Handle("GET "+emailConfirmPath, s.account.ConfirmPage())
+	mux.Handle("POST "+emailConfirmPath, reset(s.account.ConfirmSubmit()))
 
 	mux.Handle("POST /api/v1/auth/webauthn/options", passkey(s.passkeyOptionsHandler))
 	mux.Handle("POST /api/v1/auth/webauthn/verify", passkey(s.passkeyVerifyHandler))
@@ -109,70 +106,6 @@ func (s *Service) optionsHandler(w http.ResponseWriter, r *http.Request) {
 		Registration: status.Open, Bootstrap: status.Bootstrap,
 		PasswordReset: s.PasswordResetEnabled(), MinPasswordLength: MinPassword,
 	})
-}
-
-func (s *Service) forgotHandler(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Account string `json:"account"`
-	}
-	if !decodeInto(w, r, &body) {
-		return
-	}
-	if len(body.Account) > 320 {
-		s.fail(w, r, invalid("account is too long."))
-		return
-	}
-	started := time.Now()
-	s.sendResetInBackground(r.Context(), body.Account)
-	time.Sleep(time.Until(started.Add(forgotMinimumLatency)))
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"success": true,
-		"message": "If that account has an email address, NeoRouter will send a password reset link.",
-	})
-}
-
-// resetPage renders the shared reset form. The token is in the address, so the
-// page is neither cached nor named as a referrer.
-func resetPage(w http.ResponseWriter, token, problem string, done bool) {
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	authpages.PasswordReset(w, "NeoRouter", passwordResetPath, token, problem, done)
-}
-
-const openFullLink = "Open the full password reset link from your NeoRouter email."
-
-func (s *Service) resetPageHandler(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(r.URL.Query().Get("token"))
-	if token == "" {
-		resetPage(w, "", openFullLink, false)
-		return
-	}
-	resetPage(w, token, "", false)
-}
-
-func (s *Service) resetSubmitHandler(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
-	token, password := strings.TrimSpace(r.PostFormValue("token")), r.PostFormValue("password")
-	switch {
-	case token == "":
-		resetPage(w, "", openFullLink, false)
-	case password != r.PostFormValue("confirmPassword"):
-		resetPage(w, token, "Passwords do not match.", false)
-	case len(password) > 1024:
-		resetPage(w, token, "The password is too long.", false)
-	default:
-		if err := s.resetPassword(r.Context(), token, password); err != nil {
-			message := "The password could not be changed. Please try again."
-			if known, ok := err.(*httpserver.HttpError); ok {
-				message = known.Message
-			} else {
-				s.log().Error("auth: password reset failed", "error", err)
-			}
-			resetPage(w, token, message, false)
-			return
-		}
-		resetPage(w, "", "", true)
-	}
 }
 
 type challengeResponse struct {

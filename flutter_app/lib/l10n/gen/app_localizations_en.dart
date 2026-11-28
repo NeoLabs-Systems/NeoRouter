@@ -1752,13 +1752,6 @@ class AppL10nEn extends AppL10n {
   String get accountDeleted => 'Your account was deleted.';
 
   @override
-  String get accountConfirmPassword => 'Enter your password to continue.';
-
-  @override
-  String get accountConfirmPasswordCode =>
-      'Enter your password and a code from your authenticator app.';
-
-  @override
   String get accountExported => 'Downloaded.';
 
   @override
@@ -1771,6 +1764,57 @@ class AppL10nEn extends AppL10n {
   @override
   String get accountTooManyTries =>
       'Too many wrong tries. Wait a few minutes and try again.';
+
+  @override
+  String accountTypeToConfirm(String name) {
+    return 'Type $name to confirm';
+  }
+
+  @override
+  String get accountKeysGroupTitle => 'Saved API keys';
+
+  @override
+  String get sessionsTitle => 'Signed-in devices';
+
+  @override
+  String get sessionsHint =>
+      'Sign a device out if you no longer use it or do not recognise it.';
+
+  @override
+  String get sessionsCurrent => 'This device';
+
+  @override
+  String get sessionsEmpty => 'No signed-in devices.';
+
+  @override
+  String get sessionsUnknownDevice => 'Unknown device';
+
+  @override
+  String sessionsSignedIn(String date) {
+    return 'Signed in $date';
+  }
+
+  @override
+  String get emailChangeTitle => 'Change email';
+
+  @override
+  String emailChangeMessage(String email) {
+    return 'Confirm with your password to use $email.';
+  }
+
+  @override
+  String emailPending(String email) {
+    return '$email is waiting for confirmation. Open the link sent there.';
+  }
+
+  @override
+  String get emailUnconfirmed => 'This address is not confirmed yet.';
+
+  @override
+  String get emailResend => 'Send link again';
+
+  @override
+  String get emailLinkSent => 'Confirmation link sent.';
 
   @override
   String get accountWrongCode =>

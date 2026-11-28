@@ -13,6 +13,8 @@ class AppUser {
   String get id => raw['id'] as String;
   String get username => raw['username'] as String;
   String get email => raw['email'] as String? ?? '';
+  /// False while the address waits for its confirmation link.
+  bool get emailVerified => raw['emailVerified'] != false;
   String get displayName => raw['displayName'] as String? ?? username;
   bool get isAdmin => raw['role'] == 'admin';
   bool get disabled => raw['disabled'] == true;

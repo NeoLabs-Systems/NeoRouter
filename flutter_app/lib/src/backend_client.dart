@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoDownload;
 
 class ApiException implements Exception {
   ApiException(this.message, {this.code, this.status});
@@ -97,6 +98,15 @@ class BackendClient {
     bool decode = true,
     Duration? timeout,
   }) async {
+    final response = await _request(method, path, body: body, timeout: timeout);
+    if (!decode || response.body.isEmpty || response.statusCode == 204) {
+      return response.bodyBytes;
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  /// Sends a request and throws [ApiException] for an error answer.
+  Future<http.Response> _request(String method, String path, {Object? body, Duration? timeout}) async {
     final uri = _uri(path);
     final encoded = body == null || body is List<int> ? null : jsonEncode(body);
     final headers = _headers(json: encoded != null);
@@ -132,10 +142,17 @@ class BackendClient {
         status: response.statusCode,
       );
     }
-    if (!decode || response.body.isEmpty || response.statusCode == 204) {
-      return response.bodyBytes;
-    }
-    return jsonDecode(utf8.decode(response.bodyBytes));
+    return response;
+  }
+
+  /// A file the server answers with, named by its Content-Disposition.
+  Future<NeoDownload> download(String method, String path, {Object? body, required String fallbackName}) async {
+    final response = await _request(method, path, body: body);
+    return NeoDownload(
+      bytes: response.bodyBytes,
+      filename: NeoDownload.filenameFrom(response.headers['content-disposition'], fallbackName),
+      mimeType: response.headers['content-type']?.split(';').first.trim() ?? 'application/octet-stream',
+    );
   }
 
   Future<Map<String, dynamic>> post(String path, [Object? body]) async => _object(await _send('POST', path, body: body));

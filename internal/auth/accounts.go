@@ -149,8 +149,11 @@ func (s *Service) Register(ctx context.Context, in RegisterInput, rc RequestCont
 	if bootstrap {
 		role = "admin"
 	}
+	// NeoRouter has no sign-up confirmation: the address given here is
+	// trusted, as it always was for password reset.
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO users (id, username, email, display_name, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO users (id, username, email, email_verified_at, display_name, password_hash, role)
+		VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?, ?, ?)`,
 		id, username, email, displayName, passwordHash, role); err != nil {
 		return LoginResult{}, fmt.Errorf("auth: create user: %w", err)
 	}
@@ -283,7 +286,9 @@ type ProfileUpdate struct {
 	Email       *string
 }
 
-// UpdateProfile changes the display name and email of an account.
+// UpdateProfile changes the display name of an account. The address changes
+// only through the email change route, which asks for the password and mails
+// a confirmation link; an email here must be the current one.
 func (s *Service) UpdateProfile(ctx context.Context, userID string, update ProfileUpdate) (PublicUser, error) {
 	user, err := s.findUser(ctx, s.DB.R, userID)
 	if err != nil {
@@ -292,17 +297,9 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, update Profi
 	if user == nil {
 		return PublicUser{}, httpserver.New(http.StatusNotFound, "USER_NOT_FOUND", "This account does not exist.")
 	}
-	email := user.Email
-	if update.Email != nil {
-		email = strings.ToLower(strings.TrimSpace(*update.Email))
-	}
-	var taken int
-	err = s.DB.R.QueryRowContext(ctx, `SELECT 1 FROM users WHERE email = ? AND id != ?`, email, userID).Scan(&taken)
-	if err == nil {
-		return PublicUser{}, httpserver.New(http.StatusConflict, "EMAIL_TAKEN", "This email is already in use.")
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return PublicUser{}, fmt.Errorf("auth: check email: %w", err)
+	if update.Email != nil && !strings.EqualFold(strings.TrimSpace(*update.Email), user.Email) {
+		return PublicUser{}, httpserver.New(http.StatusBadRequest, "EMAIL_CHANGE_NEEDS_CONFIRMATION",
+			"Change your email address from the account settings, with your password.")
 	}
 	displayName := user.DisplayName
 	if update.DisplayName != nil {
@@ -313,8 +310,8 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, update Profi
 		displayName = sql.NullString{String: name, Valid: true}
 	}
 	if _, err := s.DB.W.ExecContext(ctx,
-		`UPDATE users SET display_name = ?, email = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
-		displayName, email, userID); err != nil {
+		`UPDATE users SET display_name = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+		displayName, userID); err != nil {
 		return PublicUser{}, fmt.Errorf("auth: update profile: %w", err)
 	}
 	updated, err := s.findUser(ctx, s.DB.R, userID)

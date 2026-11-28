@@ -186,13 +186,7 @@ func (d *deps) mountAdminUsers(mux *http.ServeMux) {
 		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"users": users})
 	})
-	mux.HandleFunc("DELETE /api/v1/admin/users/{id}", func(w http.ResponseWriter, r *http.Request) {
-		if err := d.Auth.DeleteUser(r.Context(), userIDOf(r), r.PathValue("id")); err != nil {
-			httpserver.WriteError(w, r, d.log, err)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	})
+	mux.Handle("DELETE /api/v1/admin/users/{id}", d.Auth.AdminDeleteAccount())
 	mux.HandleFunc("GET /api/v1/admin/team-audit", func(w http.ResponseWriter, r *http.Request) {
 		events, err := d.Teams.AuditList(r.Context(), teams.ParseLimit(r.URL.Query().Get("limit")))
 		if err != nil {

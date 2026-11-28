@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/NeoLabs-Systems/neolabs-go/lockout"
+	"github.com/NeoLabs-Systems/neolabs-go/passhash"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -37,16 +38,12 @@ func signInLocked(locked *lockout.LockedError) error {
 
 // throttled runs check (true when the password or code is right) under the
 // key's count. The try counts as wrong before it is checked; checking the count
-// and recording the try happen as one step, so parallel guesses cannot all slip
-// in under the limit. A right answer takes back that kind's failures.
+// and recording the try happen as one step (lockout.Store.Attempt), so parallel
+// guesses cannot all slip in under the limit. A right answer takes back that
+// kind's failures.
 func (s *Service) throttled(ctx context.Context, key, kind string, refuse func(*lockout.LockedError) error, check func() (bool, error)) (bool, error) {
 	store := lockout.Store{DB: s.DB.W, Now: s.now}
-	s.attempts.Lock()
-	err := store.Check(ctx, key)
-	if err == nil {
-		err = store.Record(ctx, key, kind)
-	}
-	s.attempts.Unlock()
+	err := store.Attempt(ctx, key, kind)
 	var locked *lockout.LockedError
 	if errors.As(err, &locked) {
 		return false, refuse(locked)
@@ -64,15 +61,16 @@ func (s *Service) throttled(ctx context.Context, key, kind string, refuse func(*
 	return true, nil
 }
 
-// passwordHash is the stored hash the password confirmation checks against.
-func (s *Service) passwordHash(ctx context.Context, userID string) (string, bool, error) {
+// passwordMatches checks a password against the account's stored hash; an
+// unknown account matches nothing.
+func (s *Service) passwordMatches(ctx context.Context, userID, password string) (bool, error) {
 	var hash string
 	err := s.DB.R.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, userID).Scan(&hash)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", false, nil
+		return false, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("auth: read password hash: %w", err)
+		return false, fmt.Errorf("auth: read password hash: %w", err)
 	}
-	return hash, true, nil
+	return passhash.Verify(hash, password), nil
 }

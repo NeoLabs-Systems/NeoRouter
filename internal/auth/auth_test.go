@@ -71,7 +71,7 @@ func TestRegisterResponseJSON(t *testing.T) {
 	}
 	equalStrings(t, "top-level keys", orderedKeys(t, response.body), []string{"user", "session"})
 	equalStrings(t, "user keys", orderedKeys(t, nested(t, response.body, "user")),
-		[]string{"id", "username", "email", "displayName", "role", "disabled", "createdAt", "lastLoginAt"})
+		[]string{"id", "username", "email", "emailVerified", "displayName", "role", "disabled", "createdAt", "lastLoginAt"})
 	equalStrings(t, "session keys", orderedKeys(t, nested(t, response.body, "session")),
 		[]string{"id", "token", "expiresAt"})
 
@@ -228,7 +228,7 @@ func TestLoginAndSessionLifecycle(t *testing.T) {
 		if me.status != http.StatusOK {
 			t.Fatalf("me: %d %s", me.status, me.body)
 		}
-		equalStrings(t, "me keys", orderedKeys(t, me.body), []string{"user", "twoFactor"})
+		equalStrings(t, "me keys", orderedKeys(t, me.body), []string{"user", "twoFactor", "pendingEmail"})
 		equalStrings(t, "twoFactor keys", orderedKeys(t, nested(t, me.body, "twoFactor")),
 			[]string{"enabled", "pending", "enabledAt", "recoveryCodesRemaining"})
 		if path(t, me.object(t), "user", "username") != "admin" {
@@ -352,7 +352,7 @@ func TestUpdateProfile(t *testing.T) {
 	_, otherID := h.register("other")
 
 	renamed := h.do("PATCH", "/api/v1/auth/profile", map[string]any{
-		"displayName": "  Ada Lovelace  ", "email": "ADA@Example.Test",
+		"displayName": "  Ada Lovelace  ", "email": "ADMIN@Example.Test",
 	}, h.token)
 	if renamed.status != http.StatusOK {
 		t.Fatalf("update profile: %d %s", renamed.status, renamed.body)
@@ -361,16 +361,16 @@ func TestUpdateProfile(t *testing.T) {
 	if name := path(t, renamed.object(t), "user", "displayName"); name != "Ada Lovelace" {
 		t.Fatalf("display name: %v", name)
 	}
-	if email := path(t, renamed.object(t), "user", "email"); email != "ada@example.test" {
-		t.Fatalf("email: %v", email)
-	}
 
-	taken := h.do("PATCH", "/api/v1/auth/profile", map[string]any{"email": "other@example.test"}, h.token)
-	if taken.status != http.StatusConflict || taken.code(t) != "EMAIL_TAKEN" {
-		t.Fatalf("email taken: %d %s", taken.status, taken.body)
+	// The address changes only with the password and a confirmation link.
+	for _, email := range []string{"other@example.test", "new@example.test"} {
+		moved := h.do("PATCH", "/api/v1/auth/profile", map[string]any{"email": email}, h.token)
+		if moved.status != http.StatusBadRequest || moved.code(t) != "EMAIL_CHANGE_NEEDS_CONFIRMATION" {
+			t.Fatalf("email %s through the profile: %d %s", email, moved.status, moved.body)
+		}
 	}
-	if message := path(t, taken.object(t), "error", "message"); message != "This email is already in use." {
-		t.Fatalf("EMAIL_TAKEN message: %v", message)
+	if email := path(t, h.do("GET", "/api/v1/auth/me", nil, h.token).object(t), "user", "email"); email != "admin@example.test" {
+		t.Fatalf("email: %v", email)
 	}
 	if otherID == "" {
 		t.Fatal("the second account should exist")

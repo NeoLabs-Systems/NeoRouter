@@ -277,21 +277,3 @@ func TestRegenerateRecoveryCodes(t *testing.T) {
 		t.Fatalf("TWO_FACTOR_DISABLED message: %v", message)
 	}
 }
-
-// TestConfirmRequiresFactor covers the rule the account-data endpoints rely on:
-// a step that matters can demand a factor that is switched on.
-func TestConfirmRequiresFactor(t *testing.T) {
-	h := newHarness(t)
-	h.registerAdmin()
-	err := h.service.Confirm(h.context(), h.adminID, h.password, "", true)
-	assertHTTPError(t, err, http.StatusForbidden, "TWO_FACTOR_REQUIRED")
-	if err := h.service.Confirm(h.context(), h.adminID, h.password, "", false); err != nil {
-		t.Fatalf("without requireFactor a password is enough: %v", err)
-	}
-	secret := h.enableTwoFactorSecret()
-	if err := h.service.Confirm(h.context(), h.adminID, h.password, h.code(secret), false); err != nil {
-		t.Fatalf("with 2FA on the code is required: %v", err)
-	}
-	err = h.service.Confirm(h.context(), h.adminID, h.password, "000000", false)
-	assertHTTPError(t, err, http.StatusUnauthorized, "INVALID_TWO_FACTOR")
-}

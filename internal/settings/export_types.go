@@ -1,29 +1,11 @@
 package settings
 
-// The JSON documents exportData() and exportKeys() return. Field order is the
-// export's JSON order, and nullable columns are pointers so a missing value is
-// null rather than omitted.
+// The JSON blocks of the account export (AccountData.Exporter) and the
+// document ExportKeys returns. Field order is the export's JSON order, and
+// nullable columns are pointers so a missing value is null rather than
+// omitted.
 
 import "encoding/json"
-
-// AccountExport is the bundle exportData() returns: everything stored for a
-// person, without passwords, keys or other secrets.
-type AccountExport struct {
-	Format          int                    `json:"format"`
-	Kind            string                 `json:"kind"`
-	ExportedAt      string                 `json:"exportedAt"`
-	Profile         ExportProfile          `json:"profile"`
-	TwoFactor       ExportTwoFactor        `json:"twoFactor"`
-	Settings        *orderedObject         `json:"settings"`
-	Connections     []ExportConnection     `json:"connections"`
-	RoutingGroups   json.RawMessage        `json:"routingGroups"`
-	RoutingProfiles []ExportRoutingProfile `json:"routingProfiles"`
-	RouterKeys      []ExportRouterKey      `json:"routerKeys"`
-	Team            ExportTeam             `json:"team"`
-	Pools           []ExportPool           `json:"pools"`
-	Requests        []ExportRequest        `json:"requests"`
-	MediaJobs       []ExportMediaJob       `json:"mediaJobs"`
-}
 
 // ExportProfile is the account itself.
 type ExportProfile struct {

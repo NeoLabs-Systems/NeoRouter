@@ -1,14 +1,17 @@
 package app
 
-// The auth, settings and teams seams: registration open, the account
-// export/delete surface auth serves, the settings page's cross-domain status
-// blocks, and the public user objects other domains show.
+// The auth, settings and teams seams: registration open, the account data
+// auth's account routes export and the audit entry of a deletion, the settings
+// page's cross-domain status blocks, and the public user objects other domains
+// show.
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
@@ -44,24 +47,6 @@ func (g registrationGate) RegistrationOpen() bool {
 	return err == nil && open
 }
 
-// authAccountData is the settings domain's export/delete surface in the shape
-// auth's account routes call.
-type authAccountData struct {
-	svc *settings.AccountData
-}
-
-func (a authAccountData) ExportData(ctx context.Context, userID, currentPassword, code string) (any, error) {
-	return a.svc.ExportData(ctx, userID, settings.Credentials{CurrentPassword: currentPassword, Code: code})
-}
-
-func (a authAccountData) ExportKeys(ctx context.Context, userID, currentPassword, code string) (any, error) {
-	return a.svc.ExportKeys(ctx, userID, settings.Credentials{CurrentPassword: currentPassword, Code: code})
-}
-
-func (a authAccountData) DeleteAccount(ctx context.Context, userID, currentPassword, code string) error {
-	return a.svc.DeleteAccount(ctx, userID, settings.Credentials{CurrentPassword: currentPassword, Code: code})
-}
-
 // accountDataSeams fills the cross-domain func fields of the account data
 // surface. Each one belongs to another domain, so the wiring supplies it.
 func (d *deps) accountDataSeams() *settings.AccountData {
@@ -69,9 +54,6 @@ func (d *deps) accountDataSeams() *settings.AccountData {
 		DB:     d.db,
 		Log:    d.log,
 		Sealer: d.sealer,
-	}
-	account.TwoFactorConfirm = func(ctx context.Context, userID string, creds settings.Credentials, requireFactor bool) error {
-		return d.Auth.Confirm(ctx, userID, creds.CurrentPassword, creds.Code, requireFactor)
 	}
 	account.TwoFactorEnabled = func(ctx context.Context, userID string) (bool, error) {
 		status, err := d.Auth.TwoFactorStatus(ctx, userID)
@@ -99,6 +81,30 @@ func (d *deps) accountDataSeams() *settings.AccountData {
 // recordTeamAudit appends one team audit row (teams/audit.record). The teams
 // domain keeps its own writer unexported, so the wiring writes the same row.
 func (d *deps) recordTeamAudit(ctx context.Context, event settings.AuditEvent) {
+	if err := insertTeamAudit(ctx, d.db.W, event); err != nil {
+		d.log.Warn("app: record team audit", "action", event.Action, "error", err)
+	}
+}
+
+// recordDeletion is the audit entry of a deleted account, written in the
+// deletion's transaction. The account's rows are about to go, so the entry
+// names no subject and keeps the username; an admin who deleted it is the
+// actor.
+func recordDeletion(ctx context.Context, tx *sql.Tx, deletion *account.Deletion) error {
+	event := settings.AuditEvent{
+		Action: "account.deleted",
+		Detail: map[string]string{"username": deletion.Account.Username},
+	}
+	if !deletion.Self() {
+		actor := string(deletion.Actor)
+		event.ActorUserID = &actor
+	}
+	return insertTeamAudit(ctx, tx, event)
+}
+
+func insertTeamAudit(ctx context.Context, db interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}, event settings.AuditEvent) error {
 	var detail []byte
 	if event.Detail != nil {
 		detail, _ = json.Marshal(event.Detail)
@@ -114,11 +120,10 @@ func (d *deps) recordTeamAudit(ctx context.Context, event settings.AuditEvent) {
 	if event.SubjectUserID != nil {
 		subjectID = *event.SubjectUserID
 	}
-	if _, err := d.db.W.ExecContext(ctx,
+	_, err := db.ExecContext(ctx,
 		`INSERT INTO team_audit (action, actor_user_id, subject_user_id, detail_json) VALUES (?, ?, ?, ?)`,
-		event.Action, actorID, subjectID, string(detail)); err != nil {
-		d.log.Warn("app: record team audit", "action", event.Action, "error", err)
-	}
+		event.Action, actorID, subjectID, string(detail))
+	return err
 }
 
 // settingsSeams fills the settings page's cross-domain status blocks.

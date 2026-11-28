@@ -496,9 +496,13 @@ func (d *deps) build(ctx context.Context) error {
 		Now:      d.now,
 	})
 
-	// ---- the account data surface auth serves ----------------------------
+	// ---- the account data auth's account routes serve ---------------------
 	d.AccountData = d.accountDataSeams()
-	authSvc.AccountData = authAccountData{svc: d.AccountData}
+	authSvc.Exporter = d.AccountData.Exporter()
+	authSvc.ExportKeys = func(ctx context.Context, userID string) (any, error) {
+		return d.AccountData.ExportKeys(ctx, userID)
+	}
+	authSvc.RecordDeletion = recordDeletion
 	authSvc.BeforeDelete = func(ctx context.Context, userID string) {
 		if err := d.AccountData.LeavePools(ctx, userID); err != nil {
 			d.log.Warn("app: leave pools of a deleted account", "userId", userID, "error", err)

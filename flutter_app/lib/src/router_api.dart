@@ -1,4 +1,7 @@
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoAccountApi;
+
 import '../discovery/models.dart';
+import 'account_api.dart';
 import 'backend_client.dart';
 import 'capabilities.dart';
 import 'models.dart';
@@ -9,11 +12,13 @@ class RouterApi {
 
   final BackendClient client;
 
+  /// Export, deletion, email change and sessions of the signed-in account.
+  late final NeoAccountApi account = NeoAccountApi(RouterAccountTransport(client), routes: routerAccountRoutes);
+
   static const String _base = '/api/v1';
 
   // ---- auth ---------------------------------------------------------------
   Future<Map<String, dynamic>> authOptions() => client.get('$_base/auth/options');
-  Future<void> logoutAll() => client.post('$_base/auth/logout-all');
   // Passkeys and security keys.
   Future<Map<String, dynamic>> passkeyLoginOptions(String account) =>
       client.post('$_base/auth/webauthn/options', <String, Object>{if (account.isNotEmpty) 'account': account});
@@ -47,24 +52,19 @@ class RouterApi {
   // Your own account; each asks for the password again and a code when 2FA is on.
   Map<String, Object> _confirmation(String password, String? code) =>
       <String, Object>{'currentPassword': password, if (code != null && code.isNotEmpty) 'code': code};
-  Future<Map<String, dynamic>> exportAccountData(String password, String? code) => client.post('$_base/auth/account/export', _confirmation(password, code));
   Future<Map<String, dynamic>> exportSavedKeys(String password, String code) => client.post('$_base/auth/account/export-keys', _confirmation(password, code));
   /// Adds connections from a key file exported from NeoRouter; returns imported, skipped and failed.
   Future<Map<String, dynamic>> importKeys(Map<String, dynamic> file) => client.post('$_base/providers/accounts/import', file);
-  Future<void> deleteMyAccount(String password, String? code) => client.post('$_base/auth/account/delete', _confirmation(password, code));
   Future<AppUser> me() async => AppUser(Map<String, dynamic>.from((await client.get('$_base/auth/me'))['user'] as Map));
+  /// The account, its second factor and the address waiting for confirmation.
+  Future<Map<String, dynamic>> accountStatus() => client.get('$_base/auth/me');
+  /// Mails the pending address (or the unconfirmed one) its link again.
+  Future<Map<String, dynamic>> resendEmailConfirmation() => client.post('$_base/auth/email/resend');
   Future<void> logout() => client.post('$_base/auth/logout');
   Future<void> changePassword(String current, String next) =>
       client.put('$_base/auth/password', <String, Object>{'currentPassword': current, 'newPassword': next});
-  Future<AppUser> updateProfile({String? displayName, String? email}) async => AppUser(
-    Map<String, dynamic>.from(
-      (await client.patch('$_base/auth/profile', <String, Object>{
-            if (displayName != null) 'displayName': displayName,
-            if (email != null) 'email': email,
-          }))['user']
-          as Map,
-    ),
-  );
+  Future<AppUser> updateProfile({required String displayName}) async =>
+      AppUser(Map<String, dynamic>.from((await client.patch('$_base/auth/profile', <String, Object>{'displayName': displayName}))['user'] as Map));
   Future<Map<String, dynamic>> info() => client.get('$_base/info');
 
   Future<BenchmarkPageData> benchmarks({String query = '', String capability = 'chat', String source = '', bool free = false, int offset = 0, List<String> compare = const []}) async =>

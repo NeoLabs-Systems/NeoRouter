@@ -25,8 +25,12 @@ process environment. Change values with `neorouter env set KEY value`.
 ## Email
 
 Optional. With an SMTP server, a sender and a public address set, the sign-in
-page offers **Forgot password?**. Without them, an admin resets a password with
-`neorouter reset-password`.
+page offers **Forgot password?**, and a new email address set in
+**Settings → Account** takes effect once the link mailed to it is opened (the
+old address is told about the change). Without them, an admin resets a password
+with `neorouter reset-password`, and a changed address applies at once, marked
+as unconfirmed. Either way, changing the address asks for the password (and the
+2FA code when it is on).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

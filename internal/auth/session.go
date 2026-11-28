@@ -47,6 +47,7 @@ func (s *Service) createSession(ctx context.Context, userID string, rc RequestCo
 	id := uuid.NewString()
 	token, expires, err := store.IssueBearer(ctx, tokenPrefix, map[string]any{
 		"id": id, "userId": userID, "ipAddress": rc.IPAddress, "userAgent": rc.UserAgent,
+		"createdAt": isoMillis(s.now()),
 	}, ttl)
 	if err != nil {
 		return Session{}, fmt.Errorf("auth: create session: %w", err)

@@ -421,7 +421,7 @@ class NeoRouterController extends ChangeNotifier {
   /// Ends every session of this account, this one included. Throws when the
   /// server did not do it, so nobody is left believing the others are gone.
   Future<void> logoutEverywhere() async {
-    await api.logoutAll();
+    await api.account.signOutEverywhere();
     await _clearSession();
   }
 

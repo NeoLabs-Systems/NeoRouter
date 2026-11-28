@@ -3169,18 +3169,6 @@ abstract class AppL10n {
   /// **'Your account was deleted.'**
   String get accountDeleted;
 
-  /// No description provided for @accountConfirmPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password to continue.'**
-  String get accountConfirmPassword;
-
-  /// No description provided for @accountConfirmPasswordCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password and a code from your authenticator app.'**
-  String get accountConfirmPasswordCode;
-
   /// No description provided for @accountExported.
   ///
   /// In en, this message translates to:
@@ -3204,6 +3192,90 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Too many wrong tries. Wait a few minutes and try again.'**
   String get accountTooManyTries;
+
+  /// No description provided for @accountTypeToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String accountTypeToConfirm(String name);
+
+  /// No description provided for @accountKeysGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved API keys'**
+  String get accountKeysGroupTitle;
+
+  /// No description provided for @sessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get sessionsTitle;
+
+  /// No description provided for @sessionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign a device out if you no longer use it or do not recognise it.'**
+  String get sessionsHint;
+
+  /// No description provided for @sessionsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get sessionsCurrent;
+
+  /// No description provided for @sessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No signed-in devices.'**
+  String get sessionsEmpty;
+
+  /// No description provided for @sessionsUnknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get sessionsUnknownDevice;
+
+  /// No description provided for @sessionsSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in {date}'**
+  String sessionsSignedIn(String date);
+
+  /// No description provided for @emailChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get emailChangeTitle;
+
+  /// No description provided for @emailChangeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with your password to use {email}.'**
+  String emailChangeMessage(String email);
+
+  /// No description provided for @emailPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is waiting for confirmation. Open the link sent there.'**
+  String emailPending(String email);
+
+  /// No description provided for @emailUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is not confirmed yet.'**
+  String get emailUnconfirmed;
+
+  /// No description provided for @emailResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link again'**
+  String get emailResend;
+
+  /// No description provided for @emailLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation link sent.'**
+  String get emailLinkSent;
 
   /// No description provided for @accountWrongCode.
   ///
