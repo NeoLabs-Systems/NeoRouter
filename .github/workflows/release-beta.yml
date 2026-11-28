@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: beta
 
@@ -55,7 +55,7 @@ jobs:
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: beta
@@ -98,7 +98,7 @@ jobs:
 
       - name: Download bundled web client from CI
         id: dl_web
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: neorouter-ci-web-bundle
           path: flutter_app/build/web
@@ -214,7 +214,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs.release.outputs.release_sha || github.sha }}
 
