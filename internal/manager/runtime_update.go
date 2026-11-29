@@ -217,6 +217,7 @@ func (m *Manager) updateSignedRuntime(ctx context.Context, cfg config.Config, so
 		return update.RolledBack(err), err
 	}
 	m.refreshLaunchers(binary, store.Root)
+	m.refreshClaudeService(cfg.Paths, binary)
 	if err := store.Prune(version, previous); err != nil {
 		m.UI.Warn("Old runtime cleanup failed: " + err.Error())
 	}

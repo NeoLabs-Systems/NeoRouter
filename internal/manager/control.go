@@ -239,6 +239,7 @@ func (m *Manager) cmdUninstall(_ context.Context, _ []string) error {
 		return err
 	}
 	sm.Uninstall()
+	m.teardownClaudeOnUninstall(cfg.Paths)
 	unlinked := RemoveCommandLink(m.UserHome)
 	m.UI.Blank()
 	m.UI.OK("NeoRouter no longer starts with your computer")

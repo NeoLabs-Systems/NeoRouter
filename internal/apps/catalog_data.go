@@ -97,6 +97,19 @@ var catalog = []App{
 		File:   &File{Name: "Terminal", Language: "bash", Template: "export ANTHROPIC_BASE_URL={{rootUrl}}\nexport ANTHROPIC_AUTH_TOKEN={{apiKey}}\nexport ANTHROPIC_MODEL={{model}}\nclaude\n"},
 	},
 	{
+		ID:      "claude-code-hybrid",
+		Name:    "Claude Code (Hybrid)",
+		Group:   "coding",
+		API:     "anthropic",
+		Summary: Text{EN: "Keep your Claude Pro/Max subscription and switch to NeoRouter models with /model.", DE: "Claude-Pro/Max-Abo behalten und mit /model zu NeoRouter-Modellen wechseln."},
+		Runs:    "local",
+		Steps: []Text{
+			{EN: "Run this once on the computer where Claude Code is installed, then switch between Opus, Sonnet and NeoRouter models with /model.", DE: "Führe das einmal auf dem Computer aus, auf dem Claude Code läuft, und wechsle dann mit /model zwischen Opus, Sonnet und NeoRouter-Modellen."},
+		},
+		Fields: []Field{},
+		File:   &File{Name: "Terminal", Language: "bash", Template: "neorouter claude install --url {{rootUrl}} --key {{apiKey}}\nclaude\n"},
+	},
+	{
 		ID:        "cursor",
 		Name:      "Cursor",
 		Group:     "coding",

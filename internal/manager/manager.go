@@ -78,6 +78,7 @@ type Manager struct {
 	Serve                func(ctx context.Context) error
 	RunCommand           CommandRunner
 	ServiceFactory       func(config.Config) (*service.Manager, error)
+	ClaudeServiceFactory func(config.Paths) (*service.Manager, error)
 	ReleaseClientFactory func() *release.Client
 }
 
@@ -244,6 +245,7 @@ func (m *Manager) commands() []cli.Command {
 		{Name: "reset-password", Run: m.cmdResetPassword},
 		{Name: "reset-2fa", Run: m.cmdReset2FA},
 		{Name: "providers", Run: m.cmdProviders},
+		{Name: "claude", Run: m.cmdClaude},
 		{Name: "serve", Aliases: []string{"run"}},
 		{Name: "healthcheck", Run: m.cmdHealthcheck},
 		{Name: "version", Aliases: []string{"--version", "-V", "-v"}, Run: m.cmdVersion},

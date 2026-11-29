@@ -69,6 +69,7 @@ var helpReference = []helpGroup{
 		{"reset-password <user> <password>", "Reset an account password"},
 		{"reset-2fa <user>", "Remove two-factor authentication from an account"},
 		{"providers import <file> --user <user>", "Add provider keys from a JSON file"},
+		{"claude install|sync|status|serve|uninstall", "Hybrid Claude Code proxy (subscription + NeoRouter)"},
 	}},
 	{"Configuration", []helpEntry{
 		{"env list|get|set|unset", "Read or change settings (secrets masked)"},

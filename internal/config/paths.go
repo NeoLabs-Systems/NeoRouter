@@ -15,18 +15,26 @@ import (
 // ServiceLabel is the launchd/systemd service name of a NeoRouter install.
 const ServiceLabel = "systems.neolabs.neorouter"
 
+// ClaudeServiceLabel is the launchd service label of the local Claude Code proxy.
+const ClaudeServiceLabel = "systems.neolabs.neorouter.claude"
+
+// ClaudeServiceName is the systemd unit name of the local Claude Code proxy.
+const ClaudeServiceName = "neorouter-claude"
+
 // Paths holds the private runtime directories (0700) and files (0600) of one
 // NeoRouter install.
 type Paths struct {
-	Home             string
-	Data             string
-	Logs             string
-	Backups          string
-	Database         string
-	EnvFile          string
-	SecretKey        string
-	PIDFile          string
-	UpdateStatusFile string
+	Home               string
+	Data               string
+	Logs               string
+	Backups            string
+	Database           string
+	EnvFile            string
+	SecretKey          string
+	PIDFile            string
+	UpdateStatusFile   string
+	ClaudeProxyEnvFile string
+	ClaudeProxyPIDFile string
 }
 
 // expandHome resolves NEOROUTER_HOME: empty means ~/.neorouter, "~" is the
@@ -61,15 +69,17 @@ func ResolvePaths(getenv func(string) string, userHome string) Paths {
 	}
 	data := filepath.Join(home, "data")
 	return Paths{
-		Home:             home,
-		Data:             data,
-		Logs:             filepath.Join(home, "logs"),
-		Backups:          filepath.Join(home, "backups"),
-		Database:         dbPath,
-		EnvFile:          filepath.Join(home, ".env"),
-		SecretKey:        filepath.Join(data, "secret.key"),
-		PIDFile:          filepath.Join(data, "neorouter.pid"),
-		UpdateStatusFile: filepath.Join(data, "update-status.json"),
+		Home:               home,
+		Data:               data,
+		Logs:               filepath.Join(home, "logs"),
+		Backups:            filepath.Join(home, "backups"),
+		Database:           dbPath,
+		EnvFile:            filepath.Join(home, ".env"),
+		SecretKey:          filepath.Join(data, "secret.key"),
+		PIDFile:            filepath.Join(data, "neorouter.pid"),
+		UpdateStatusFile:   filepath.Join(data, "update-status.json"),
+		ClaudeProxyEnvFile: filepath.Join(data, "claude-proxy.env"),
+		ClaudeProxyPIDFile: filepath.Join(data, "neorouter-claude.pid"),
 	}
 }
 
@@ -91,6 +101,27 @@ func SystemdUnitPath(home string) string {
 // LaunchAgentPlistPath is where the launchd agent of this install lives.
 func LaunchAgentPlistPath(home string) string {
 	return filepath.Join(home, "Library", "LaunchAgents", ServiceLabel+".plist")
+}
+
+// ClaudeSystemdUnitPath is where a user-level systemd unit for the Claude Code proxy lives.
+func ClaudeSystemdUnitPath(home string) string {
+	return filepath.Join(home, ".config", "systemd", "user", ClaudeServiceName+".service")
+}
+
+// ClaudeLaunchAgentPlistPath is where the launchd agent of the Claude Code proxy lives.
+func ClaudeLaunchAgentPlistPath(home string) string {
+	return filepath.Join(home, "Library", "LaunchAgents", ClaudeServiceLabel+".plist")
+}
+
+// ClaudeSettingsPath resolves Claude Code's settings.json path, honouring CLAUDE_CONFIG_DIR.
+func ClaudeSettingsPath(getenv func(string) string, userHome string) string {
+	if getenv == nil {
+		getenv = os.Getenv
+	}
+	if dir := strings.TrimSpace(getenv("CLAUDE_CONFIG_DIR")); dir != "" {
+		return filepath.Join(expandHome(dir, userHome), "settings.json")
+	}
+	return filepath.Join(userHome, ".claude", "settings.json")
 }
 
 // FlutterAppDir is the Flutter project directory shipped next to the server.

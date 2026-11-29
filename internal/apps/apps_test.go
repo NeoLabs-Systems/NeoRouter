@@ -190,7 +190,7 @@ func TestCatalogHasEveryApp(t *testing.T) {
 		ids = append(ids, entry.ID)
 	}
 	// The apps the Flutter dashboard shows first, plus the catch-alls.
-	for _, want := range []string{"pi-dev", "cline", "open-webui", "claude-code", "other-openai"} {
+	for _, want := range []string{"pi-dev", "cline", "open-webui", "claude-code", "claude-code-hybrid", "other-openai"} {
 		if !contains(ids, want) {
 			t.Errorf("catalog is missing %q: %v", want, ids)
 		}

@@ -3,11 +3,15 @@ package gateway
 // The /v1 endpoints against fake adapters and a real routing service.
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
+	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 )
 
 // freeKey is a free-only key on the fixture's mock provider.
@@ -729,5 +733,31 @@ func TestUsageRowRecordsTheOutcome(t *testing.T) {
 	}
 	if inputTokens <= 0 || outputTokens != 6 || stream {
 		t.Errorf("tokens = %d/%d stream=%v", inputTokens, outputTokens, stream)
+	}
+}
+
+func TestOversizedMaxTokensClampedToModelLimits(t *testing.T) {
+	f := newFixture(t, nil)
+	accID := f.account("local", "free_tier")
+	var gotMaxTokens float64
+	f.adapters[accID].chat = func(_ context.Context, request *Obj, call providers.Call) (*providers.ChatResult, error) {
+		gotMaxTokens, _ = getNumber(request, "max_tokens")
+		return &providers.ChatResult{Body: json.RawMessage(marshal(okResponse(call.ModelID)))}, nil
+	}
+	f.model("local", "qwen-coder", func(entry *routing.Entry) {
+		entry.ContextWindow = 32768
+		entry.MaxOutput = 8192
+	})
+	secret := freeKey(t, f)
+	resp := f.do(http.MethodPost, "/v1/messages", secret, newObjOf(
+		"model", "local/qwen-coder",
+		"max_tokens", float64(64000),
+		"messages", []any{newObjOf("role", "user", "content", "hello")},
+	), nil)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", resp.Code, resp.Body.String())
+	}
+	if gotMaxTokens != 8192 {
+		t.Errorf("upstream max_tokens = %v, want 8192", gotMaxTokens)
 	}
 }

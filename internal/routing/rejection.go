@@ -149,6 +149,13 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	} else {
 		reserve = 32000
 	}
+	if entry.MaxOutput > 0 && reserve > entry.MaxOutput {
+		reserve = maxInt(minOutputReserve, entry.MaxOutput)
+	} else if entry.MaxOutput == 0 && entry.ContextWindow > 0 && entry.ContextWindow < 65536 {
+		if quarter := maxInt(minOutputReserve, entry.ContextWindow/4); reserve > quarter {
+			reserve = quarter
+		}
+	}
 	if entry.ContextWindow > 0 && ctx.InputTokens+reserve > entry.ContextWindow {
 		return "context_too_small"
 	}
@@ -238,13 +245,17 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	return ""
 }
 
-// MaxOutputFor is maxOutputFor: the client's limit, or a small default.
+// MaxOutputFor is maxOutputFor: the client's limit (clamped to the model's own
+// output ceiling when known), or a small default.
 func MaxOutputFor(request RequestInfo, entry *Entry) int {
 	if request.MaxTokens != nil {
+		if entry != nil && entry.MaxOutput > 0 && *request.MaxTokens > entry.MaxOutput {
+			return entry.MaxOutput
+		}
 		return *request.MaxTokens
 	}
 	limit := defaultOutputTokens
-	if entry.MaxOutput > 0 && entry.MaxOutput < defaultOutputTokens {
+	if entry != nil && entry.MaxOutput > 0 && entry.MaxOutput < defaultOutputTokens {
 		limit = entry.MaxOutput
 	}
 	return limit

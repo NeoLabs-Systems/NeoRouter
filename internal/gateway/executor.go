@@ -774,6 +774,22 @@ func (run *executeRun) run(translator Translator) error {
 		if value, ok := getNumber(sent, "max_tokens"); ok {
 			maxTokens = int(value)
 		}
+		if maxTokens > 0 {
+			clamped := maxTokens
+			if entry.MaxOutput > 0 && clamped > entry.MaxOutput {
+				clamped = entry.MaxOutput
+			}
+			if entry.ContextWindow > 0 && inputTokens < entry.ContextWindow && inputTokens+clamped > entry.ContextWindow {
+				clamped = entry.ContextWindow - inputTokens
+			}
+			if clamped != maxTokens && clamped > 0 {
+				if sent == canonical {
+					sent = clone(canonical)
+				}
+				sent.Set("max_tokens", float64(clamped))
+				maxTokens = clamped
+			}
+		}
 		maxOutput := routing.MaxOutputFor(planOpts.Request, entry)
 		timeout := config.UpstreamTimeout
 		if s.opts.Adapters != nil {
