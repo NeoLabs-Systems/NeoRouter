@@ -16,6 +16,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/servicemail"
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
+	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/apps"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
@@ -43,6 +44,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/settings"
 	"github.com/NeoLabs-Systems/neorouter/internal/status"
 	"github.com/NeoLabs-Systems/neorouter/internal/teams"
+	"github.com/NeoLabs-Systems/neorouter/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/updates"
 	"github.com/NeoLabs-Systems/neorouter/internal/usage"
 )
@@ -98,6 +100,8 @@ type deps struct {
 	refCache      *refCache
 	startedAt     time.Time
 	now           func() time.Time
+	telemetry     *neodata.Client
+	reporter      *telemetry.Reporter
 }
 
 // build constructs every domain and its seams.
@@ -195,6 +199,9 @@ func (d *deps) build(ctx context.Context) error {
 	}
 	d.Registry = registry
 	accounts.Registry = registry
+	// Telemetry names built-in providers, so it follows the registry; the
+	// usage and routing hooks below feed it.
+	d.buildTelemetry()
 
 	// ---- catalog ---------------------------------------------------------
 	discoverySvc := &discovery.Service{Log: func(err error) { d.log.Warn("discovery", "error", err) }}
@@ -230,6 +237,7 @@ func (d *deps) build(ctx context.Context) error {
 	usageSvc.AllowanceUsedUp = providers.AllowanceUsedUp
 	usageSvc.Require = requirePermissionFunc()
 	usageSvc.Space = usageSpace
+	usageSvc.Observe = d.reporter.Request
 	d.Usage = usageSvc
 
 	// ---- router keys ------------------------------------------------------
@@ -318,6 +326,7 @@ func (d *deps) build(ctx context.Context) error {
 		Keys:          routingKeys{keys: keys},
 		PublicUser:    d.publicUserOf,
 		Accounts:      d.accountCardsOf,
+		Observe:       d.reporter.Attempt,
 	})
 	d.Routing = routingSvc
 	accounts.Fixed = func(accountID string) providers.FixedResult {

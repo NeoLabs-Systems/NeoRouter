@@ -15,7 +15,7 @@ const (
 		"X-NeoRouter-Concurrency-Limit,X-NeoRouter-Concurrency-Available,x-ratelimit-limit-requests," +
 		"x-ratelimit-remaining-requests,x-ratelimit-reset-requests,Retry-After"
 	corsAllowHeaders = "Authorization,Content-Type,X-Api-Key,Anthropic-Version,Anthropic-Beta,OpenAI-Organization," +
-		"OpenAI-Beta,X-Request-Id,X-NeoRouter-Space,X-NeoRouter-Workload"
+		"OpenAI-Beta,X-Request-Id,X-NeoRouter-Space,X-NeoRouter-Workload,X-NeoLabs-Client"
 	corsAllowMethods = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
 )
 

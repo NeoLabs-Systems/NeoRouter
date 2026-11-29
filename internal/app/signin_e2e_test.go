@@ -69,8 +69,17 @@ func openSignInApp(t *testing.T, env map[string]string, client *http.Client) *si
 	a, err := Open(context.Background(), Options{
 		StaticConfig: &cfg,
 		Version:      "9.9.9",
-		Getenv:       func(name string) string { return env[name] },
-		HTTPClient:   client,
+		Getenv: func(name string) string {
+			if value, ok := env[name]; ok {
+				return value
+			}
+			// No statistics leave a test run.
+			if name == "ANALYTICS_ENABLED" {
+				return "false"
+			}
+			return ""
+		},
+		HTTPClient: client,
 	})
 	if err != nil {
 		t.Fatalf("app.Open: %v", err)

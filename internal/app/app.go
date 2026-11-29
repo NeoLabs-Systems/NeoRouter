@@ -25,7 +25,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/secrets"
-	"github.com/NeoLabs-Systems/neorouter/internal/status"
 )
 
 // Options configure Open. Either StaticConfig or ConfigLoader supplies the
@@ -151,7 +150,7 @@ func (d *deps) handler() http.Handler {
 	inner := http.NewServeMux()
 	d.mountHealth(inner)
 	d.mountManagement(inner)
-	inner.Handle("/", d.analyticsHandler(httpserver.Static(httpserver.StaticOptions{
+	inner.Handle("/", d.telemetryPages(httpserver.Static(httpserver.StaticOptions{
 		WebDir:     func() string { return cfgFn().WebDir },
 		LandingDir: func() string { return cfgFn().Landing },
 		WebDevURL:  func() string { return cfgFn().WebDevURL },
@@ -161,16 +160,13 @@ func (d *deps) handler() http.Handler {
 	// and gets its own body limit.
 	root := http.NewServeMux()
 	root.Handle("/v1/", httpserver.MethodFallback(d.gatewayMux))
-	root.Handle("/", httpserver.Gzip(httpserver.MethodFallback(inner)))
-	analyticsOrigin := ""
-	if status.AnalyticsConfig(getenv) != nil {
-		analyticsOrigin = status.CountlyOrigin
-	}
+	// Management API requests are counted by feature group (the manifest's
+	// features); the paths outside /api/v1/ pass straight through.
+	root.Handle("/", httpserver.Gzip(httpserver.MethodFallback(d.telemetry.APIUsage("/api/v1/")(inner))))
 	return httpserver.Shell(root, httpserver.ShellOptions{
-		Log:             d.log,
-		Getenv:          getenv,
-		MaxBodyBytes:    func() int64 { return cfgFn().MaxBodyBytes },
-		AnalyticsOrigin: analyticsOrigin,
+		Log:          d.log,
+		Getenv:       getenv,
+		MaxBodyBytes: func() int64 { return cfgFn().MaxBodyBytes },
 	})
 }
 

@@ -13,9 +13,8 @@ import (
 
 func shellFor(next http.HandlerFunc) http.Handler {
 	return Shell(next, ShellOptions{
-		Log:             slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Getenv:          func(string) string { return "" },
-		AnalyticsOrigin: "https://stats.example.test",
+		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Getenv: func(string) string { return "" },
 	})
 }
 
@@ -32,11 +31,15 @@ func TestShellHeaders(t *testing.T) {
 	csp := page.Get("Content-Security-Policy")
 	for _, want := range []string{
 		"frame-ancestors 'self'", "https://www.gstatic.com", "'wasm-unsafe-eval'",
-		"font-src 'self' data: https://fonts.gstatic.com", "https://stats.example.test",
+		"font-src 'self' data: https://fonts.gstatic.com",
 	} {
 		if !strings.Contains(csp, want) {
 			t.Fatalf("policy misses %q: %s", want, csp)
 		}
+	}
+	// Telemetry goes to this server only, so no analytics origin is allowed.
+	if strings.Contains(csp, "data.neo.eu.com") {
+		t.Fatalf("policy still allows the analytics origin: %s", csp)
 	}
 	if page.Get("X-Frame-Options") != "SAMEORIGIN" || page.Get("Strict-Transport-Security") != "" || page.Get("Cache-Control") != "" {
 		t.Fatalf("page headers: %v", page)

@@ -29,6 +29,9 @@ type FailureOptions struct {
 // policy for the caller (whether another model makes sense).
 func (s *Service) OnFailure(entry *Entry, failure Failure, opts FailureOptions) Policy {
 	policy := FailurePolicy(failure.Kind)
+	if s.opts.Observe != nil {
+		s.opts.Observe(entry, failure.Kind)
+	}
 	if opts.Now.IsZero() {
 		opts.Now = time.Now()
 	}
@@ -143,6 +146,9 @@ func (s *Service) OnSlow(entry *Entry, elapsedMs float64, now time.Time) {
 func (s *Service) OnSuccess(entry *Entry, measurement Measurement, headers http.Header, now time.Time) {
 	if now.IsZero() {
 		now = time.Now()
+	}
+	if s.opts.Observe != nil {
+		s.opts.Observe(entry, "")
 	}
 	s.stats.recordSuccess(entry.Ref, measurement, now)
 	s.health.onSuccess(entry.AccountID)

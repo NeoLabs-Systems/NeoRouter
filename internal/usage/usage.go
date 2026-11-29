@@ -87,6 +87,9 @@ type Service struct {
 	Require func(permission string) func(http.Handler) http.Handler
 	// Space resolves the request's space (internal/teams).
 	Space func(ctx context.Context) (Space, bool)
+	// Observe sees every finished request Record is handed (product
+	// statistics, internal/telemetry); nil ignores them.
+	Observe func(Entry)
 
 	healthMu    sync.Mutex
 	healthCache map[string]healthCached
@@ -165,6 +168,9 @@ func stringOrNil(v *string) any {
 // ran (a pool partner left) is recorded without the link to it, rather than not
 // at all.
 func (s *Service) Record(entry Entry) error {
+	if s.Observe != nil {
+		s.Observe(entry)
+	}
 	if err := s.insert(entry); err != nil {
 		if !isForeignKeyError(err) || (entry.ModelRef == nil && entry.AccountID == nil) {
 			return err

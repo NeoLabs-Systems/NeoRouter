@@ -16,8 +16,6 @@ type ShellOptions struct {
 	// MaxBodyBytes is the configured gateway body limit, which the playground
 	// (the gateway used from the dashboard) shares.
 	MaxBodyBytes func() int64
-	// AnalyticsOrigin is where the web pages send analytics; empty when off.
-	AnalyticsOrigin string
 }
 
 // SecurityHeaders is the browser policy of the dashboard, the landing site and
@@ -25,12 +23,10 @@ type ShellOptions struct {
 // client loads: CanvasKit from gstatic and its fonts from Google Fonts. Only
 // this server may frame a page, which protects the sign-in and consent screens.
 // There is no HSTS: self-hosted installs are often plain HTTP, and the proxy
-// that terminates TLS owns that header.
-func SecurityHeaders(analyticsOrigin string) secheaders.Config {
+// that terminates TLS owns that header. Telemetry needs no origin here: the
+// pages report to this server only (/_neolabs/telemetry).
+func SecurityHeaders() secheaders.Config {
 	connect := []string{"'self'", "ws:", "wss:", "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
-	if analyticsOrigin != "" {
-		connect = append(connect, analyticsOrigin)
-	}
 	return secheaders.Config{
 		PermissionsPolicy: "camera=(self), geolocation=(self), microphone=(self), payment=(), usb=()",
 		CSP: secheaders.Policy{
@@ -60,7 +56,7 @@ func Shell(next http.Handler, opts ShellOptions) http.Handler {
 	}
 	return httpx.Chain(next,
 		httpx.Recover(log),
-		secheaders.Middleware(SecurityHeaders(opts.AnalyticsOrigin)),
+		secheaders.Middleware(SecurityHeaders()),
 		crossOriginGateway,
 		joinForwardedFor,
 		RequestID,

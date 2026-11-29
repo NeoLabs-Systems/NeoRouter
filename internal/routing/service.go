@@ -270,6 +270,11 @@ type Options struct {
 	// (the accounts, reduced to what a card shows). Optional: without it the
 	// provider_accounts table is read directly.
 	Accounts func(userID string) []AccountCard
+
+	// Observe sees every upstream attempt routing learns from: kind is "" for a
+	// success, otherwise the failure's kind (product statistics,
+	// internal/telemetry). Optional.
+	Observe func(entry *Entry, kind Kind)
 }
 
 // Service is the routing domain.

@@ -1,14 +1,12 @@
 package app
 
-// The last seams: the request-log counters the processing page shows, the
-// browser/host analytics, and the boot sequence.
+// The last seams: the request-log counters the processing page shows and the
+// boot sequence.
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/processing"
-	"github.com/NeoLabs-Systems/neorouter/internal/status"
 )
 
 // processingStats is the /api/v1/processing/stats query: what the shield and
@@ -38,27 +36,9 @@ func intOr(value *int64) int {
 	return int(*value)
 }
 
-// analyticsHandler wraps the static handler with analytics: the browser script
-// and the script tag on the pages this server renders itself.
-func (d *deps) analyticsHandler(next http.Handler) http.Handler {
-	analytics := &status.Analytics{
-		Getenv:     d.getenv,
-		WebDir:     func() string { return d.cfg().WebDir },
-		LandingDir: func() string { return d.cfg().Landing },
-		Log:        func(err error) { d.log.Warn("analytics", "error", err) },
-	}
-	return analytics.Middleware(next)
-}
-
-// startHostAnalytics sends one report now, then one an hour.
-func (d *deps) startHostAnalytics(ctx context.Context) {
-	host := status.Host{Version: d.version, StartedAt: d.startedAt}
-	status.StartHostAnalytics(ctx, status.AnalyticsConfig(d.getenv), host, status.DefaultPoster(nil))
-}
-
 // startReporting runs the boot sequence: the routing initializer, the
-// scheduler, the privacy filter and local models resuming, the pool relays, and
-// the two samplers the public status page reads.
+// scheduler, the privacy filter and local models resuming, the pool relays, the
+// sampler the public status page reads, and telemetry.
 func (d *deps) startReporting(ctx context.Context) {
 	if err := d.Routing.Initialize(ctx); err != nil {
 		d.log.Warn("routing initialize", "error", err)
@@ -72,5 +52,5 @@ func (d *deps) startReporting(ctx context.Context) {
 	history.Start(ctx, func(sampleCtx context.Context) (string, error) {
 		return d.Status.Public(sampleCtx).Status, nil
 	})
-	d.startHostAnalytics(ctx)
+	d.startTelemetry(ctx)
 }

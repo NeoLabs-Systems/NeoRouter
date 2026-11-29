@@ -88,6 +88,8 @@ class BackendClient {
       if (json) 'Content-Type': 'application/json',
       if (_token != null) 'Authorization': 'Bearer $_token',
       if (_space != null) 'X-NeoRouter-Space': _space!,
+      // Lets the server's statistics tell the web app from the native apps.
+      'X-NeoLabs-Client': kIsWeb ? 'web' : 'native',
     };
   }
 

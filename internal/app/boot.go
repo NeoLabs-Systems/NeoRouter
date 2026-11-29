@@ -138,6 +138,7 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	(&localmodels.Routes{Svc: d.Local, Log: d.log, Admin: adminGate(d.Auth), UserID: auth.Actor}).Mount(admin)
 	d.Updates.Routes(admin, func(next http.Handler) http.Handler { return next })
 	d.mountMetadataRefresh(admin)
+	d.mountTelemetryStatus(admin)
 	admin.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.NotFound(w)
 	})

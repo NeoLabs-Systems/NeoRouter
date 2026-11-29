@@ -1,5 +1,5 @@
 // Package status is NeoRouter's public status surface: the readiness report
-// behind /api/public/status, its 48-hour history, and analytics reporting.
+// behind /api/public/status and its 48-hour history.
 //
 // The report is unauthenticated, so it says nothing about providers, models or
 // accounts beyond whether the database and the model catalog answer a query.
