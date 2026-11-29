@@ -1,6 +1,6 @@
 package app
 
-// The NeoData seams: the telemetry client's pages, its admin status route, the
+// The NeoAnalytics seams: the telemetry client's pages, its admin status route, the
 // hooks that feed it and the snapshots it reads.
 
 import (

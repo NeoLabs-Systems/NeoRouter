@@ -9,12 +9,12 @@ import (
 	"os"
 	"testing"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neolabs-go/telemetry/manifest"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
-// TestMain keeps the test servers from reporting to NeoData: apps opened with
+// TestMain keeps the test servers from reporting to NeoAnalytics: apps opened with
 // the process environment see ANALYTICS_ENABLED=false.
 func TestMain(m *testing.M) {
 	_ = os.Setenv("ANALYTICS_ENABLED", "false")
@@ -25,7 +25,7 @@ func TestMain(m *testing.M) {
 // and the status route is an admin route that shows and resets the
 // installation id.
 func TestTelemetryRoutes(t *testing.T) {
-	if got := get(t, openApp(t), neodata.ScriptPath, nil).Code; got != http.StatusNotFound {
+	if got := get(t, openApp(t), neoanalytics.ScriptPath, nil).Code; got != http.StatusNotFound {
 		t.Fatalf("script while disabled = %d, want 404", got)
 	}
 
@@ -34,7 +34,7 @@ func TestTelemetryRoutes(t *testing.T) {
 		w.WriteHeader(http.StatusAccepted)
 	}))
 	t.Cleanup(sink.Close)
-	env := map[string]string{"NEODATA_ENDPOINT": sink.URL}
+	env := map[string]string{"NEOANALYTICS_ENDPOINT": sink.URL}
 	cfg := testConfig(t)
 	a, err := Open(context.Background(), Options{StaticConfig: &cfg, Version: "9.9.9", Getenv: func(k string) string { return env[k] }})
 	if err != nil {
@@ -42,7 +42,7 @@ func TestTelemetryRoutes(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = a.Close() })
 
-	if got := get(t, a, neodata.ScriptPath, nil).Code; got != http.StatusOK {
+	if got := get(t, a, neoanalytics.ScriptPath, nil).Code; got != http.StatusOK {
 		t.Fatalf("script while enabled = %d", got)
 	}
 	if got := get(t, a, TelemetryStatusPath, nil).Code; got != http.StatusUnauthorized {
@@ -65,7 +65,7 @@ func TestTelemetryRoutes(t *testing.T) {
 	token := session.Session.Token
 	auth := map[string]string{"Authorization": "Bearer " + token}
 
-	var status neodata.Status
+	var status neoanalytics.Status
 	rec := get(t, a, TelemetryStatusPath, auth)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d %s", rec.Code, rec.Body)
@@ -73,7 +73,7 @@ func TestTelemetryRoutes(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil {
 		t.Fatalf("decode status: %v", err)
 	}
-	if !status.Enabled || status.App != "neorouter" || !neodata.ValidInstallID(status.InstallID) {
+	if !status.Enabled || status.App != "neorouter" || !neoanalytics.ValidInstallID(status.InstallID) {
 		t.Fatalf("status = %+v", status)
 	}
 	before := status.InstallID
@@ -85,7 +85,7 @@ func TestTelemetryRoutes(t *testing.T) {
 	if err := json.Unmarshal(reset.Body.Bytes(), &status); err != nil {
 		t.Fatalf("decode reset: %v", err)
 	}
-	if !neodata.ValidInstallID(status.InstallID) || status.InstallID == before {
+	if !neoanalytics.ValidInstallID(status.InstallID) || status.InstallID == before {
 		t.Fatalf("reset kept the installation id: %q", status.InstallID)
 	}
 }

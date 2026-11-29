@@ -40,7 +40,7 @@ internal/
   discovery/ apps/     News and benchmarks; connected apps and "Connect with NeoRouter" OAuth
   oauth/ proxies/      Provider OAuth flows; outbound SOCKS proxy rotation
   status/ updates/     Public status + history; release channels and update checks
-  telemetry/           NeoData product statistics (manifest: neodata.yaml in the repo root)
+  telemetry/           NeoAnalytics product statistics (manifest: neoanalytics.yaml in the repo root)
   scheduler/           Jittered background workers (key checks, model sync, metadata, quota probes)
   settings/            Global and per-user settings, account data export/delete
   manager/ backup/     The CLI (install, update, service, doctor, migration) and DB snapshots

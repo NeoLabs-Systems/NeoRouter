@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neolabs-go/telemetry/manifest"
 	"github.com/NeoLabs-Systems/neorouter"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
@@ -26,10 +26,10 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/usage"
 )
 
-// sink is a stand-in NeoData that keeps the batches it receives.
+// sink is a stand-in NeoAnalytics that keeps the batches it receives.
 type sink struct {
 	mu      sync.Mutex
-	batches []neodata.Batch
+	batches []neoanalytics.Batch
 	got     chan struct{}
 }
 
@@ -38,7 +38,7 @@ func newSink(t *testing.T) (*sink, string) {
 	s := &sink{got: make(chan struct{}, 16)}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
-		var b neodata.Batch
+		var b neoanalytics.Batch
 		if err := json.Unmarshal(raw, &b); err != nil {
 			t.Errorf("bad batch: %v", err)
 		}
@@ -55,17 +55,17 @@ func newSink(t *testing.T) (*sink, string) {
 	return s, srv.URL
 }
 
-func (s *sink) events() []neodata.Event {
+func (s *sink) events() []neoanalytics.Event {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var out []neodata.Event
+	var out []neoanalytics.Event
 	for _, b := range s.batches {
 		out = append(out, b.Events...)
 	}
 	return out
 }
 
-func newClient(t *testing.T, env map[string]string) *neodata.Client {
+func newClient(t *testing.T, env map[string]string) *neoanalytics.Client {
 	t.Helper()
 	c, err := New(Options{
 		Version: "0.2.2-beta.9",
@@ -78,12 +78,12 @@ func newClient(t *testing.T, env map[string]string) *neodata.Client {
 	return c
 }
 
-// TestManifestParses: neodata.yaml is valid and declares every event and step
+// TestManifestParses: neoanalytics.yaml is valid and declares every event and step
 // this package reports, with the kind it is reported as.
 func TestManifestParses(t *testing.T) {
 	m, err := manifest.Parse(neorouter.Manifest)
 	if err != nil {
-		t.Fatalf("neodata.yaml: %v", err)
+		t.Fatalf("neoanalytics.yaml: %v", err)
 	}
 	if m.App != "neorouter" || m.Name != "NeoRouter" {
 		t.Fatalf("app = %q %q", m.App, m.Name)
@@ -142,7 +142,7 @@ func TestEventNamesInCodeAreDeclared(t *testing.T) {
 	}
 	for name, value := range consts {
 		if _, ok := m.Events[value]; !ok {
-			t.Fatalf("%s = %q is not declared in neodata.yaml", name, value)
+			t.Fatalf("%s = %q is not declared in neoanalytics.yaml", name, value)
 		}
 	}
 	root := filepath.Join("..", "..")
@@ -243,7 +243,7 @@ func eventConstants(t *testing.T) map[string]string {
 // gateway records maps onto a declared value.
 func TestReporterOnlySendsDeclaredValues(t *testing.T) {
 	s, endpoint := newSink(t)
-	c := newClient(t, map[string]string{"NEODATA_ENDPOINT": endpoint})
+	c := newClient(t, map[string]string{"NEOANALYTICS_ENDPOINT": endpoint})
 	r := &Reporter{Client: c, Provider: func(id string) string {
 		if id == "groq" {
 			return "groq"
@@ -289,7 +289,7 @@ func TestReporterOnlySendsDeclaredValues(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	c.Start(ctx)
-	waitFor(t, s, func(events []neodata.Event) bool {
+	waitFor(t, s, func(events []neoanalytics.Event) bool {
 		return countOf(events, EventGatewayRequests) > 0
 	})
 	for _, e := range s.events() {
@@ -325,19 +325,19 @@ func TestSnapshotsAndOnboarding(t *testing.T) {
 		}
 	}
 	s, endpoint := newSink(t)
-	c := newClient(t, map[string]string{"NEODATA_ENDPOINT": endpoint})
+	c := newClient(t, map[string]string{"NEOANALYTICS_ENDPOINT": endpoint})
 	Snapshots(c, db.R, func(context.Context) bool { return true })
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	c.Start(runCtx)
-	waitFor(t, s, func(events []neodata.Event) bool {
+	waitFor(t, s, func(events []neoanalytics.Event) bool {
 		return countOf(events, EventSetup) > 0 && countOf(events, EventFeaturesInUse) > 0
 	})
 	events := s.events()
 	for _, e := range events {
 		switch e.Name {
 		case EventSetup:
-			want := neodata.Props{"users": "2-5", "teams": "0", "connections": "1-2", "providers": "1-2", "api_keys": "2-5", "free_only_keys": "1-2"}
+			want := neoanalytics.Props{"users": "2-5", "teams": "0", "connections": "1-2", "providers": "1-2", "api_keys": "2-5", "free_only_keys": "1-2"}
 			for k, v := range want {
 				if e.Props[k] != v {
 					t.Fatalf("setup %s = %q, want %q (%v)", k, e.Props[k], v, e.Props)
@@ -363,7 +363,7 @@ func TestSnapshotsAndOnboarding(t *testing.T) {
 	}
 }
 
-func countOf(events []neodata.Event, name string) int {
+func countOf(events []neoanalytics.Event, name string) int {
 	n := 0
 	for _, e := range events {
 		if e.Name == name {
@@ -373,14 +373,14 @@ func countOf(events []neodata.Event, name string) int {
 	return n
 }
 
-func waitFor(t *testing.T, s *sink, done func([]neodata.Event) bool) {
+func waitFor(t *testing.T, s *sink, done func([]neoanalytics.Event) bool) {
 	t.Helper()
 	deadline := time.After(5 * time.Second)
 	for !done(s.events()) {
 		select {
 		case <-s.got:
 		case <-deadline:
-			t.Fatalf("NeoData received %d events, not the expected ones: %+v", len(s.events()), s.events())
+			t.Fatalf("NeoAnalytics received %d events, not the expected ones: %+v", len(s.events()), s.events())
 		}
 	}
 }

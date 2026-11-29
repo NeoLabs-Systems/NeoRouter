@@ -4,14 +4,14 @@ import (
 	"strconv"
 	"time"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 	"github.com/NeoLabs-Systems/neorouter/internal/usage"
 )
 
 // Reporter turns NeoRouter's own records into manifest events.
 type Reporter struct {
-	Client *neodata.Client
+	Client *neoanalytics.Client
 	// Provider names the built-in provider behind a definition id, or "custom"
 	// for anything a person defined themselves; nil reports every provider as
 	// "custom".
@@ -28,15 +28,15 @@ func (r *Reporter) Request(entry usage.Entry) {
 	c := r.Client
 	ok := entry.Status == "success"
 	stream := strconv.FormatBool(entry.Stream)
-	c.Count(EventGatewayRequests, neodata.Props{
+	c.Count(EventGatewayRequests, neoanalytics.Props{
 		"kind":    requestKind(entry.Capability, entry.APIFormat),
 		"model":   modelChoice(entry.RequestedModel),
 		"outcome": requestOutcome(entry),
 		"stream":  stream,
 	}, 1)
 	if ok && entry.LatencyMS != nil {
-		c.Count(EventRequestDuration, neodata.Props{
-			"duration": neodata.DurationBand(time.Duration(*entry.LatencyMS) * time.Millisecond),
+		c.Count(EventRequestDuration, neoanalytics.Props{
+			"duration": neoanalytics.DurationBand(time.Duration(*entry.LatencyMS) * time.Millisecond),
 			"stream":   stream,
 		}, 1)
 	}
@@ -44,15 +44,15 @@ func (r *Reporter) Request(entry usage.Entry) {
 	if ok {
 		outcome = "ok"
 	}
-	c.Count(EventRequestAttempts, neodata.Props{"attempts": attemptsBand(entry.Attempts), "outcome": outcome}, 1)
+	c.Count(EventRequestAttempts, neoanalytics.Props{"attempts": attemptsBand(entry.Attempts), "outcome": outcome}, 1)
 	if entry.RedactedCount > 0 {
-		c.Count(EventRequestProcessing, neodata.Props{"action": "shield_redacted"}, 1)
+		c.Count(EventRequestProcessing, neoanalytics.Props{"action": "shield_redacted"}, 1)
 	}
 	if entry.KeptPrivate != nil {
-		c.Count(EventRequestProcessing, neodata.Props{"action": "kept_private"}, 1)
+		c.Count(EventRequestProcessing, neoanalytics.Props{"action": "kept_private"}, 1)
 	}
 	if entry.CompressionSavedTokens > 0 {
-		c.Count(EventRequestProcessing, neodata.Props{"action": "compressed"}, 1)
+		c.Count(EventRequestProcessing, neoanalytics.Props{"action": "compressed"}, 1)
 	}
 	if ok {
 		c.Step(EventOnboarding, StepFirstRequest)
@@ -78,7 +78,7 @@ func (r *Reporter) Attempt(entry *routing.Entry, kind routing.Kind) {
 		outcome = "failed"
 		r.Client.Error(EventProviderErrors, string(kind))
 	}
-	r.Client.Count(EventProviderAttempts, neodata.Props{"provider": provider, "outcome": outcome}, 1)
+	r.Client.Count(EventProviderAttempts, neoanalytics.Props{"provider": provider, "outcome": outcome}, 1)
 }
 
 // requestKind is what a request asked for: the dialect of a chat request,

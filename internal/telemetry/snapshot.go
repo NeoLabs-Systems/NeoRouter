@@ -5,39 +5,39 @@ import (
 	"database/sql"
 	"strconv"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 )
 
 // Snapshots registers the hourly setup and features_in_use snapshots, read
 // from db, and records the onboarding steps the database shows were taken.
 // privacyFilter reports whether the local privacy filter is switched on; nil
 // reports false.
-func Snapshots(c *neodata.Client, db *sql.DB, privacyFilter func(context.Context) bool) {
+func Snapshots(c *neoanalytics.Client, db *sql.DB, privacyFilter func(context.Context) bool) {
 	if c == nil || db == nil {
 		return
 	}
-	c.Snapshot(EventSetup, func(ctx context.Context) (neodata.Props, bool) {
+	c.Snapshot(EventSetup, func(ctx context.Context) (neoanalytics.Props, bool) {
 		var s setupCounts
 		if err := s.read(ctx, db); err != nil {
 			return nil, false
 		}
 		s.steps(c)
-		return neodata.Props{
-			"users":          neodata.CountBand(s.users),
-			"teams":          neodata.CountBand(s.teams),
-			"connections":    neodata.CountBand(s.connections),
-			"providers":      neodata.CountBand(s.providers),
-			"api_keys":       neodata.CountBand(s.keys),
-			"free_only_keys": neodata.CountBand(s.freeOnlyKeys),
+		return neoanalytics.Props{
+			"users":          neoanalytics.CountBand(s.users),
+			"teams":          neoanalytics.CountBand(s.teams),
+			"connections":    neoanalytics.CountBand(s.connections),
+			"providers":      neoanalytics.CountBand(s.providers),
+			"api_keys":       neoanalytics.CountBand(s.keys),
+			"free_only_keys": neoanalytics.CountBand(s.freeOnlyKeys),
 		}, true
 	})
-	c.Snapshot(EventFeaturesInUse, func(ctx context.Context) (neodata.Props, bool) {
+	c.Snapshot(EventFeaturesInUse, func(ctx context.Context) (neoanalytics.Props, bool) {
 		exists := func(query string) (bool, error) {
 			var found int
 			err := db.QueryRowContext(ctx, `SELECT EXISTS (`+query+`)`).Scan(&found)
 			return found == 1, err
 		}
-		props := neodata.Props{}
+		props := neoanalytics.Props{}
 		for name, query := range map[string]string{
 			"local_models":     `SELECT 1 FROM local_models WHERE status = 'installed'`,
 			"pools":            `SELECT 1 FROM pool_shared_accounts UNION ALL SELECT 1 FROM provider_accounts WHERE definition_id = 'neorouter_peer'`,
@@ -83,7 +83,7 @@ func (s *setupCounts) read(ctx context.Context, db *sql.DB) error {
 
 // steps records the onboarding steps the database shows. Each step is sent
 // once per installation, so repeating them every hour costs nothing.
-func (s setupCounts) steps(c *neodata.Client) {
+func (s setupCounts) steps(c *neoanalytics.Client) {
 	if s.admins > 0 {
 		c.Step(EventOnboarding, StepAdminCreated)
 	}

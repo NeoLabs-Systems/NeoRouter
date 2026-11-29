@@ -1,12 +1,12 @@
 # Anonymous statistics
 
-NeoRouter reports coarse product statistics to NeoData, the NeoLabs statistics service at `data.neo.eu.com`. They show us which features are used, how requests end and where providers fail, so we know what to fix and improve.
+NeoRouter reports coarse product statistics to NeoAnalytics, the NeoLabs statistics service at `data.neo.eu.com`. They show us which features are used, how requests end and where providers fail, so we know what to fix and improve.
 
-The file [`neodata.yaml`](../neodata.yaml) in the repository root is the complete list of what NeoRouter may send. The server checks every event against it and drops anything that is not declared before it leaves the machine. NeoData rejects undeclared events again when they arrive. Every value is a fixed word, a yes or no, or a coarse range such as `2-5`. Names, ids, model names you type, prompts, completions, keys, email addresses, IP addresses and hostnames are never sent.
+The file [`neoanalytics.yaml`](../neoanalytics.yaml) in the repository root is the complete list of what NeoRouter may send. The server checks every event against it and drops anything that is not declared before it leaves the machine. NeoAnalytics rejects undeclared events again when they arrive. Every value is a fixed word, a yes or no, or a coarse range such as `2-5`. Names, ids, model names you type, prompts, completions, keys, email addresses, IP addresses and hostnames are never sent.
 
 ## Installation id
 
-Each server keeps a random installation id in `telemetry.json` in its data directory. NeoData uses it to count installations and to tell an update from a new install. It is not tied to an account, an email address or an IP address.
+Each server keeps a random installation id in `telemetry.json` in its data directory. NeoAnalytics uses it to count installations and to tell an update from a new install. It is not tied to an account, an email address or an IP address.
 
 An administrator can see the id, the last batch sent and anything the server dropped:
 
@@ -14,7 +14,7 @@ An administrator can see the id, the last batch sent and anything the server dro
 curl -H "Authorization: Bearer <admin session token>" http://localhost:4600/api/v1/admin/telemetry
 ```
 
-To reset it, send a `POST` to the same address. The server picks a new random id and NeoData counts it as a new installation from then on. Deleting `telemetry.json` while the server is stopped does the same.
+To reset it, send a `POST` to the same address. The server picks a new random id and NeoAnalytics counts it as a new installation from then on. Deleting `telemetry.json` while the server is stopped does the same.
 
 ## What is sent
 
@@ -40,10 +40,10 @@ NeoRouter also sends the events its manifest declares:
 
 ## Browsers only talk to your server
 
-The landing page and the web app load a small script from your own server (`/_neolabs/telemetry.js`). They send their counts to your own server (`/_neolabs/telemetry`) without cookies or an identifier. Your server checks the counts against the manifest and forwards them with its own batch. Browsers never contact NeoData, so NeoLabs never sees a visitor's IP address or browser. Browsers with Do Not Track or Global Privacy Control turned on send nothing.
+The landing page and the web app load a small script from your own server (`/_neolabs/telemetry.js`). They send their counts to your own server (`/_neolabs/telemetry`) without cookies or an identifier. Your server checks the counts against the manifest and forwards them with its own batch. Browsers never contact NeoAnalytics, so NeoLabs never sees a visitor's IP address or browser. Browsers with Do Not Track or Global Privacy Control turned on send nothing.
 
 ## Turning it off
 
 Set `ANALYTICS_ENABLED=false` in the server's `.env` and restart the server. With Docker Compose, set it in the Compose project's `.env` and recreate the container. The server then sends nothing, the pages lose the script tag, and the telemetry paths answer 404. `false`, `0`, `off` and `no` all turn it off.
 
-To keep statistics on but send them somewhere else, set `NEODATA_ENDPOINT` to another ingest URL.
+To keep statistics on but send them somewhere else, set `NEOANALYTICS_ENDPOINT` to another ingest URL.

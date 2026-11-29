@@ -1,6 +1,6 @@
-// Package telemetry connects NeoRouter to NeoData, the NeoLabs product
+// Package telemetry connects NeoRouter to NeoAnalytics, the NeoLabs product
 // statistics service. It builds the shared neolabs-go telemetry client from the
-// embedded manifest (neodata.yaml in the repository root) and turns what the
+// embedded manifest (neoanalytics.yaml in the repository root) and turns what the
 // gateway, routing and the database know into the events that manifest
 // declares.
 //
@@ -16,15 +16,15 @@ import (
 	"strings"
 	"time"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter"
 )
 
-// Key is NeoRouter's public NeoData write key. It only lets a server add
+// Key is NeoRouter's public NeoAnalytics write key. It only lets a server add
 // events that the manifest declares.
 const Key = "nd_pub_d85864ab362abf5749b126b2b90d7810"
 
-// Events NeoRouter declares in neodata.yaml.
+// Events NeoRouter declares in neoanalytics.yaml.
 const (
 	EventGatewayRequests   = "gateway_requests"
 	EventRequestDuration   = "request_duration"
@@ -51,7 +51,7 @@ type Options struct {
 	Version string
 	// DataDir keeps telemetry.json, the installation id.
 	DataDir string
-	// Getenv reads ANALYTICS_ENABLED and NEODATA_ENDPOINT; nil means the
+	// Getenv reads ANALYTICS_ENABLED and NEOANALYTICS_ENDPOINT; nil means the
 	// process environment.
 	Getenv    func(string) string
 	Logger    *slog.Logger
@@ -60,8 +60,8 @@ type Options struct {
 
 // New builds NeoRouter's telemetry client. A manifest error is returned (tests
 // catch it); the client is still usable, and disabled, in that case.
-func New(opts Options) (*neodata.Client, error) {
-	return neodata.New(neodata.Config{
+func New(opts Options) (*neoanalytics.Client, error) {
+	return neoanalytics.New(neoanalytics.Config{
 		Manifest:  neorouter.Manifest,
 		Version:   opts.Version,
 		Channel:   Channel(opts.Version),

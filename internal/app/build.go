@@ -16,7 +16,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/servicemail"
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/apps"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
@@ -100,7 +100,7 @@ type deps struct {
 	refCache      *refCache
 	startedAt     time.Time
 	now           func() time.Time
-	telemetry     *neodata.Client
+	telemetry     *neoanalytics.Client
 	reporter      *telemetry.Reporter
 }
 

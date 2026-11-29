@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 )
 
 // pagesFor builds the middleware over two page directories and a static
@@ -49,31 +49,31 @@ func fetch(h http.Handler, method, target string, body string) *httptest.Respons
 // page its base href and the cookie notice, and the script and relay answer.
 func TestPagesInjectScriptWhenEnabled(t *testing.T) {
 	_, endpoint := newSink(t)
-	h := pagesFor(t, map[string]string{"NEODATA_ENDPOINT": endpoint})
+	h := pagesFor(t, map[string]string{"NEOANALYTICS_ENDPOINT": endpoint})
 
 	app := fetch(h, http.MethodGet, "/app/", "")
 	body := app.Body.String()
-	if app.Code != http.StatusOK || !strings.Contains(body, neodata.ScriptTag) ||
+	if app.Code != http.StatusOK || !strings.Contains(body, neoanalytics.ScriptTag) ||
 		!strings.Contains(body, `<base href="/app/">`) || !strings.Contains(body, "/js/cookie-notice.js") {
 		t.Fatalf("/app/ = %d %s", app.Code, body)
 	}
 	if got := app.Header().Get("Cache-Control"); got != "private, no-cache" {
 		t.Fatalf("/app/ Cache-Control = %q", got)
 	}
-	if landing := fetch(h, http.MethodGet, "/", ""); !strings.Contains(landing.Body.String(), neodata.ScriptTag) {
+	if landing := fetch(h, http.MethodGet, "/", ""); !strings.Contains(landing.Body.String(), neoanalytics.ScriptTag) {
 		t.Fatalf("/ = %s", landing.Body)
 	}
 	if strings.Contains(body, "data.neo.eu.com") {
-		t.Fatalf("the page names NeoData: %s", body)
+		t.Fatalf("the page names NeoAnalytics: %s", body)
 	}
 	if got := fetch(h, http.MethodGet, "/app/missing.js", "").Code; got != http.StatusNotFound {
 		t.Fatalf("/app/missing.js = %d, want 404", got)
 	}
-	script := fetch(h, http.MethodGet, neodata.ScriptPath, "")
+	script := fetch(h, http.MethodGet, neoanalytics.ScriptPath, "")
 	if script.Code != http.StatusOK || !strings.Contains(script.Header().Get("Content-Type"), "javascript") {
 		t.Fatalf("script = %d %v", script.Code, script.Header())
 	}
-	relay := fetch(h, http.MethodPost, neodata.RelayPath, `{"events":[{"name":"web_views","props":{"page":"app"}}]}`)
+	relay := fetch(h, http.MethodPost, neoanalytics.RelayPath, `{"events":[{"name":"web_views","props":{"page":"app"}}]}`)
 	if relay.Code != http.StatusNoContent {
 		t.Fatalf("relay = %d", relay.Code)
 	}
@@ -89,7 +89,7 @@ func TestPagesWithoutScriptWhenDisabled(t *testing.T) {
 
 	app := fetch(h, http.MethodGet, "/app/", "")
 	body := app.Body.String()
-	if app.Code != http.StatusOK || strings.Contains(body, neodata.ScriptPath) {
+	if app.Code != http.StatusOK || strings.Contains(body, neoanalytics.ScriptPath) {
 		t.Fatalf("/app/ = %d %s", app.Code, body)
 	}
 	// The app page is still this server's: base href and cookie notice.
@@ -99,7 +99,7 @@ func TestPagesWithoutScriptWhenDisabled(t *testing.T) {
 	if got := fetch(h, http.MethodGet, "/", "").Code; got != http.StatusNotFound {
 		t.Fatalf("/ = %d, want the static handler's answer", got)
 	}
-	for _, req := range [][2]string{{http.MethodGet, neodata.ScriptPath}, {http.MethodPost, neodata.RelayPath}} {
+	for _, req := range [][2]string{{http.MethodGet, neoanalytics.ScriptPath}, {http.MethodPost, neoanalytics.RelayPath}} {
 		if got := fetch(h, req[0], req[1], "{}").Code; got != http.StatusNotFound {
 			t.Fatalf("%s %s = %d, want 404", req[0], req[1], got)
 		}

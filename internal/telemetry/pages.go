@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	neodata "github.com/NeoLabs-Systems/neolabs-go/telemetry"
+	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 )
 
 // Pages serves the telemetry script and relay and the two HTML pages this
@@ -16,7 +16,7 @@ import (
 // cookie notice) and, while reporting is on, the landing page with the script
 // tag. Wrap the static client handler with its Middleware.
 type Pages struct {
-	Client *neodata.Client
+	Client *neoanalytics.Client
 	// WebDir is the built Flutter client (served at /app).
 	WebDir func() string
 	// LandingDir is the landing site (served at /).
@@ -44,7 +44,7 @@ const cookieNoticeTag = `<script defer src="/js/cookie-notice.js"></script>`
 func (p *Pages) Middleware(next http.Handler) http.Handler {
 	telemetry := p.Client.Handler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if neodata.Handles(r.URL.Path) {
+		if neoanalytics.Handles(r.URL.Path) {
 			if p.Client.Enabled() {
 				telemetry.ServeHTTP(w, r)
 				return
