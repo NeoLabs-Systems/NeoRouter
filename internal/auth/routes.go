@@ -47,6 +47,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/auth/2fa/disable", s.Middleware(twoFactorLimit.Middleware(http.HandlerFunc(s.disableHandler))))
 	mux.Handle("POST /api/v1/auth/2fa/recovery-codes", s.Middleware(twoFactorLimit.Middleware(http.HandlerFunc(s.recoveryCodesHandler))))
 	mux.Handle("POST /api/v1/auth/logout", s.Middleware(http.HandlerFunc(s.logoutHandler)))
+	mux.Handle("PUT /api/v1/auth/browser-session", s.Middleware(http.HandlerFunc(s.browserSessionHandler)))
+	mux.Handle("DELETE /api/v1/auth/browser-session", http.HandlerFunc(s.clearBrowserSessionHandler))
 	mux.Handle("POST /api/v1/auth/logout-all", s.Middleware(s.account.SignOutEverywhere(false, nil)))
 	mux.Handle("GET /api/v1/auth/sessions", s.Middleware(s.account.ListSessions()))
 	mux.Handle("DELETE /api/v1/auth/sessions/{id}", s.Middleware(s.account.RevokeSession("id")))
@@ -391,6 +393,7 @@ func (s *Service) logoutHandler(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, s.log(), err)
 		return
 	}
+	browserCookie.Clear(w, r)
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoAuthClient;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -164,6 +165,7 @@ class NeoRouterController extends ChangeNotifier {
       client.setToken(token);
       try {
         user = await api.me();
+        _rememberBrowserSession();
         // Independent calls go out together: start-up waits for the slowest, not for all in a row.
         await Future.wait(<Future<void>>[_loadInfo(), _restoreSpace(prefs.getString(_spaceKey)).then((_) => refreshPool()), refreshAuthOptions()]);
       } on ApiException {
@@ -350,6 +352,7 @@ class NeoRouterController extends ChangeNotifier {
     client.setToken(token);
     (await SharedPreferences.getInstance()).setString(_tokenKey, token);
     user = AppUser(Map<String, dynamic>.from(result['user'] as Map));
+    _rememberBrowserSession();
     page = AppPage.home;
     _setSpace(null);
     await Future.wait(<Future<void>>[_loadInfo(), refreshTeam().then((_) => refreshPool())]);
@@ -433,7 +436,15 @@ class NeoRouterController extends ChangeNotifier {
     await _clearSession();
   }
 
+  /// Signed-in visitors of the landing page go straight to the app; the server
+  /// learns this browser's session through a cookie only the landing page reads.
+  /// Only for the web client served by this server itself.
+  void _rememberBrowserSession() {
+    if (kIsWeb && client.baseUrl.isEmpty) api.rememberBrowserSession().catchError((Object _) {});
+  }
+
   Future<void> _clearSession() async {
+    if (kIsWeb && client.baseUrl.isEmpty) api.forgetBrowserSession().catchError((Object _) {});
     client.setToken(null);
     (await SharedPreferences.getInstance()).remove(_tokenKey);
     user = null;

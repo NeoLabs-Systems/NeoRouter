@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_auth.dart';
@@ -55,6 +56,11 @@ class _NeoRouterAppState extends State<NeoRouterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // Signed-in visitors of the landing page are sent here; offer the way back.
+        builder: (context, child) => NeoHomeBanner(
+          ready: !_controller.bootstrapping && _controller.hasUser,
+          child: child!,
+        ),
         home: _controller.bootstrapping
             ? const BootScreen()
             : _controller.hasUser

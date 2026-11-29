@@ -20,6 +20,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neolabs-go/landing"
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
 	"github.com/NeoLabs-Systems/neorouter/internal/backup"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
@@ -150,11 +151,12 @@ func (d *deps) handler() http.Handler {
 	inner := http.NewServeMux()
 	d.mountHealth(inner)
 	d.mountManagement(inner)
-	inner.Handle("/", d.telemetryPages(httpserver.Static(httpserver.StaticOptions{
+	// Signed-in visitors of / go straight to the web app.
+	inner.Handle("/", landing.RedirectSignedIn(d.Auth.SignedIn, d.telemetryPages(httpserver.Static(httpserver.StaticOptions{
 		WebDir:     func() string { return cfgFn().WebDir },
 		LandingDir: func() string { return cfgFn().Landing },
 		WebDevURL:  func() string { return cfgFn().WebDevURL },
-	})))
+	}))))
 
 	// The gateway streams, so it is mounted outside the compression middleware
 	// and gets its own body limit.

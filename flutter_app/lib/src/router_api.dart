@@ -61,6 +61,9 @@ class RouterApi {
   /// Mails the pending address (or the unconfirmed one) its link again.
   Future<Map<String, dynamic>> resendEmailConfirmation() => client.post('$_base/auth/email/resend');
   Future<void> logout() => client.post('$_base/auth/logout');
+  /// Lets the landing page see that this browser is signed in, so it opens the app.
+  Future<void> rememberBrowserSession() => client.put('$_base/auth/browser-session', const <String, Object>{});
+  Future<void> forgetBrowserSession() => client.delete('$_base/auth/browser-session');
   Future<void> changePassword(String current, String next) =>
       client.put('$_base/auth/password', <String, Object>{'currentPassword': current, 'newPassword': next});
   Future<AppUser> updateProfile({required String displayName}) async =>
