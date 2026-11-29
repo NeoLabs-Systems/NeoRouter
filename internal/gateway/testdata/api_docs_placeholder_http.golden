@@ -348,6 +348,11 @@ drafts) and `delete`. A key starts with no email access.
  "attachments": [{"filename": "notes.txt", "contentType": "text/plain", "content": "<base64>"}]}
 ```
 
+Optional send fields: `replyTo`, `headers` (only `Auto-Submitted`,
+`X-Auto-Response-Suppress`, `Precedence`, `List-Unsubscribe`,
+`List-Unsubscribe-Post` and `List-Id`) and `"saveToSent": false` to skip the copy
+in Sent, for automated mail.
+
 Listings return `{"folder", "total", "messages": [{"id", "subject", "from", "to", "date", "seen", "flagged", …}], "nextCursor"}`;
 pass `nextCursor` back as `cursor` for the next page. Reading a message does not
 mark it read. A reply takes `{"text", "html", "replyAll"}` and keeps the thread.

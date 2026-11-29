@@ -512,8 +512,6 @@ class _KeyFormState extends State<_KeyForm> {
     for (final entry in (widget.existing?.mailAccess?.mailboxes ?? const <String, Set<String>>{}).entries) entry.key: <String>{...entry.value},
   };
 
-  bool get _mailEditable => !(widget.existing?.isConnectedApp ?? false);
-
   // What the key's email access saves as: null turns it off.
   Map<String, Object>? _mailAccessJson() {
     final access = switch (_mailMode) {
@@ -533,18 +531,16 @@ class _KeyFormState extends State<_KeyForm> {
   @override
   void initState() {
     super.initState();
-    if (_mailEditable) {
-      widget.controller.api
-          .mailboxes()
-          .then((items) {
-            if (!mounted) return;
-            setState(() {
-              _mailboxes = items;
-              if (_mailMode == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
-            });
-          })
-          .catchError((_) {});
-    }
+    widget.controller.api
+        .mailboxes()
+        .then((items) {
+          if (!mounted) return;
+          setState(() {
+            _mailboxes = items;
+            if (_mailMode == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
+          });
+        })
+        .catchError((_) {});
 
     widget.controller.api
         .routingGroups()
@@ -648,7 +644,7 @@ class _KeyFormState extends State<_KeyForm> {
       // Only sent while in a pool, so a key keeps its choice if the pool is left and rejoined.
       if (widget.controller.inPool) 'poolAccess': _pool ? 'pool' : 'own',
       // Only sent once the mailboxes are known, so a member who cannot see them keeps the key's choice.
-      if (_mailboxes != null && _mailEditable) 'mailAccess': _mailAccessJson(),
+      if (_mailboxes != null) 'mailAccess': _mailAccessJson(),
     };
     try {
       if (widget.existing != null) {
@@ -829,7 +825,7 @@ class _KeyFormState extends State<_KeyForm> {
                               ],
                             ),
                     ),
-                    if (_mailboxes != null && _mailEditable)
+                    if (_mailboxes != null)
                       _FormSection(
                         title: t.mailKeySection,
                         child: KeyMailAccessFields(

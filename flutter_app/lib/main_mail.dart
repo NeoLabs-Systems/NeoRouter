@@ -142,16 +142,13 @@ class _MailScreenState extends State<MailScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    InlineHint(message: t.mailKeysHint, icon: Icons.key_outlined),
-                    if (controller.canOpen(AppPage.keys))
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => controller.go(AppPage.keys),
-                          icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                          label: Text(t.mailOpenKeys),
-                        ),
-                      ),
+                    InlineHint(
+                      message: t.mailKeysHint,
+                      icon: Icons.key_outlined,
+                      action: controller.canOpen(AppPage.keys)
+                          ? TextButton(onPressed: () => controller.go(AppPage.keys), child: Text(t.mailOpenKeys))
+                          : null,
+                    ),
                   ],
                 ),
         ),

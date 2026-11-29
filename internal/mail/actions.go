@@ -204,7 +204,9 @@ func (s *Service) send(ctx context.Context, m *Mailbox, out Outgoing) (*SendResu
 	if ids := msg.GetGenHeader("Message-ID"); len(ids) > 0 {
 		result.MessageID = ids[0]
 	}
-	if !m.savesSent() {
+	switch {
+	case out.SaveToSent != nil && !*out.SaveToSent:
+	case !m.savesSent():
 		// The message is out; filing the copy is best effort.
 		err := s.withIMAP(context.WithoutCancel(ctx), m, func(c *imapConn) error {
 			folder, err := specialFolder(c, m, RoleSent)
@@ -220,7 +222,7 @@ func (s *Service) send(ctx context.Context, m *Mailbox, out Outgoing) (*SendResu
 		if err != nil {
 			s.Log.Warn("mail: could not file the sent copy", "mailbox", m.ID, "error", err)
 		}
-	} else {
+	default:
 		result.SavedToSent = true
 	}
 	return result, nil

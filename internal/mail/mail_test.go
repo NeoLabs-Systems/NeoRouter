@@ -470,6 +470,27 @@ func TestSendReplyOrganizeDelete(t *testing.T) {
 	}
 }
 
+func TestAppMailSkipsSentAndKeepsItsHeaders(t *testing.T) {
+	h := newHarness(t)
+	caller := Caller{UserID: "u-ada", Access: everything()}
+	ctx := context.Background()
+	no := false
+	sent, err := h.svc.Send(ctx, caller, h.box.ID, Outgoing{
+		To: []string{"grace@example.test"}, Subject: "Your code", Text: "123456", ReplyTo: "help@example.test",
+		Headers: map[string]string{"auto-submitted": "auto-generated"}, SaveToSent: &no,
+	})
+	if err != nil || sent.SavedToSent {
+		t.Fatalf("send = %+v, %v", sent, err)
+	}
+	got := h.smtp.sent()
+	if len(got) != 1 || !strings.Contains(got[0].data, "Auto-Submitted: auto-generated") || !strings.Contains(got[0].data, "Reply-To: <help@example.test>") {
+		t.Fatalf("delivered = %+v", got)
+	}
+	if sentFolder, err := h.svc.Search(ctx, caller, h.box.ID, SearchQuery{Folder: "Sent"}); err != nil || sentFolder.Total != 0 {
+		t.Fatalf("sent folder = %+v, %v", sentFolder, err)
+	}
+}
+
 func TestSendRefusesHeaderInjectionAndEmptyMessages(t *testing.T) {
 	h := newHarness(t)
 	caller := Caller{UserID: "u-ada", Access: everything()}
@@ -478,6 +499,11 @@ func TestSendRefusesHeaderInjectionAndEmptyMessages(t *testing.T) {
 		"INVALID_RECIPIENT": {To: []string{"a@example.test\r\nBcc: evil@example.test"}, Text: "x"},
 		"NO_RECIPIENTS":     {Subject: "x", Text: "x"},
 		"EMPTY_MESSAGE":     {To: []string{"a@example.test"}},
+		"INVALID_HEADER":    {To: []string{"a@example.test"}, Text: "x", Headers: map[string]string{"Bcc": "evil@example.test"}},
+	}
+	injected := Outgoing{To: []string{"a@example.test"}, Text: "x", Headers: map[string]string{"Auto-Submitted": "no\r\nBcc: evil@example.test"}}
+	if _, err := h.svc.Send(context.Background(), caller, h.box.ID, injected); codeOf(err) != "INVALID_HEADER" {
+		t.Errorf("header value injection: got %v", err)
 	}
 	for code, out := range cases {
 		if _, err := h.svc.Send(context.Background(), caller, h.box.ID, out); codeOf(err) != code {
@@ -538,12 +564,12 @@ func TestAccessMatrix(t *testing.T) {
 
 func second[T any](_ T, err error) error { return err }
 
-func TestKeyRowsOfAppsAndPartnersHaveNoMail(t *testing.T) {
+func TestKeyRowsOfPartnersHaveNoMail(t *testing.T) {
 	access := `{"mode":"all","permissions":["read"]}`
 	app := "Some app"
 	peer := "peer"
-	if (&routerkeys.Row{MailAccessJSON: &access, AppName: &app}).MailAccess() != nil {
-		t.Error("an app key has mail access")
+	if (&routerkeys.Row{MailAccessJSON: &access, AppName: &app}).MailAccess() == nil {
+		t.Error("a connected app's key lost the mail access it was given")
 	}
 	if (&routerkeys.Row{MailAccessJSON: &access, PeerLinkID: &peer}).MailAccess() != nil {
 		t.Error("a pool partner key has mail access")

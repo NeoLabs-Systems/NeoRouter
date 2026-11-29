@@ -36,6 +36,13 @@ type Outgoing struct {
 	Text        string               `json:"text"`
 	HTML        string               `json:"html"`
 	Attachments []OutgoingAttachment `json:"attachments"`
+	// ReplyTo is where answers go, when not to the mailbox itself.
+	ReplyTo string `json:"replyTo"`
+	// Headers are extra headers; only those in allowedHeaders are accepted.
+	Headers map[string]string `json:"headers"`
+	// SaveToSent false skips filing a copy in Sent, e.g. for an app's own
+	// notification mail. Unset means save it.
+	SaveToSent *bool `json:"saveToSent"`
 
 	inReplyTo  string
 	references []string
@@ -46,6 +53,17 @@ type OutgoingAttachment struct {
 	Filename    string `json:"filename"`
 	ContentType string `json:"contentType"`
 	Content     string `json:"content"`
+}
+
+// allowedHeaders are the extra headers a sender may set: the ones automated
+// mail uses to mark itself and offer an unsubscribe link.
+var allowedHeaders = map[string]string{
+	"auto-submitted":           "Auto-Submitted",
+	"x-auto-response-suppress": "X-Auto-Response-Suppress",
+	"precedence":               "Precedence",
+	"list-unsubscribe":         "List-Unsubscribe",
+	"list-unsubscribe-post":    "List-Unsubscribe-Post",
+	"list-id":                  "List-Id",
 }
 
 func badRequest(code, message string) error {
@@ -128,6 +146,25 @@ func (o Outgoing) build(m *Mailbox, draft bool) (*gomailer.Msg, []string, error)
 	// The id names the sender's domain, never this server's host name.
 	msg.SetMessageIDWithValue(newMessageID(m.EmailAddress))
 	msg.SetDate()
+	if reply := strings.TrimSpace(o.ReplyTo); reply != "" {
+		addr, err := checkAddresses("replyTo", []string{reply})
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := msg.ReplyTo(addr[0]); err != nil {
+			return nil, nil, badRequest("INVALID_RECIPIENT", err.Error())
+		}
+	}
+	for name, value := range o.Headers {
+		canonical, ok := allowedHeaders[strings.ToLower(strings.TrimSpace(name))]
+		if !ok {
+			return nil, nil, badRequest("INVALID_HEADER", fmt.Sprintf("The header '%s' can't be set.", name))
+		}
+		if strings.ContainsAny(value, "\r\n") || len(value) > 998 {
+			return nil, nil, badRequest("INVALID_HEADER", fmt.Sprintf("The header '%s' must be one short line.", canonical))
+		}
+		msg.SetGenHeader(gomailer.Header(canonical), value)
+	}
 	if o.inReplyTo != "" {
 		msg.SetGenHeader(gomailer.HeaderInReplyTo, o.inReplyTo)
 	}

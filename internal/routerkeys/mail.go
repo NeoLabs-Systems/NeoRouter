@@ -55,10 +55,11 @@ func ParseMailAccess(stored *string) *MailAccess {
 	return &access
 }
 
-// MailAccess is the row's mail access, nil when it has none. Keys of connected
-// apps and pool partners never reach mail, whatever is stored.
+// MailAccess is the row's mail access, nil when it has none. Keys of pool
+// partners never reach mail, whatever is stored; keys of connected apps do once
+// the user allows it.
 func (r *Row) MailAccess() *MailAccess {
-	if r == nil || r.PeerLinkID != nil || r.AppName != nil {
+	if r == nil || r.PeerLinkID != nil {
 		return nil
 	}
 	return ParseMailAccess(r.MailAccessJSON)

@@ -627,8 +627,8 @@ func (k *Keys) Update(userID, id string, in Input) (*PublicKey, error) {
 	}
 	if in.MailAccess.Set {
 		var mailAccess any
-		// Keys of connected apps never get mail access.
-		if row.AppName == nil {
+		// Keys of pool partners never get mail access.
+		if row.PeerLinkID == nil {
 			if mailAccess, err = k.prepareMailAccess(userID, in.MailAccess.Value); err != nil {
 				return nil, err
 			}
