@@ -155276,6 +155276,7 @@ s=this.c
 if(s!=null)r.n(0,"Authorization","Bearer "+s)
 s=this.d
 if(s!=null)r.n(0,"X-NeoRouter-Space",s)
+r.n(0,"X-NeoLabs-Client","web")
 return r},
 v0(a,b,c,d,e){return this.bfW(a,b,c,d,e)},
 ahB(a,b){return this.v0(a,b,null,!0,null)},
