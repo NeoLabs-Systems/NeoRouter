@@ -17,6 +17,8 @@ ENV CGO_ENABLED=0 GOWORK=off
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
+# The root package embeds the telemetry manifest.
+COPY neoanalytics.go neoanalytics.yaml ./
 COPY cmd ./cmd
 COPY internal ./internal
 RUN --mount=type=cache,target=/go/pkg/mod \
