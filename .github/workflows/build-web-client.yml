@@ -36,7 +36,7 @@ jobs:
           ref: ${{ github.ref_name }}
 
       - name: Set up Flutter
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@abedd3c07f2cf94d4629ad21d992e2be31b4682e
         with:
           pub-get: 'false'
 

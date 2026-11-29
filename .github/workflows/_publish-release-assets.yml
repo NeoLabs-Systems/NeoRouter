@@ -30,7 +30,7 @@ jobs:
           ref: ${{ inputs.release_tag }}
 
       - name: Set up Go
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Verify draft release target
         env:
