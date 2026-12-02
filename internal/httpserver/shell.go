@@ -57,6 +57,7 @@ func Shell(next http.Handler, opts ShellOptions) http.Handler {
 	return httpx.Chain(next,
 		httpx.Recover(log),
 		secheaders.Middleware(SecurityHeaders()),
+		httpx.APICaseGuard(),
 		crossOriginGateway,
 		joinForwardedFor,
 		RequestID,

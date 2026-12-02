@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/runtimecfg"
 	"github.com/NeoLabs-Systems/neorouter/internal/app"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
@@ -26,6 +27,7 @@ import (
 )
 
 func main() {
+	runtimecfg.HardenProcess()
 	args := os.Args[1:]
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -58,6 +60,7 @@ func serve(ctx context.Context) error {
 		return err
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel(cfg.LogLevel)}))
+	slog.SetDefault(log)
 
 	a, err := app.Open(ctx, app.Options{
 		StaticConfig: &cfg,
@@ -72,12 +75,11 @@ func serve(ctx context.Context) error {
 
 	cfg = a.Config()
 	if cfg.Paths.PIDFile != "" {
-		pid := strconv.Itoa(os.Getpid()) + "\n"
-		if err := os.WriteFile(cfg.Paths.PIDFile, []byte(pid), 0o600); err != nil {
-			log.Warn("could not write PID file", "path", cfg.Paths.PIDFile, "error", err)
-		} else {
-			defer os.Remove(cfg.Paths.PIDFile)
+		cleanupPID, err := runtimecfg.AcquirePIDFile(cfg.Paths.PIDFile, "NeoRouter")
+		if err != nil {
+			return err
 		}
+		defer cleanupPID()
 	}
 
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)

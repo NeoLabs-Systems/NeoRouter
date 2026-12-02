@@ -10,7 +10,7 @@
 # database, secret.key, downloaded models, backups) lives in /data; everything
 # else in the image is read-only to the process.
 
-FROM golang:1.27-trixie AS go-builder
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS go-builder
 ARG TARGETOS
 ARG TARGETARCH
 ENV CGO_ENABLED=0 GOWORK=off
