@@ -156,6 +156,35 @@ func (s *Service) addMember(ctx context.Context, tx dbtx, ownerUserID, memberUse
 		mustJSON(memberJoinDetail{InviteID: inviteID}))
 }
 
+// AddMemberDirect attaches memberUserID directly to ownerUserID's team without
+// an invite link (used when an admin creates a user and places them into their
+// team in one step), recording member.add in the audit trail.
+func (s *Service) AddMemberDirect(ctx context.Context, ownerUserID, memberUserID string, granted []string) error {
+	tx, err := s.DB.W.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("teams: begin: %w", err)
+	}
+	defer tx.Rollback()
+
+	if err := s.assertCanJoin(ctx, tx, ownerUserID, memberUserID); err != nil {
+		return err
+	}
+	next := Normalize(granted)
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO team_members (member_user_id, owner_user_id, permissions_json, invite_id) VALUES (?, ?, ?, NULL)`,
+		memberUserID, ownerUserID, encodeStringArray(next)); err != nil {
+		return fmt.Errorf("teams: add member direct: %w", err)
+	}
+	if err := s.recordAudit(ctx, tx, "member.add", ownerUserID, &memberUserID,
+		mustJSON(memberPermissionsDetail{Permissions: next})); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("teams: commit add member direct: %w", err)
+	}
+	return nil
+}
+
 // requireMember returns the membership of a member of ownerUserID's team.
 func (s *Service) requireMember(ctx context.Context, q dbtx, ownerUserID, memberUserID string) (*Membership, error) {
 	current, err := s.membership(ctx, q, memberUserID)

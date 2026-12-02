@@ -18,6 +18,7 @@ class AppUser {
   String get displayName => raw['displayName'] as String? ?? username;
   bool get isAdmin => raw['role'] == 'admin';
   bool get disabled => raw['disabled'] == true;
+  bool get mustChangePassword => raw['mustChangePassword'] == true;
   String get role => raw['role'] as String? ?? 'user';
 
   /// Admin list only: the owner whose team this account is in.

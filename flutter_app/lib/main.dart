@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoHomeBanner;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoForcePasswordChangeScreen, NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_auth.dart';
@@ -64,11 +64,25 @@ class _NeoRouterAppState extends State<NeoRouterApp> {
         home: _controller.bootstrapping
             ? const BootScreen()
             : _controller.hasUser
-                ? (_controller.pendingQrApproval != null
-                    ? QrApproveScreen(controller: _controller)
-                    : _controller.pendingConnect != null
-                        ? ConnectAppScreen(controller: _controller)
-                        : NeoRouterShell(controller: _controller))
+                ? (_controller.user!.mustChangePassword
+                    ? NeoForcePasswordChangeScreen(
+                        username: _controller.user!.username,
+                        onSignOut: _controller.logout,
+                        onSubmit: (current, next) async {
+                          try {
+                            await _controller.api.changePassword(current, next);
+                            await _controller.logout();
+                            return null;
+                          } catch (error) {
+                            return '$error';
+                          }
+                        },
+                      )
+                    : _controller.pendingQrApproval != null
+                        ? QrApproveScreen(controller: _controller)
+                        : _controller.pendingConnect != null
+                            ? ConnectAppScreen(controller: _controller)
+                            : NeoRouterShell(controller: _controller))
                 : NeoRouterAuthScreen(controller: _controller),
       ),
     );

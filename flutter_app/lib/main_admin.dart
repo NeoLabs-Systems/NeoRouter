@@ -2,7 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoUpdateBanner, NeoUpdateController, NeoUpdateSettings;
+    show
+        NeoUpdateBanner,
+        NeoUpdateController,
+        NeoUpdateSettings,
+        showNeoCreateUserDialog,
+        showNeoCredentialHandoffDialog,
+        showNeoResetPasswordDialog;
 import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
@@ -27,9 +33,13 @@ String teamEventLabel(AppL10n t, Map<String, dynamic> event) {
     'invite.create' => t.teamEventInviteCreate(actor),
     'invite.revoke' => t.teamEventInviteRevoke(actor),
     'member.join' => t.teamEventJoin(actor, subject),
+    'member.add' => '$actor added $subject to their team',
     'member.permissions' => t.teamEventPermissions(actor, subject),
     'member.release' => t.teamEventRelease(actor, subject),
     'member.leave' => t.teamEventLeave(actor, subject),
+    'user.create' => '$actor created account $subject',
+    'user.password_reset' => '$actor reset password for $subject',
+    'user.login_link' => '$actor created a login link for $subject',
     _ => '${event['action']}',
   };
 }
@@ -255,6 +265,11 @@ class _AdminScreenState extends State<AdminScreen> {
             SettingsGroup(
               title: t.users,
               description: t.usersCount('${_users.length}'),
+              action: FilledButton.icon(
+                onPressed: () => _openCreateUser(t),
+                icon: const Icon(Icons.person_add_outlined, size: 18),
+                label: const Text('Create user'),
+              ),
               children: <Widget>[for (final user in _users) _userRow(t, palette, user)],
             ),
             SettingsGroup(
@@ -407,6 +422,14 @@ class _AdminScreenState extends State<AdminScreen> {
           if (!self)
             PopupMenuButton<String>(
               onSelected: (value) async {
+                if (value == 'reset_password') {
+                  await _openResetPassword(user);
+                  return;
+                }
+                if (value == 'login_link') {
+                  await _mintLoginLink(user);
+                  return;
+                }
                 if (value == 'delete') {
                   final confirmed = await confirmAction(context, title: t.delete, message: t.deleteUserConfirm(user.username), confirmLabel: t.delete, cancelLabel: t.cancel);
                   if (confirmed) await _guard(() => widget.controller.api.deleteUser(user.id));
@@ -421,12 +444,126 @@ class _AdminScreenState extends State<AdminScreen> {
               itemBuilder: (_) => <PopupMenuEntry<String>>[
                 PopupMenuItem<String>(value: 'toggle', child: Text(user.disabled ? t.enableUser : t.disableUser)),
                 PopupMenuItem<String>(value: 'role', child: Text(user.isAdmin ? t.makeUser : t.makeAdmin)),
+                const PopupMenuItem<String>(value: 'reset_password', child: Text('Reset password')),
+                if (!user.disabled) const PopupMenuItem<String>(value: 'login_link', child: Text('Create login link')),
                 PopupMenuItem<String>(value: 'delete', child: Text(t.delete)),
               ],
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _openCreateUser(AppL10n t) async {
+    var addToTeam = false;
+    var preset = 'keys';
+    String? tempPassword;
+    String? createdName;
+    final ok = await showNeoCreateUserDialog(
+      context,
+      requireEmail: true,
+      extraBuilder: (ctx, setDialogState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: addToTeam,
+            onChanged: (v) => setDialogState(() => addToTeam = v),
+            title: const Text('Add to my team'),
+            subtitle: const Text('Attach immediately with a permission preset'),
+          ),
+          if (addToTeam)
+            SegmentedButton<String>(
+              segments: const <ButtonSegment<String>>[
+                ButtonSegment<String>(value: 'view', label: Text('View')),
+                ButtonSegment<String>(value: 'keys', label: Text('Keys')),
+                ButtonSegment<String>(value: 'full', label: Text('Full')),
+              ],
+              selected: <String>{preset},
+              onSelectionChanged: (s) => setDialogState(() => preset = s.first),
+            ),
+        ],
+      ),
+      extraPayload: () => <String, dynamic>{if (addToTeam) 'teamPreset': preset},
+      onSubmit: (draft) async {
+        try {
+          final res = await widget.controller.api.createUser(
+            username: draft.username,
+            email: draft.email,
+            displayName: draft.displayName,
+            isAdmin: draft.isAdmin,
+            password: draft.password,
+            teamPreset: draft.extra['teamPreset'] as String?,
+          );
+          tempPassword = res['temporaryPassword'] as String?;
+          createdName = draft.username;
+          return null;
+        } catch (error) {
+          return '$error';
+        }
+      },
+    );
+    if (!ok || !mounted) return;
+    await _load();
+    await widget.controller.refreshTeam();
+    if (tempPassword != null && tempPassword!.isNotEmpty && mounted) {
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'Temporary password for ${createdName ?? 'new user'}',
+        subtitle: 'The user must set a new password after signing in.',
+        secret: tempPassword!,
+      );
+    }
+  }
+
+  Future<void> _openResetPassword(AppUser user) async {
+    String? tempPassword;
+    final ok = await showNeoResetPasswordDialog(
+      context,
+      username: user.username,
+      onSubmit: (draft) async {
+        try {
+          final res = await widget.controller.api.resetUserPassword(
+            user.id,
+            password: draft.password,
+            mustChangePassword: draft.mustChangePassword,
+          );
+          tempPassword = res['temporaryPassword'] as String?;
+          return null;
+        } catch (error) {
+          return '$error';
+        }
+      },
+    );
+    if (!ok || !mounted) return;
+    await _load();
+    if (tempPassword != null && tempPassword!.isNotEmpty && mounted) {
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'Temporary password for ${user.username}',
+        subtitle: 'All previous sessions were revoked.',
+        secret: tempPassword!,
+      );
+    }
+  }
+
+  Future<void> _mintLoginLink(AppUser user) async {
+    try {
+      final res = await widget.controller.api.createLoginLink(user.id);
+      final link = (res['link'] ?? '').toString();
+      final expiresAt = (res['expiresAt'] ?? '').toString();
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'One-time login link for ${user.username}',
+        subtitle: expiresAt.isNotEmpty ? 'Single use · expires $expiresAt' : 'Single use · short-lived link',
+        secret: link,
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    }
   }
 }
 

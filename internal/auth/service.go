@@ -59,6 +59,8 @@ type Service struct {
 	// RecordDeletion writes the audit entry of a deletion inside its
 	// transaction, before the account's rows go (teams domain).
 	RecordDeletion account.Step
+	// OnAdminAudit records admin user provisioning and credential recovery events.
+	OnAdminAudit func(ctx context.Context, ev account.AdminEvent)
 	// Secrets seals the second-factor secrets at rest. When nil the install's
 	// secret.key is used.
 	Secrets Secrets
@@ -78,12 +80,13 @@ type Service struct {
 	// zero means the defaults. Tests lower it.
 	HashCost int
 
-	mu           sync.Mutex
-	sealerCache  Secrets
-	sessionStore *sessionx.Store
-	qrStore      *qrlogin.Store
+	mu            sync.Mutex
+	sealerCache   Secrets
+	sessionStore  *sessionx.Store
+	qrStore       *qrlogin.Store
 	// account is the shared account lifecycle, built by Routes.
-	account *account.Handlers
+	account       *account.Handlers
+	adminHandlers *account.AdminHandlers
 
 	challenges challengeStore
 }
@@ -153,12 +156,13 @@ type PublicUser struct {
 	Email    string `json:"email"`
 	// EmailVerified is false while the address has not been proven by a
 	// confirmation link (set without one while service mail was off).
-	EmailVerified bool    `json:"emailVerified"`
-	DisplayName   string  `json:"displayName"`
-	Role          string  `json:"role"`
-	Disabled      bool    `json:"disabled"`
-	CreatedAt     string  `json:"createdAt"`
-	LastLoginAt   *string `json:"lastLoginAt"`
+	EmailVerified      bool    `json:"emailVerified"`
+	DisplayName        string  `json:"displayName"`
+	Role               string  `json:"role"`
+	Disabled           bool    `json:"disabled"`
+	MustChangePassword bool    `json:"mustChangePassword"`
+	CreatedAt          string  `json:"createdAt"`
+	LastLoginAt        *string `json:"lastLoginAt"`
 }
 
 // Session is an issued bearer session. The token itself is returned once; only
@@ -183,20 +187,21 @@ type RequestContext struct {
 
 // userRow is one row of the users table.
 type userRow struct {
-	ID              string
-	Username        string
-	Email           string
-	EmailVerifiedAt sql.NullString
-	DisplayName     sql.NullString
-	PasswordHash    string
-	Role            string
-	DisabledAt      sql.NullString
-	CreatedAt       string
-	UpdatedAt       string
-	LastLoginAt     sql.NullString
+	ID                 string
+	Username           string
+	Email              string
+	EmailVerifiedAt    sql.NullString
+	DisplayName        sql.NullString
+	PasswordHash       string
+	Role               string
+	DisabledAt         sql.NullString
+	MustChangePassword int
+	CreatedAt          string
+	UpdatedAt          string
+	LastLoginAt        sql.NullString
 }
 
-const userColumns = `id, username, email, email_verified_at, display_name, password_hash, role, disabled_at, created_at, updated_at, last_login_at`
+const userColumns = `id, username, email, email_verified_at, display_name, password_hash, role, disabled_at, must_change_password, created_at, updated_at, last_login_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -205,7 +210,7 @@ type scanner interface {
 func scanUser(row scanner) (*userRow, error) {
 	var user userRow
 	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.EmailVerifiedAt, &user.DisplayName, &user.PasswordHash,
-		&user.Role, &user.DisabledAt, &user.CreatedAt, &user.UpdatedAt, &user.LastLoginAt)
+		&user.Role, &user.DisabledAt, &user.MustChangePassword, &user.CreatedAt, &user.UpdatedAt, &user.LastLoginAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -225,15 +230,16 @@ func publicUser(user *userRow) PublicUser {
 		name = user.DisplayName.String
 	}
 	return PublicUser{
-		ID:            user.ID,
-		Username:      user.Username,
-		Email:         user.Email,
-		EmailVerified: user.EmailVerifiedAt.Valid,
-		DisplayName:   name,
-		Role:          user.Role,
-		Disabled:      user.DisabledAt.Valid,
-		CreatedAt:     user.CreatedAt,
-		LastLoginAt:   stringPtr(user.LastLoginAt),
+		ID:                 user.ID,
+		Username:           user.Username,
+		Email:              user.Email,
+		EmailVerified:      user.EmailVerifiedAt.Valid,
+		DisplayName:        name,
+		Role:               user.Role,
+		Disabled:           user.DisabledAt.Valid,
+		MustChangePassword: user.MustChangePassword != 0,
+		CreatedAt:          user.CreatedAt,
+		LastLoginAt:        stringPtr(user.LastLoginAt),
 	}
 }
 

@@ -273,7 +273,7 @@ func (s *Service) setPassword(ctx context.Context, userID, password string) erro
 		return err
 	}
 	if _, err := s.DB.W.ExecContext(ctx,
-		`UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+		`UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
 		hash, userID); err != nil {
 		return fmt.Errorf("auth: update password: %w", err)
 	}

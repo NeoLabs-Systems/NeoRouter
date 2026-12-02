@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 )
 
@@ -39,11 +40,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+5)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+6)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -392,6 +393,18 @@ ALTER TABLE router_keys ADD COLUMN min_privacy_score INTEGER
 `)
 	if err != nil {
 		return fmt.Errorf("schema: key min privacy score: %w", err)
+	}
+	return nil
+}
+
+// adminProvisioning (step 47) adds must_change_password on users and the
+// shared single-use admin login links table.
+func adminProvisioning(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;`); err != nil {
+		return fmt.Errorf("schema: admin provisioning users: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, account.LoginTokensSchema); err != nil {
+		return fmt.Errorf("schema: admin provisioning tokens: %w", err)
 	}
 	return nil
 }

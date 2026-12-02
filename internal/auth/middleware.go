@@ -50,6 +50,11 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 				"AUTHENTICATION_REQUIRED", "A valid session is required."))
 			return
 		}
+		if caller.User.MustChangePassword && !isPasswordChangeAllowedPath(r.URL.Path) {
+			httpserver.WriteError(w, r, s.log(), httpserver.New(http.StatusForbidden,
+				"PASSWORD_CHANGE_REQUIRED", "You must set a new password before continuing."))
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(ContextWithAuth(r.Context(), caller)))
 	})
 }

@@ -40,6 +40,7 @@ func (s *Service) signInRoutes(mux *http.ServeMux) {
 	mux.Handle("POST "+passwordResetPath, reset(s.account.ResetSubmit()))
 	mux.Handle("GET "+emailConfirmPath, s.account.ConfirmPage())
 	mux.Handle("POST "+emailConfirmPath, reset(s.account.ConfirmSubmit()))
+	mux.Handle("POST /api/v1/auth/login-link", reset(s.RedeemLoginLink()))
 
 	mux.Handle("POST /api/v1/auth/webauthn/options", passkey(s.passkeyOptionsHandler))
 	mux.Handle("POST /api/v1/auth/webauthn/verify", passkey(s.passkeyVerifyHandler))

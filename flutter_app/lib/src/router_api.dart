@@ -285,6 +285,31 @@ class RouterApi {
 
   // ---- admin --------------------------------------------------------------------
   Future<List<AppUser>> users() async => _list(await client.get('$_base/admin/users'), 'users', AppUser.new);
+  Future<Map<String, dynamic>> createUser({
+    required String username,
+    required String email,
+    String displayName = '',
+    bool isAdmin = false,
+    String? password,
+    String? teamPreset,
+    List<String>? teamPermissions,
+  }) =>
+      client.post('$_base/admin/users', <String, Object>{
+        'username': username,
+        'email': email,
+        if (displayName.isNotEmpty) 'displayName': displayName,
+        'role': isAdmin ? 'admin' : 'user',
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (teamPreset != null && teamPreset.isNotEmpty) 'teamPreset': teamPreset,
+        if (teamPermissions != null && teamPermissions.isNotEmpty) 'teamPermissions': teamPermissions,
+      });
+  Future<Map<String, dynamic>> resetUserPassword(String id, {String? password, bool? mustChangePassword}) =>
+      client.post('$_base/admin/users/$id/reset-password', <String, Object>{
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (mustChangePassword != null) 'mustChangePassword': mustChangePassword,
+      });
+  Future<Map<String, dynamic>> createLoginLink(String id) => client.post('$_base/admin/users/$id/login-link', const <String, Object>{});
+  Future<Map<String, dynamic>> redeemLoginLink(String token) => client.post('$_base/auth/login-link', <String, Object>{'token': token});
   Future<void> updateUser(String id, {bool? disabled, String? role}) =>
       client.patch('$_base/admin/users/$id', <String, Object>{if (disabled != null) 'disabled': disabled, if (role != null) 'role': role});
   Future<void> deleteUser(String id) => client.delete('$_base/admin/users/$id');

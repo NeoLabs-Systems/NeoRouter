@@ -175,6 +175,9 @@ class NeoRouterController extends ChangeNotifier {
         // Server unreachable: keep the token, show the sign-in screen.
       }
     }
+    if (user == null) {
+      await _redeemLoginLinkIfPresent(prefs);
+    }
     _restorePage(prefs.getString(_pageKey));
     _readOAuthResult();
     _readPageLink();
@@ -187,6 +190,32 @@ class NeoRouterController extends ChangeNotifier {
     if (user != null) prefs.setString(_pageKey, page.name);
     bootstrapping = false;
     notifyListeners();
+  }
+
+  Future<void> _redeemLoginLinkIfPresent(SharedPreferences prefs) async {
+    final loginToken = Uri.base.queryParameters['login'];
+    if (loginToken == null || loginToken.isEmpty) return;
+    try {
+      final result = await api.redeemLoginLink(loginToken);
+      if (result['twoFactorRequired'] == true) {
+        twoFactorChallenge = result['challenge'] as String?;
+        return;
+      }
+      final session = result['session'] as Map<String, dynamic>?;
+      final sessionToken = session?['token'] as String?;
+      final userMap = result['user'] as Map<String, dynamic>?;
+      if (sessionToken != null && userMap != null) {
+        client.setToken(sessionToken);
+        await prefs.setString(_tokenKey, sessionToken);
+        user = AppUser(userMap);
+        _rememberBrowserSession();
+        if (!user!.mustChangePassword) {
+          await Future.wait(<Future<void>>[_loadInfo(), _restoreSpace(prefs.getString(_spaceKey)).then((_) => refreshPool()), refreshAuthOptions()]);
+        }
+      }
+    } catch (error) {
+      authError = '$error';
+    }
   }
 
   void _readOAuthResult() {

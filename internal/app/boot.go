@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neolabs-go/userid"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
@@ -189,6 +191,34 @@ func (d *deps) mountAdminUsers(mux *http.ServeMux) {
 		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"users": users})
 	})
+	d.Auth.OnAdminAudit = func(ctx context.Context, ev account.AdminEvent) {
+		subject := string(ev.SubjectID)
+		_ = d.Teams.RecordAudit(ctx, string(ev.Action), string(ev.ActorID), &subject, ev.Detail)
+	}
+	mux.Handle("POST /api/v1/admin/users", d.Auth.AdminCreateUser(
+		func(ctx context.Context, r *http.Request, actorID userid.ID, res *account.CreateUserResult, raw map[string]any) (any, error) {
+			if perms := parseTeamPermissions(raw); len(perms) > 0 {
+				if err := d.Teams.AddMemberDirect(ctx, string(actorID), string(res.Account.ID), perms); err != nil {
+					return nil, err
+				}
+			}
+			users, err := d.adminUsers(r)
+			if err != nil {
+				return nil, err
+			}
+			body := map[string]any{
+				"user":               res.User,
+				"mustChangePassword": res.MustChangePassword,
+				"users":              users,
+			}
+			if res.TemporaryPassword != "" {
+				body["temporaryPassword"] = res.TemporaryPassword
+			}
+			return body, nil
+		},
+	))
+	mux.Handle("POST /api/v1/admin/users/{id}/reset-password", d.Auth.AdminResetPassword())
+	mux.Handle("POST /api/v1/admin/users/{id}/login-link", d.Auth.AdminCreateLoginLink())
 	mux.Handle("DELETE /api/v1/admin/users/{id}", d.Auth.AdminDeleteAccount())
 	mux.HandleFunc("GET /api/v1/admin/team-audit", func(w http.ResponseWriter, r *http.Request) {
 		events, err := d.Teams.AuditList(r.Context(), teams.ParseLimit(r.URL.Query().Get("limit")))
@@ -198,6 +228,30 @@ func (d *deps) mountAdminUsers(mux *http.ServeMux) {
 		}
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{"events": events})
 	})
+}
+
+func parseTeamPermissions(raw map[string]any) []string {
+	if preset, ok := raw["teamPreset"].(string); ok && preset != "" {
+		switch preset {
+		case "view":
+			return teams.PermissionPresets.View
+		case "keys":
+			return teams.PermissionPresets.Keys
+		case "full":
+			return teams.PermissionPresets.Full
+		}
+	}
+	items, ok := raw["teamPermissions"].([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if s, ok := item.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // adminUsers lists every account with the owner of the team it is in.

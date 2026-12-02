@@ -71,7 +71,7 @@ func TestRegisterResponseJSON(t *testing.T) {
 	}
 	equalStrings(t, "top-level keys", orderedKeys(t, response.body), []string{"user", "session"})
 	equalStrings(t, "user keys", orderedKeys(t, nested(t, response.body, "user")),
-		[]string{"id", "username", "email", "emailVerified", "displayName", "role", "disabled", "createdAt", "lastLoginAt"})
+		[]string{"id", "username", "email", "emailVerified", "displayName", "role", "disabled", "mustChangePassword", "createdAt", "lastLoginAt"})
 	equalStrings(t, "session keys", orderedKeys(t, nested(t, response.body, "session")),
 		[]string{"id", "token", "expiresAt"})
 

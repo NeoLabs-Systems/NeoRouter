@@ -59,6 +59,15 @@ func (s *Service) recordAudit(ctx context.Context, q dbtx, action, actorUserID s
 	return nil
 }
 
+// RecordAudit appends an admin or team lifecycle event to team_audit.
+func (s *Service) RecordAudit(ctx context.Context, action, actorUserID string, subjectUserID *string, detail map[string]any) error {
+	var raw json.RawMessage
+	if len(detail) > 0 {
+		raw = mustJSON(detail)
+	}
+	return s.recordAudit(ctx, s.DB.W, action, actorUserID, subjectUserID, raw)
+}
+
 // AuditEvent is one row of the team audit trail as the admin API returns it.
 type AuditEvent struct {
 	ID        int64           `json:"id"`
