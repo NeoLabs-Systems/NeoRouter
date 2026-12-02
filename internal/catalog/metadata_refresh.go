@@ -38,6 +38,14 @@ func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error
 			state.OpenRouter = records
 			return nil
 		}},
+		{"openrouterZdr", func() error {
+			zdr, err := m.openRouterZDRSource().fetch(ctx)
+			if err != nil {
+				return err
+			}
+			state.OpenRouterZDR = zdr
+			return nil
+		}},
 		{"openrouterBenchmarks", func() error {
 			snapshot, err := m.benchmarkSource().fetch(ctx, state.OpenRouterBenchmarks, time.Now())
 			if err != nil {
@@ -171,6 +179,33 @@ func (m *Metadata) openRouterSource() openRouterPublicSource {
 		source.client = m.client
 	}
 	return source
+}
+
+func (m *Metadata) openRouterZDRSource() openRouterZDRSource {
+	source := m.openRouterZDR
+	if source.baseURL == "" {
+		source.baseURL = openRouterZDRURL
+	}
+	if source.client == nil {
+		source.client = m.client
+	}
+	return source
+}
+
+// OpenRouterZDRFor returns the cached ZDR status for one OpenRouter model_id,
+// or nil when the model is not listed in OpenRouter's ZDR endpoints.
+func (m *Metadata) OpenRouterZDRFor(modelID string) *OpenRouterZDRInfo {
+	if m == nil || modelID == "" {
+		return nil
+	}
+	var found *OpenRouterZDRInfo
+	m.withView(func(v *metadataView) {
+		if info, ok := v.st.OpenRouterZDR[modelID]; ok {
+			copied := info
+			found = &copied
+		}
+	})
+	return found
 }
 
 func (m *Metadata) benchmarkSource() benchmarkSource {

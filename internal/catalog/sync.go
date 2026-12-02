@@ -17,7 +17,7 @@ type SyncResult struct {
 // by hand.
 var overrideKeys = []string{
 	"free", "billedAt", "noFreeTier", "priceUnit", "unitPrice", "priceIn", "priceOut",
-	"priceCachedIn", "priceCacheWrite", "contextWindow", "maxOutput", "tools", "vision", "intelligence",
+	"priceCachedIn", "priceCacheWrite", "contextWindow", "maxOutput", "tools", "vision", "intelligence", "privacyScore",
 }
 
 // rawListing is the models.raw_json the sync writes: what the provider's own

@@ -206,15 +206,16 @@ func (d *deps) build(ctx context.Context) error {
 	// ---- catalog ---------------------------------------------------------
 	discoverySvc := &discovery.Service{Log: func(err error) { d.log.Warn("discovery", "error", err) }}
 	catalogSvc := catalog.New(catalog.Options{
-		DB:          d.db,
-		Log:         d.log,
-		Definitions: definitionsOf{registry: registry},
-		Models:      accountModels{accounts: accounts, registry: registry},
-		Settings:    catalogSettings{svc: settingsSvc},
-		Config:      cfg,
-		DataDir:     cfg().Paths.Data,
-		HTTPClient:  d.httpClient,
-		ObserveNews: func() { _ = discoverySvc.News.Observe(context.Background()) },
+		DB:              d.db,
+		Log:             d.log,
+		Definitions:     definitionsOf{registry: registry},
+		Models:          accountModels{accounts: accounts, registry: registry},
+		Settings:        catalogSettings{svc: settingsSvc},
+		Config:          cfg,
+		DataDir:         cfg().Paths.Data,
+		HTTPClient:      d.httpClient,
+		ObserveNews:     func() { _ = discoverySvc.News.Observe(context.Background()) },
+		EvaluatePrivacy: catalogPrivacyEvaluator(registry),
 	})
 	catalogSvc.Metadata.SkillsFromBenchmarks = task.SkillsFromBenchmarks
 	d.Catalog = catalogSvc

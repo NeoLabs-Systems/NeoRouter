@@ -170,6 +170,7 @@ type PublicAccount struct {
 	Limits            map[string]float64 `json:"limits"`
 	Concurrency       *ConcurrencyLimit  `json:"concurrency"`
 	SharedInPools     []string           `json:"sharedInPools"`
+	Privacy           *PrivacyScore      `json:"privacy"`
 }
 
 // publicAccount renders one stored connection for the API.
@@ -247,6 +248,8 @@ func (s *Service) publicAccount(ctx context.Context, row Row) (PublicAccount, er
 		account.BillingVerifiable = definition.Billing.Verify != nil
 		account.FreeTierAll = definition.Billing.FreeTierAll
 		account.FreeAvailable = s.declaresFreeModels(definition.Billing) || counts.Free > 0
+		privacy := EvaluatePrivacy(definition, row.BillingMode, false, runtime.OptionString("privacyModel"), nil, nil)
+		account.Privacy = &privacy
 	}
 	if row.SlotWaitMS != nil {
 		account.SlotWaitMS = *row.SlotWaitMS

@@ -49,6 +49,15 @@ func (s *Service) modelsVisibleTo(key *Key, capability string) []*routing.Entry 
 		if !entry.Enabled || !entry.AccountEnabled || !s.opts.Routing.AllowedByKey(entry, key.Routing, now) {
 			continue
 		}
+		if key.Routing.MinPrivacyScore != nil && *key.Routing.MinPrivacyScore > 0 {
+			score := 0
+			if entry.PrivacyScore != nil {
+				score = *entry.PrivacyScore
+			}
+			if score < *key.Routing.MinPrivacyScore {
+				continue
+			}
+		}
 		if !key.IsPeer() && routing.KindAllowed(entry, key.Routing, false) != "" {
 			continue
 		}

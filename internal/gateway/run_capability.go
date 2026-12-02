@@ -155,15 +155,20 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 		return nil, nil, httpserver.New(http.StatusPaymentRequired, "BUDGET_EXHAUSTED", message)
 	}
 
+	reqMinPrivacy, err := extractMinPrivacy(run.R, nil)
+	if err != nil {
+		return nil, nil, err
+	}
 	plan, err := s.opts.Routing.NewPlan(routing.PlanOptions{
-		UserID:         key.UserID(),
-		Key:            key.Routing,
-		Request:        routing.RequestInfo{},
-		RequestedModel: run.RequestedModel,
-		InputTokens:    contextTokens,
-		FreeOnly:       run.FreeOnly || budgetExhausted,
-		Capability:     capability,
-		EstimateCost:   estimatedCost,
+		UserID:          key.UserID(),
+		Key:             key.Routing,
+		Request:         routing.RequestInfo{},
+		RequestedModel:  run.RequestedModel,
+		InputTokens:     contextTokens,
+		FreeOnly:        run.FreeOnly || budgetExhausted,
+		Capability:      capability,
+		EstimateCost:    estimatedCost,
+		MinPrivacyScore: reqMinPrivacy,
 	})
 	if err != nil {
 		return nil, nil, err

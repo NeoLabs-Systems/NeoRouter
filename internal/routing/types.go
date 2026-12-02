@@ -76,6 +76,7 @@ type Entry struct {
 	SpeedPriorTps          *float64
 	ReleaseDate            string
 	ParamsB                *float64
+	PrivacyScore           *int
 
 	// Stats carries only what a rejection reads (the catalog's join of
 	// model_stats); scoring reads the live store by ref.
@@ -140,6 +141,7 @@ type RouterKey struct {
 
 	Priority           string // low | normal | high
 	MaxPricePerMillion *float64
+	MinPrivacyScore    *int
 	PoolAccess         string // own | pool
 	PeerLinkID         string
 	RoutingGroup       string
@@ -218,12 +220,13 @@ func (w Weights) get(name string) float64 {
 	return 0
 }
 
-// Factors are the multipliers on a score. The last three are only set where
+// Factors are the multipliers on a score. The last few are only set where
 // they apply, so the JSON of a preview keeps the same keys.
 type Factors struct {
 	Quota         float64  `json:"quota"`
 	Penalty       float64  `json:"penalty"`
 	Load          float64  `json:"load"`
+	Privacy       *float64 `json:"privacy,omitempty"`
 	Sibling       *float64 `json:"sibling,omitempty"`
 	Pacing        *float64 `json:"pacing,omitempty"`
 	CacheAffinity *float64 `json:"cacheAffinity,omitempty"`

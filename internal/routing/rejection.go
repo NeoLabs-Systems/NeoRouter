@@ -9,6 +9,7 @@ type PlanContext struct {
 	Alias             *Group
 	InitialGroup      *Group
 	KeepPrivate       bool
+	MinPrivacyScore   *int
 	ShareReserve      *float64
 	SharePoolID       string
 	LongShot          bool
@@ -28,6 +29,29 @@ type PlanContext struct {
 	UserID            string
 }
 
+// EffectiveMinPrivacy returns the stricter of the key's minimum privacy score
+// and the per-request minimum privacy score, or nil when neither is set.
+func (c *PlanContext) EffectiveMinPrivacy() *int {
+	if c == nil {
+		return nil
+	}
+	return MaxMinPrivacy(c.Key.MinPrivacyScore, c.MinPrivacyScore)
+}
+
+// MaxMinPrivacy returns the higher of two optional minimum privacy scores.
+func MaxMinPrivacy(a, b *int) *int {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	if *b > *a {
+		return b
+	}
+	return a
+}
+
 // Context is the plan's current view, for the rejections and scores of one
 // attempt.
 func (p *RoutingPlan) Context() *PlanContext {
@@ -37,6 +61,7 @@ func (p *RoutingPlan) Context() *PlanContext {
 		Alias:             p.Alias,
 		InitialGroup:      p.InitialGroup,
 		KeepPrivate:       p.keepPrivate,
+		MinPrivacyScore:   p.minPrivacyScore,
 		ShareReserve:      p.shareReserve,
 		SharePoolID:       p.sharePoolID,
 		LongShot:          p.LongShot,
@@ -83,6 +108,15 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	}
 	if !s.AllowedByKey(entry, ctx.Key, now) {
 		return "not_allowed_for_key"
+	}
+	if minPrivacy := ctx.EffectiveMinPrivacy(); minPrivacy != nil && *minPrivacy > 0 {
+		score := 0
+		if entry.PrivacyScore != nil {
+			score = *entry.PrivacyScore
+		}
+		if score < *minPrivacy {
+			return "below_min_privacy"
+		}
 	}
 	if ctx.AccountFailures[entry.AccountID] >= maxFailuresPerAccount && !ctx.PrimaryRefs[entry.Ref] {
 		return "account_failing"

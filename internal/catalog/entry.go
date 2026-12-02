@@ -77,6 +77,8 @@ type Entry struct {
 	SpeedPriorTps          *float64           `json:"speedPriorTps"`
 	ReleaseDate            *string            `json:"releaseDate"`
 	ParamsB                *float64           `json:"paramsB"`
+	PrivacyScore           *int               `json:"privacyScore"`
+	Privacy                *PrivacyScore      `json:"privacy"`
 	Overrides              map[string]any     `json:"overrides"`
 	Stats                  Stats              `json:"stats"`
 }
@@ -274,6 +276,26 @@ func (s *Service) toEntry(row *entryRow) Entry {
 	}
 	if _, ok := overrides["intelligence"]; ok {
 		entry.IntelligenceSource = stringPtrOf("manual")
+	}
+	var manualPrivacy *int
+	if value := pickInt(overrides, "privacyScore", nil, nil); value != nil {
+		v := int(*value)
+		manualPrivacy = &v
+	}
+	var zdr *OpenRouterZDRInfo
+	if row.definitionID == "openrouter" && s.Metadata != nil {
+		zdr = s.Metadata.OpenRouterZDRFor(row.modelID)
+	}
+	accountPrivacyModel := optionString(row.optionsJSON, "privacyModel")
+	if s.EvaluatePrivacy != nil {
+		entry.Privacy = s.EvaluatePrivacy(row.definitionID, row.billingMode, entry.IsFree, accountPrivacyModel, manualPrivacy, zdr)
+		if entry.Privacy != nil {
+			entry.PrivacyScore = entry.Privacy.Score
+		}
+	} else if manualPrivacy != nil {
+		v := *manualPrivacy
+		entry.PrivacyScore = &v
+		entry.Privacy = &PrivacyScore{Score: &v, Source: "manual"}
 	}
 	return entry
 }

@@ -132,6 +132,9 @@ type PlanOptions struct {
 	TaskHint string
 	// KeepPrivate keeps very sensitive content off pool partners.
 	KeepPrivate bool
+	// MinPrivacyScore is an optional per-request minimum privacy floor (0..10).
+	// Combined with Key.MinPrivacyScore via max so a request can only tighten.
+	MinPrivacyScore *int
 	// ShareReserve is, for a partner's request, the share of capacity kept for
 	// the owner.
 	ShareReserve *float64
@@ -152,11 +155,12 @@ type RoutingPlan struct {
 	// plan is not waiting.
 	SlotWaitUntil *int64
 
-	capability   string
-	keepPrivate  bool
-	shareReserve *float64
-	sharePoolID  string
-	estimateCost func(*Entry) *float64
+	capability      string
+	keepPrivate     bool
+	minPrivacyScore *int
+	shareReserve    *float64
+	sharePoolID     string
+	estimateCost    func(*Entry) *float64
 
 	Key         RouterKey
 	Request     RequestInfo
@@ -227,6 +231,7 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 		startedAt:       now,
 		capability:      capability,
 		keepPrivate:     opts.KeepPrivate,
+		minPrivacyScore: opts.MinPrivacyScore,
 		shareReserve:    opts.ShareReserve,
 		sharePoolID:     opts.SharePoolID,
 		estimateCost:    opts.EstimateCost,

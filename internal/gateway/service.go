@@ -246,6 +246,10 @@ func routerKeyOf(row *routerkeys.Row) routing.RouterKey {
 		limit := float64(*row.TokenLimit)
 		key.TokenLimit = &limit
 	}
+	if row.MinPrivacyScore != nil {
+		score := int(*row.MinPrivacyScore)
+		key.MinPrivacyScore = &score
+	}
 	if row.PeerLinkID != nil {
 		key.PeerLinkID = *row.PeerLinkID
 	}

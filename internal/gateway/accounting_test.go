@@ -28,7 +28,7 @@ func TestFirstAnswerDeadlineDoesNotRestartPerChunk(t *testing.T) {
 		return nil
 	}}
 	_, err := runAttempt(context.Background(), &routing.Entry{ModelID: "m"}, adapter,
-		newObjOf("stream", true), true, 50*time.Millisecond, "s")
+		newObjOf("stream", true), true, 50*time.Millisecond, "s", nil)
 	if classified := providers.AsProviderError(err); classified == nil || classified.Kind != providers.KindTimeout {
 		t.Fatalf("err = %v", err)
 	}

@@ -106,6 +106,45 @@ func modelFactsOf(facts map[string]providers.ModelFacts) map[string]catalog.Mode
 	return adapted
 }
 
+// catalogPrivacyEvaluator bridges providers.EvaluatePrivacy into catalog.Service
+// without importing internal/providers from internal/catalog.
+func catalogPrivacyEvaluator(registry *providers.Registry) catalog.PrivacyEvaluator {
+	return func(definitionID, billingMode string, isFree bool, accountPrivacyModel string, manualScore *int, zdr *catalog.OpenRouterZDRInfo) *catalog.PrivacyScore {
+		def, ok := registry.Get(definitionID)
+		if !ok {
+			if manualScore != nil {
+				v := *manualScore
+				return &catalog.PrivacyScore{Score: &v, Source: "manual"}
+			}
+			return &catalog.PrivacyScore{Score: nil, Source: "unknown"}
+		}
+		var hint *providers.OpenRouterZDRHint
+		if zdr != nil {
+			hint = &providers.OpenRouterZDRHint{
+				HasStrictZDR:       zdr.HasStrictZDR,
+				HasSafetyRetention: zdr.HasSafetyRetention,
+			}
+		}
+		res := providers.EvaluatePrivacy(def, billingMode, isFree, accountPrivacyModel, manualScore, hint)
+		return &catalog.PrivacyScore{
+			Score:  res.Score,
+			Source: res.Source,
+			Gates: catalog.PrivacyGates{
+				Local:           res.Gates.Local,
+				NoTraining:      res.Gates.NoTraining,
+				Retention:       res.Gates.Retention,
+				RetentionDays:   res.Gates.RetentionDays,
+				DirectProvider:  res.Gates.DirectProvider,
+				Compliance:      res.Gates.Compliance,
+				Jurisdiction:    res.Gates.Jurisdiction,
+				FreeTierApplied: res.Gates.FreeTierApplied,
+				PolicyURL:       res.Gates.PolicyURL,
+				Notes:           res.Gates.Notes,
+			},
+		}
+	}
+}
+
 // accountModels lists a connection's models for a catalog sync.
 type accountModels struct {
 	accounts *providers.Service

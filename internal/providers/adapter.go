@@ -179,6 +179,10 @@ type Call struct {
 	// Timeout bounds this call. Zero means the definition's quirks.timeoutMs,
 	// else AdapterDeps.UpstreamTimeout.
 	Timeout time.Duration
+	// MinPrivacyScore is the effective minimum privacy floor (0..10) for this
+	// request, when set. Aggregators that support request-level privacy routing
+	// (OpenRouter) enforce data_collection/zdr flags accordingly.
+	MinPrivacyScore *int
 	// OnHeaders receives the upstream response headers as soon as they are
 	// read, for calls whose result comes from headers (a stream's usage block).
 	OnHeaders func(http.Header)

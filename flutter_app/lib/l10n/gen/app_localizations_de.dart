@@ -6682,4 +6682,151 @@ class AppL10nDe extends AppL10n {
   @override
   String get mailKeyNoMailboxes =>
       'Fügen Sie unter E-Mail ein Postfach hinzu, damit Schlüssel E-Mails lesen und senden können.';
+
+  @override
+  String get privacyScore => 'Datenschutz-Score';
+
+  @override
+  String get privacyUnknown => 'Unbekannt';
+
+  @override
+  String get privacyBreakdownTitle => 'Datenschutz-Klassifizierung';
+
+  @override
+  String get privacyGateLocal => 'Läuft lokal';
+
+  @override
+  String get privacyGateTraining => 'Training mit Prompts';
+
+  @override
+  String get privacyGateNoTraining => 'Kein Training';
+
+  @override
+  String get privacyGateMayTrain => 'Kann mit Prompts trainieren';
+
+  @override
+  String get privacyGateRetention => 'Datenspeicherung';
+
+  @override
+  String get privacyRetentionZero => 'Keine Datenspeicherung (ZDR)';
+
+  @override
+  String get privacyRetentionSafety => 'Nur Missbrauchsschutz-Speicherung';
+
+  @override
+  String get privacyRetentionBounded => 'Begrenzte Speicherung';
+
+  @override
+  String privacyRetentionDays(String days) {
+    return 'Bis zu $days Tage gespeichert';
+  }
+
+  @override
+  String get privacyRetentionUnknown => 'Unbekannte Speicherdauer';
+
+  @override
+  String get privacyGateRoute => 'Routing-Pfad';
+
+  @override
+  String get privacyRouteDirect => 'Direkt zum Anbieter';
+
+  @override
+  String get privacyRouteIntermediary => 'Über Aggregator oder Relay';
+
+  @override
+  String get privacyGateCompliance => 'Compliance';
+
+  @override
+  String get privacyGateSource => 'Quelle';
+
+  @override
+  String get privacySourceLocal => 'Lokale Laufzeit';
+
+  @override
+  String get privacySourceManual => 'Manuelle Modell-Überschreibung';
+
+  @override
+  String get privacySourceAccountOverride => 'Anbieter-Einstellung';
+
+  @override
+  String get privacySourceOpenRouterZdr => 'OpenRouter ZDR-API';
+
+  @override
+  String get privacySourceProviderPolicy => 'Anbieter-Richtlinie';
+
+  @override
+  String get privacySourcePool => 'Pool-Partner';
+
+  @override
+  String get privacySourceUnknown => 'Nicht verifiziert';
+
+  @override
+  String get privacyModelLabel => 'Datenschutzmodell';
+
+  @override
+  String get privacyModelAuto => 'Automatisch (Anbieter-Standard)';
+
+  @override
+  String get privacyModelLocal => 'Lokal / Selbst gehostet (10/10)';
+
+  @override
+  String get privacyModelZdr => 'Keine Datenspeicherung / ZDR (8–9/10)';
+
+  @override
+  String get privacyModelBounded =>
+      'Kein Training, begrenzte Speicherung (5–6/10)';
+
+  @override
+  String get privacyModelNoTraining =>
+      'Kein Training, unbekannte Speicherung (3–4/10)';
+
+  @override
+  String get privacyModelTrains => 'Kann mit Prompts trainieren (0/10)';
+
+  @override
+  String get privacyModelUnknown => 'Unbekannt / Nicht verifiziert (—)';
+
+  @override
+  String get privacyScoreOverride => 'Datenschutz-Score überschreiben (0–10)';
+
+  @override
+  String get keyMinPrivacyTitle => 'Mindest-Datenschutz-Score';
+
+  @override
+  String get keyMinPrivacyAny => 'Beliebig (kein Minimum)';
+
+  @override
+  String keyMinPrivacyBadge(String score) {
+    return 'Datenschutz ≥ $score/10';
+  }
+
+  @override
+  String get reasonBelowMinPrivacy =>
+      'Unter Mindest-Datenschutz-Score des Schlüssels';
+
+  @override
+  String get privacyViewPolicy => 'Datenschutzrichtlinie öffnen';
+
+  @override
+  String get privacyTapForDetails => 'Für Details tippen';
+
+  @override
+  String get privacyModelCustomHint =>
+      'Eigene Endpunkte sind standardmäßig Unbekannt (0/10), bis Sie ein Datenschutzmodell wählen.';
+
+  @override
+  String get keyMinPrivacyHintBasic =>
+      'Blockiert Modelle, die mit Prompts trainieren oder keine bekannte Richtlinie haben.';
+
+  @override
+  String get keyMinPrivacyHintNoTrain =>
+      'Blockiert trainierende/unbekannte Modelle und erzwingt OpenRouter ohne Datensammlung.';
+
+  @override
+  String get keyMinPrivacyHintZdr =>
+      'Erfordert Zero Data Retention (ZDR) oder gleichwertig. Erzwingt OpenRouter ZDR.';
+
+  @override
+  String get keyMinPrivacyHintLocal =>
+      'Erlaubt nur lokale / selbst gehostete Modelle (10/10).';
 }

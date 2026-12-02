@@ -6627,4 +6627,149 @@ class AppL10nEn extends AppL10n {
   @override
   String get mailKeyNoMailboxes =>
       'Add a mailbox under Email to let keys read and send mail.';
+
+  @override
+  String get privacyScore => 'Privacy score';
+
+  @override
+  String get privacyUnknown => 'Unknown';
+
+  @override
+  String get privacyBreakdownTitle => 'Privacy classification';
+
+  @override
+  String get privacyGateLocal => 'Runs locally';
+
+  @override
+  String get privacyGateTraining => 'Training on prompts';
+
+  @override
+  String get privacyGateNoTraining => 'Does not train';
+
+  @override
+  String get privacyGateMayTrain => 'May train on prompts';
+
+  @override
+  String get privacyGateRetention => 'Data retention';
+
+  @override
+  String get privacyRetentionZero => 'Zero data retention (ZDR)';
+
+  @override
+  String get privacyRetentionSafety => 'Safety retention only (abuse)';
+
+  @override
+  String get privacyRetentionBounded => 'Bounded retention';
+
+  @override
+  String privacyRetentionDays(String days) {
+    return 'Retained up to $days days';
+  }
+
+  @override
+  String get privacyRetentionUnknown => 'Unknown retention period';
+
+  @override
+  String get privacyGateRoute => 'Routing path';
+
+  @override
+  String get privacyRouteDirect => 'Direct to provider';
+
+  @override
+  String get privacyRouteIntermediary => 'Via aggregator or relay';
+
+  @override
+  String get privacyGateCompliance => 'Compliance';
+
+  @override
+  String get privacyGateSource => 'Source';
+
+  @override
+  String get privacySourceLocal => 'Local runtime';
+
+  @override
+  String get privacySourceManual => 'Manual model override';
+
+  @override
+  String get privacySourceAccountOverride => 'Provider setting';
+
+  @override
+  String get privacySourceOpenRouterZdr => 'OpenRouter ZDR API';
+
+  @override
+  String get privacySourceProviderPolicy => 'Provider policy';
+
+  @override
+  String get privacySourcePool => 'Pool partner';
+
+  @override
+  String get privacySourceUnknown => 'Unverified';
+
+  @override
+  String get privacyModelLabel => 'Privacy model';
+
+  @override
+  String get privacyModelAuto => 'Auto (provider default)';
+
+  @override
+  String get privacyModelLocal => 'Local / Self-hosted (10/10)';
+
+  @override
+  String get privacyModelZdr => 'Zero Data Retention (8–9/10)';
+
+  @override
+  String get privacyModelBounded => 'No training, bounded retention (5–6/10)';
+
+  @override
+  String get privacyModelNoTraining =>
+      'No training, unknown retention (3–4/10)';
+
+  @override
+  String get privacyModelTrains => 'May train on prompts (0/10)';
+
+  @override
+  String get privacyModelUnknown => 'Unknown / Unverified (—)';
+
+  @override
+  String get privacyScoreOverride => 'Privacy score override (0–10)';
+
+  @override
+  String get keyMinPrivacyTitle => 'Minimum privacy score';
+
+  @override
+  String get keyMinPrivacyAny => 'Any (no minimum)';
+
+  @override
+  String keyMinPrivacyBadge(String score) {
+    return 'Privacy ≥ $score/10';
+  }
+
+  @override
+  String get reasonBelowMinPrivacy => 'Below key minimum privacy score';
+
+  @override
+  String get privacyViewPolicy => 'View privacy policy';
+
+  @override
+  String get privacyTapForDetails => 'Tap for breakdown';
+
+  @override
+  String get privacyModelCustomHint =>
+      'Custom endpoints default to Unknown (0/10) until you pick their privacy model.';
+
+  @override
+  String get keyMinPrivacyHintBasic =>
+      'Blocks models that train on prompts or have an unknown policy.';
+
+  @override
+  String get keyMinPrivacyHintNoTrain =>
+      'Blocks training/unknown models and enforces OpenRouter no-data-collection.';
+
+  @override
+  String get keyMinPrivacyHintZdr =>
+      'Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.';
+
+  @override
+  String get keyMinPrivacyHintLocal =>
+      'Allows only local / self-hosted models (10/10).';
 }

@@ -399,6 +399,11 @@ func (s *Service) committer(run *executeRun, plan *routing.RoutingPlan, requestI
 		entry := item.entry
 		if !run.peer {
 			w.Header().Set("X-NeoRouter-Model", entry.ID)
+			if entry.PrivacyScore != nil {
+				w.Header().Set(headerPrivacyScore, jsString(float64(*entry.PrivacyScore)))
+			} else {
+				w.Header().Set(headerPrivacyScore, "unknown")
+			}
 			if entry.RoutingGroup != "" {
 				w.Header().Set("X-NeoRouter-Group", entry.RoutingGroup)
 			}

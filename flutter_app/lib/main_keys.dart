@@ -12,6 +12,7 @@ import 'main_key_expiry.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_pool.dart';
+import 'main_privacy.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
@@ -311,6 +312,10 @@ class _KeyRow extends StatelessWidget {
                       const SizedBox(width: 10),
                       Text('${key.prefix}…', style: GoogleFonts.geistMono(fontSize: 12, color: palette.textMuted)),
                     ],
+                    if (key.minPrivacyScore != null && key.minPrivacyScore! > 0) ...<Widget>[
+                      const SizedBox(width: 8),
+                      KeyMinPrivacyPill(score: key.minPrivacyScore!),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -483,6 +488,7 @@ class _KeyFormState extends State<_KeyForm> {
   late final _concurrent = TextEditingController(text: widget.existing?.concurrentLimit?.toString() ?? '');
   late final TextEditingController _tokens = TextEditingController(text: widget.existing?.tokenLimit?.toString() ?? '');
   late final TextEditingController _maxPrice = TextEditingController(text: widget.existing?.maxPricePerMillion?.toString() ?? '');
+  late int? _minPrivacy = widget.existing?.minPrivacyScore;
   late String _tokenPeriod = widget.existing?.tokenPeriod ?? 'monthly';
   // Kinds of model ("kind:speech") have their own chips; the text keeps models and routings.
   late List<String> _allowed = widget.existing?.allowedModels.where((item) => !item.startsWith('kind:')).toList() ?? <String>[];
@@ -635,6 +641,7 @@ class _KeyFormState extends State<_KeyForm> {
       'rpmLimit': int.tryParse(_rpm.text.trim()),
       'concurrentLimit': int.tryParse(_concurrent.text.trim()),
       'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+      'minPrivacyScore': _minPrivacy,
       'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
       'tokenPeriod': _tokenPeriod,
       'allowedModels': _allowedList(),
@@ -737,6 +744,8 @@ class _KeyFormState extends State<_KeyForm> {
                             tokens: _tokens,
                             maxPrice: _maxPrice,
                             tokenPeriod: _tokenPeriod,
+                            minPrivacy: _minPrivacy,
+                            onMinPrivacy: (value) => setState(() => _minPrivacy = value),
                             onFree: (value) => setState(() => _free = value),
                             onPlan: (value) => setState(() => _plan = value),
                             onPaid: (value) => setState(() => _paid = value),
@@ -973,6 +982,8 @@ class KeyAccessFields extends StatelessWidget {
     required this.tokens,
     required this.tokenPeriod,
     required this.maxPrice,
+    this.minPrivacy,
+    this.onMinPrivacy,
     required this.onFree,
     required this.onPlan,
     required this.onPaid,
@@ -995,6 +1006,8 @@ class KeyAccessFields extends StatelessWidget {
   final TextEditingController tokens;
   final String tokenPeriod;
   final TextEditingController maxPrice;
+  final int? minPrivacy;
+  final ValueChanged<int?>? onMinPrivacy;
   final ValueChanged<bool> onFree;
   final ValueChanged<bool> onPlan;
   final ValueChanged<bool> onPaid;
@@ -1047,6 +1060,10 @@ class KeyAccessFields extends StatelessWidget {
         if (paid) ...<Widget>[
           _LimitRow(label: t.keyBudgetTitle, controller: budget, prefix: r'$ ', decimal: true, unit: t.spendingLimitPer, period: period, onPeriod: onPeriod),
           _LimitRow(label: t.keyMaxPriceTitle, controller: maxPrice, decimal: true, unit: t.keyMaxPricePerMillion),
+        ],
+        if (onMinPrivacy != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          MinPrivacyDropdown(value: minPrivacy, onChanged: onMinPrivacy!),
         ],
         if (paid || free || plan) ...<Widget>[const SizedBox(height: 4), Text(paid ? (free || plan ? t.budgetFallsBack : t.budgetStops) : t.keyTokenHint, style: hint)],
       ],

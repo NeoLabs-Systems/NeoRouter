@@ -223,6 +223,17 @@ func validateOptions(field Optional[map[string]any]) error {
 			if text != "" && !modelsPathOnBase(text) {
 				return validationError("options.modelsPath: The models path must start with /")
 			}
+		case "privacyModel":
+			if value == nil {
+				continue
+			}
+			text, ok := value.(string)
+			if !ok {
+				return validationError("options.privacyModel: Expected string, received " + jsTypeName(value))
+			}
+			if !ValidPrivacyModel(text) {
+				return validationError("options.privacyModel: Invalid enum value")
+			}
 		default:
 			text, ok := value.(string)
 			if !ok {

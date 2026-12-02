@@ -39,11 +39,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+4)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+5)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -378,6 +378,20 @@ ALTER TABLE router_keys ADD COLUMN mail_access_json TEXT;
 `)
 	if err != nil {
 		return fmt.Errorf("schema: mailboxes: %w", err)
+	}
+	return nil
+}
+
+// keyMinPrivacyScore (step 46) adds an optional minimum privacy score (0..10)
+// to router keys so keys can restrict routing and model listing to sufficiently
+// private models.
+func keyMinPrivacyScore(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE router_keys ADD COLUMN min_privacy_score INTEGER
+	CHECK (min_privacy_score IS NULL OR (min_privacy_score >= 0 AND min_privacy_score <= 10));
+`)
+	if err != nil {
+		return fmt.Errorf("schema: key min privacy score: %w", err)
 	}
 	return nil
 }

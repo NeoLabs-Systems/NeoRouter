@@ -309,8 +309,18 @@ func (s *Service) score(entry *Entry, opts scoreOptions) ScoreDetails {
 		accountCapacity = float64(limit.Limit)
 	}
 	loadFactor := 1 / (1 + float64(load.Model)/defaultCapacity + float64(load.Account)/accountCapacity)
+	// Tiny tie-breaker (up to +3% for 10/10 vs 0/10) so auto-routing subtly
+	// prefers more private models among otherwise comparable candidates.
+	const privacyNudge = 0.03
+	privacyFactor := 1.0
+	var privacyFactorPtr *float64
+	if entry.PrivacyScore != nil && *entry.PrivacyScore > 0 {
+		privacyFactor = 1 + privacyNudge*float64(*entry.PrivacyScore)/10
+		pf := privacyFactor
+		privacyFactorPtr = &pf
+	}
 	return ScoreDetails{
-		Score:      base * opts.QuotaFactor * penaltyFactor * loadFactor,
+		Score:      base * opts.QuotaFactor * penaltyFactor * loadFactor * privacyFactor,
 		Base:       base,
 		Capability: capability,
 		Features:   features,
@@ -318,6 +328,7 @@ func (s *Service) score(entry *Entry, opts scoreOptions) ScoreDetails {
 			Quota:   opts.QuotaFactor,
 			Penalty: penaltyFactor,
 			Load:    loadFactor,
+			Privacy: privacyFactorPtr,
 		},
 	}
 }

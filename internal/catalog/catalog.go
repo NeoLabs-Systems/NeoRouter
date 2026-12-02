@@ -84,6 +84,8 @@ type Options struct {
 	HTTPClient *http.Client
 	// ObserveNews lets a metadata refresh feed the discovery news service.
 	ObserveNews func()
+	// EvaluatePrivacy computes one model's 0–10 privacy score and gate breakdown.
+	EvaluatePrivacy PrivacyEvaluator
 }
 
 // Service is the model catalog.
@@ -95,8 +97,9 @@ type Service struct {
 	// Settings stores the Artificial Analysis key and model presets.
 	Settings Settings
 	// Cfg returns the current configuration.
-	Cfg      func() config.Config
-	Metadata *Metadata
+	Cfg             func() config.Config
+	Metadata        *Metadata
+	EvaluatePrivacy PrivacyEvaluator
 }
 
 // New builds the catalog service and its metadata indexes.
@@ -106,12 +109,13 @@ func New(opts Options) *Service {
 		client = ssrf.NewClient(ssrf.Options{Timeout: metadataTimeout})
 	}
 	svc := &Service{
-		DB:       opts.DB,
-		Log:      opts.Log,
-		Defs:     opts.Definitions,
-		Models:   opts.Models,
-		Settings: opts.Settings,
-		Cfg:      opts.Config,
+		DB:              opts.DB,
+		Log:             opts.Log,
+		Defs:            opts.Definitions,
+		Models:          opts.Models,
+		Settings:        opts.Settings,
+		Cfg:             opts.Config,
+		EvaluatePrivacy: opts.EvaluatePrivacy,
 	}
 	if svc.Log == nil {
 		svc.Log = slog.Default()

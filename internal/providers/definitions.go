@@ -49,10 +49,11 @@ type Definition struct {
 	ExtraModels []ExtraModel  `json:"extraModels"`
 	Validate    *ValidateSpec `json:"validate,omitempty"`
 
-	Billing Billing `json:"billing"`
-	Limits  Limits  `json:"limits"`
-	Quota   Quota   `json:"quota"`
-	Quirks  Quirks  `json:"quirks"`
+	Billing Billing        `json:"billing"`
+	Limits  Limits         `json:"limits"`
+	Quota   Quota          `json:"quota"`
+	Quirks  Quirks         `json:"quirks"`
+	Privacy *PrivacyPolicy `json:"privacy,omitempty"`
 }
 
 // SearchSpec is the search dialect a definition names.

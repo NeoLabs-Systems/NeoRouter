@@ -156,7 +156,7 @@ func TestCreatedKeyKeepsItsJSONShape(t *testing.T) {
 	}
 	want := fmt.Sprintf(`{"id":"`+"%s"+`","name":"shape","prefix":"nrt_`+"%s"+`","mode":"both","allowFree":true,"allowPlan":true,"allowPaid":true,`+
 		`"budgetUsd":null,"budgetPeriod":"total","spentUsd":0,"remainingUsd":null,"periodResetsAt":null,"pacing":null,`+
-		`"rpmLimit":null,"concurrentLimit":null,"priority":"normal","maxPricePerMillion":null,"tokenLimit":null,`+
+		`"rpmLimit":null,"concurrentLimit":null,"priority":"normal","maxPricePerMillion":null,"minPrivacyScore":null,"tokenLimit":null,`+
 		`"tokenPeriod":"monthly","tokensUsed":null,"tokenResetsAt":null,"allowedModels":[],"poolAccess":"own",`+
 		`"routingGroup":null,"profile":"balanced","expiresAt":null,"expired":false,"revoked":false,"lastUsedAt":null,`+
 		`"createdAt":"%s","createdBy":null,"app":null,"mailAccess":null}`, idOf(t, keys), prefixOf(t, keys), createdAt)

@@ -216,6 +216,10 @@ func (k oauthKeys) Create(ownerID string, request oauth.KeyRequest, createdBy st
 			Set:   request.MaxPricePerMillion != nil,
 			Value: request.MaxPricePerMillion,
 		},
+		MinPrivacyScore: routerkeys.Field[int64]{
+			Set:   request.MinPrivacyScore != nil,
+			Value: request.MinPrivacyScore,
+		},
 	}
 	if request.BudgetPeriod != nil {
 		in.BudgetPeriod = routerkeys.Field[string]{Set: true, Value: request.BudgetPeriod}

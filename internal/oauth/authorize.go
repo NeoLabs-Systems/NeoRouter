@@ -573,8 +573,9 @@ func (s *Service) issueKey(request *connectRequest, grant *approval, origin stri
 		AllowPaid:    access.AllowPaid,
 		BudgetPeriod: access.BudgetPeriod,
 		RPMLimit:     access.RPMLimit,
-		TokenPeriod:  access.TokenPeriod,
-		ExpiresAt:    access.ExpiresAt,
+		TokenPeriod:     access.TokenPeriod,
+		ExpiresAt:       access.ExpiresAt,
+		MinPrivacyScore: access.MinPrivacyScore,
 	}
 	if access.AllowPaid {
 		keyRequest.BudgetUSD = access.BudgetUSD

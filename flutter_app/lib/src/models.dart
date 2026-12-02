@@ -156,6 +156,30 @@ class ProviderAccount {
   bool get freeTierAll => raw['freeTierAll'] == true;
   int get enabledModelCount => _int(_map(raw['models'])['enabled']) ?? 0;
   TeamUser? get createdBy => TeamUser.from(raw['createdBy']);
+  PrivacyScoreInfo? get privacy => PrivacyScoreInfo.from(raw['privacy']);
+  String get privacyModel => (_map(raw['options'])['privacyModel'] as String?) ?? '';
+}
+
+class PrivacyScoreInfo {
+  PrivacyScoreInfo(this.raw);
+  final Map<String, dynamic> raw;
+
+  static PrivacyScoreInfo? from(Object? value) => value is Map ? PrivacyScoreInfo(Map<String, dynamic>.from(value)) : null;
+
+  int? get score => _int(raw['score']);
+  int get effectiveScore => score ?? 0;
+  String get source => raw['source'] as String? ?? 'unknown';
+  Map<String, dynamic> get gates => _map(raw['gates']);
+  bool get local => gates['local'] == true;
+  bool? get noTraining => _bool(gates['noTraining']);
+  String get retention => gates['retention'] as String? ?? 'unknown';
+  int? get retentionDays => _int(gates['retentionDays']);
+  bool get directProvider => gates['directProvider'] == true;
+  List<String> get compliance => _strings(gates['compliance']);
+  String? get jurisdiction => gates['jurisdiction'] as String?;
+  bool get freeTierApplied => gates['freeTierApplied'] == true;
+  String? get policyUrl => gates['policyUrl'] as String?;
+  String? get notes => gates['notes'] as String?;
 }
 
 class CatalogModel {
@@ -197,6 +221,8 @@ class CatalogModel {
   String? get priceSource => raw['priceSource'] as String?;
   double? get intelligence => _double(raw['intelligence']);
   String? get intelligenceSource => raw['intelligenceSource'] as String?;
+  int? get privacyScore => _int(raw['privacyScore']);
+  PrivacyScoreInfo? get privacy => PrivacyScoreInfo.from(raw['privacy']);
   double get reliability => _double(raw['reliability']) ?? 0;
   double get speedScore => _double(raw['speedScore']) ?? 0;
   double get costScore => _double(raw['costScore']) ?? 0;
@@ -239,6 +265,7 @@ class RouterKey {
   String get priority => raw['priority'] as String? ?? 'normal';
   int? get tokenLimit => _int(raw['tokenLimit']);
   double? get maxPricePerMillion => _double(raw['maxPricePerMillion']);
+  int? get minPrivacyScore => _int(raw['minPrivacyScore']);
   /// Whether the key may also use pool partners' free models.
   bool get usesPool => raw['poolAccess'] == 'pool';
   String get tokenPeriod => raw['tokenPeriod'] as String? ?? 'monthly';

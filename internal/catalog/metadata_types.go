@@ -25,13 +25,14 @@ const aaRefresh = 6 * time.Hour
 // metadataState is the cached metadata of every source, as metadata_cache.json
 // holds it.
 type metadataState struct {
-	ModelsDev               map[string]map[string]*Fact `json:"modelsDev"`
-	OpenRouter              []*Fact                     `json:"openrouter"`
-	OpenRouterBenchmarks    *BenchmarkSnapshot          `json:"openrouterBenchmarks"`
-	ArtificialAnalysis      []*Fact                     `json:"artificialAnalysis"`
-	ArtificialAnalysisMedia map[string][]MediaRecord    `json:"artificialAnalysisMedia"`
-	MTEB                    map[string]MTEBScore        `json:"mteb"`
-	FetchedAt               map[string]string           `json:"fetchedAt"`
+	ModelsDev               map[string]map[string]*Fact  `json:"modelsDev"`
+	OpenRouter              []*Fact                      `json:"openrouter"`
+	OpenRouterZDR           map[string]OpenRouterZDRInfo `json:"openrouterZdr,omitempty"`
+	OpenRouterBenchmarks    *BenchmarkSnapshot           `json:"openrouterBenchmarks"`
+	ArtificialAnalysis      []*Fact                      `json:"artificialAnalysis"`
+	ArtificialAnalysisMedia map[string][]MediaRecord     `json:"artificialAnalysisMedia"`
+	MTEB                    map[string]MTEBScore         `json:"mteb"`
+	FetchedAt               map[string]string            `json:"fetchedAt"`
 }
 
 // newMetadataState is the empty state.
@@ -39,6 +40,7 @@ func newMetadataState() *metadataState {
 	return &metadataState{
 		ModelsDev:               map[string]map[string]*Fact{},
 		OpenRouter:              []*Fact{},
+		OpenRouterZDR:           map[string]OpenRouterZDRInfo{},
 		ArtificialAnalysis:      []*Fact{},
 		ArtificialAnalysisMedia: map[string][]MediaRecord{},
 		MTEB:                    map[string]MTEBScore{},
@@ -97,11 +99,12 @@ type Metadata struct {
 	state   *metadataState
 	indexes *metadataIndexes
 	// sources are the HTTP sources, kept so a test can point them elsewhere.
-	modelsDev  modelsDevSource
-	openRouter openRouterPublicSource
-	benchmarks benchmarkSource
-	analysis   artificialAnalysisSource
-	mteb       mtebSource
+	modelsDev     modelsDevSource
+	openRouter    openRouterPublicSource
+	openRouterZDR openRouterZDRSource
+	benchmarks    benchmarkSource
+	analysis      artificialAnalysisSource
+	mteb          mtebSource
 }
 
 // Record is one canonical model's metadata, the row model_metadata stores.

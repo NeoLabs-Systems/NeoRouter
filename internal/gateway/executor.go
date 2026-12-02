@@ -303,11 +303,11 @@ type attemptResult struct {
 // client once real output arrived, so a provider that fails or stays silent can
 // still be replaced transparently. timeout bounds a plain call, and for a stream
 // the wait for the first answer; a committed stream has no total limit.
-func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Adapter, canonical *Obj, stream bool, timeout time.Duration, sessionID string) (*attemptResult, error) {
+func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Adapter, canonical *Obj, stream bool, timeout time.Duration, sessionID string, minPrivacy *int) (*attemptResult, error) {
 	started := time.Now()
 	mustCallTool := toolCallRequired(canonical)
 	request := json.RawMessage(marshal(canonical))
-	call := providers.Call{ModelID: entry.ModelID, SessionID: sessionID, Timeout: timeout}
+	call := providers.Call{ModelID: entry.ModelID, SessionID: sessionID, Timeout: timeout, MinPrivacyScore: minPrivacy}
 	if !stream {
 		chatter, ok := adapter.(providers.Chatter)
 		if !ok {
@@ -686,6 +686,11 @@ func (run *executeRun) run(translator Translator) error {
 		processing = applied
 		canonical = applied.Canonical
 	}
+	reqMinPrivacy, err := extractMinPrivacy(req, canonical)
+	if err != nil {
+		return err
+	}
+	effectiveMinPrivacy := routing.MaxMinPrivacy(key.Routing.MinPrivacyScore, reqMinPrivacy)
 	run.canonical = canonical
 
 	stream := getBool(canonical, "stream")
@@ -693,16 +698,17 @@ func (run *executeRun) run(translator Translator) error {
 	needs := Requirements(canonical)
 	inputTokens := EstimateInputTokens(canonical)
 	planOpts := routing.PlanOptions{
-		UserID:         key.UserID(),
-		Key:            key.Routing,
-		Request:        requestInfoOf(canonical),
-		RequestedModel: requestedModel,
-		Needs:          routing.Needs{Tools: needs.Tools, Vision: needs.Vision, JSON: needs.JSON, Stream: needs.Stream},
-		InputTokens:    inputTokens,
-		FreeOnly:       run.freeOnly || budgetExhausted,
-		Capability:     "chat",
-		SessionID:      sessionID,
-		KeepPrivate:    keepPrivate,
+		UserID:          key.UserID(),
+		Key:             key.Routing,
+		Request:         requestInfoOf(canonical),
+		RequestedModel:  requestedModel,
+		Needs:           routing.Needs{Tools: needs.Tools, Vision: needs.Vision, JSON: needs.JSON, Stream: needs.Stream},
+		InputTokens:     inputTokens,
+		FreeOnly:        run.freeOnly || budgetExhausted,
+		Capability:      "chat",
+		SessionID:       sessionID,
+		KeepPrivate:     keepPrivate,
+		MinPrivacyScore: reqMinPrivacy,
 	}
 	if !run.peer {
 		// Apps that know what they ask for can say so (one of the task kinds).
@@ -827,7 +833,7 @@ func (run *executeRun) run(translator Translator) error {
 		attemptsStarted++
 		running[item] = true
 		go func() {
-			result, err := runAttempt(attemptCtx, entry, adapter, sent, stream, timeout, sessionID)
+			result, err := runAttempt(attemptCtx, entry, adapter, sent, stream, timeout, sessionID, effectiveMinPrivacy)
 			results <- attemptOutcome{attempt: item, result: result, err: err}
 		}()
 		return true

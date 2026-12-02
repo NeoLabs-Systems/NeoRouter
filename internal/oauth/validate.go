@@ -24,6 +24,7 @@ type access struct {
 	TokenLimit         *int64
 	TokenPeriod        *string // total, monthly or daily
 	MaxPricePerMillion *float64
+	MinPrivacyScore    *int64
 	ExpiresAt          *string
 }
 
@@ -63,6 +64,9 @@ func parseAccess(raw []byte) (access, error) {
 	if approval.MaxPricePerMillion, err = numberField(fields["maxPricePerMillion"]); err != nil {
 		return access{}, err
 	}
+	if approval.MinPrivacyScore, err = privacyScoreField(fields["minPrivacyScore"]); err != nil {
+		return access{}, err
+	}
 	if approval.BudgetPeriod, err = periodField(fields["budgetPeriod"]); err != nil {
 		return access{}, err
 	}
@@ -79,6 +83,19 @@ func parseAccess(raw []byte) (access, error) {
 		return access{}, err
 	}
 	return approval, nil
+}
+
+// privacyScoreField accepts nil/absent or an integer in 0..10.
+func privacyScoreField(raw json.RawMessage) (*int64, error) {
+	if len(raw) == 0 || isNull(raw) {
+		return nil, nil
+	}
+	var value float64
+	if err := json.Unmarshal(raw, &value); err != nil || math.IsNaN(value) || math.IsInf(value, 0) || math.Trunc(value) != value || value < 0 || value > 10 {
+		return nil, httpserver.New(http.StatusBadRequest, "VALIDATION_ERROR", "minPrivacyScore must be an integer between 0 and 10.")
+	}
+	out := int64(value)
+	return &out, nil
 }
 
 // isNull reports whether a JSON field is the literal null.

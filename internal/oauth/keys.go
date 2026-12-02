@@ -25,6 +25,7 @@ type KeyRequest struct {
 	TokenLimit         *int64
 	TokenPeriod        *string // total, monthly or daily
 	MaxPricePerMillion *float64
+	MinPrivacyScore    *int64
 }
 
 // IssuedKey is the router key handed to the app.

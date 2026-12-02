@@ -11538,6 +11538,276 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Add a mailbox under Email to let keys read and send mail.'**
   String get mailKeyNoMailboxes;
+
+  /// No description provided for @privacyScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy score'**
+  String get privacyScore;
+
+  /// No description provided for @privacyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get privacyUnknown;
+
+  /// No description provided for @privacyBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy classification'**
+  String get privacyBreakdownTitle;
+
+  /// No description provided for @privacyGateLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs locally'**
+  String get privacyGateLocal;
+
+  /// No description provided for @privacyGateTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training on prompts'**
+  String get privacyGateTraining;
+
+  /// No description provided for @privacyGateNoTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not train'**
+  String get privacyGateNoTraining;
+
+  /// No description provided for @privacyGateMayTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'May train on prompts'**
+  String get privacyGateMayTrain;
+
+  /// No description provided for @privacyGateRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Data retention'**
+  String get privacyGateRetention;
+
+  /// No description provided for @privacyRetentionZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero data retention (ZDR)'**
+  String get privacyRetentionZero;
+
+  /// No description provided for @privacyRetentionSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety retention only (abuse)'**
+  String get privacyRetentionSafety;
+
+  /// No description provided for @privacyRetentionBounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounded retention'**
+  String get privacyRetentionBounded;
+
+  /// No description provided for @privacyRetentionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Retained up to {days} days'**
+  String privacyRetentionDays(String days);
+
+  /// No description provided for @privacyRetentionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown retention period'**
+  String get privacyRetentionUnknown;
+
+  /// No description provided for @privacyGateRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing path'**
+  String get privacyGateRoute;
+
+  /// No description provided for @privacyRouteDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct to provider'**
+  String get privacyRouteDirect;
+
+  /// No description provided for @privacyRouteIntermediary.
+  ///
+  /// In en, this message translates to:
+  /// **'Via aggregator or relay'**
+  String get privacyRouteIntermediary;
+
+  /// No description provided for @privacyGateCompliance.
+  ///
+  /// In en, this message translates to:
+  /// **'Compliance'**
+  String get privacyGateCompliance;
+
+  /// No description provided for @privacyGateSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get privacyGateSource;
+
+  /// No description provided for @privacySourceLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local runtime'**
+  String get privacySourceLocal;
+
+  /// No description provided for @privacySourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual model override'**
+  String get privacySourceManual;
+
+  /// No description provided for @privacySourceAccountOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider setting'**
+  String get privacySourceAccountOverride;
+
+  /// No description provided for @privacySourceOpenRouterZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter ZDR API'**
+  String get privacySourceOpenRouterZdr;
+
+  /// No description provided for @privacySourceProviderPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider policy'**
+  String get privacySourceProviderPolicy;
+
+  /// No description provided for @privacySourcePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool partner'**
+  String get privacySourcePool;
+
+  /// No description provided for @privacySourceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get privacySourceUnknown;
+
+  /// No description provided for @privacyModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy model'**
+  String get privacyModelLabel;
+
+  /// No description provided for @privacyModelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (provider default)'**
+  String get privacyModelAuto;
+
+  /// No description provided for @privacyModelLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local / Self-hosted (10/10)'**
+  String get privacyModelLocal;
+
+  /// No description provided for @privacyModelZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Data Retention (8–9/10)'**
+  String get privacyModelZdr;
+
+  /// No description provided for @privacyModelBounded.
+  ///
+  /// In en, this message translates to:
+  /// **'No training, bounded retention (5–6/10)'**
+  String get privacyModelBounded;
+
+  /// No description provided for @privacyModelNoTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'No training, unknown retention (3–4/10)'**
+  String get privacyModelNoTraining;
+
+  /// No description provided for @privacyModelTrains.
+  ///
+  /// In en, this message translates to:
+  /// **'May train on prompts (0/10)'**
+  String get privacyModelTrains;
+
+  /// No description provided for @privacyModelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown / Unverified (—)'**
+  String get privacyModelUnknown;
+
+  /// No description provided for @privacyScoreOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy score override (0–10)'**
+  String get privacyScoreOverride;
+
+  /// No description provided for @keyMinPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum privacy score'**
+  String get keyMinPrivacyTitle;
+
+  /// No description provided for @keyMinPrivacyAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any (no minimum)'**
+  String get keyMinPrivacyAny;
+
+  /// No description provided for @keyMinPrivacyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy ≥ {score}/10'**
+  String keyMinPrivacyBadge(String score);
+
+  /// No description provided for @reasonBelowMinPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Below key minimum privacy score'**
+  String get reasonBelowMinPrivacy;
+
+  /// No description provided for @privacyViewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'View privacy policy'**
+  String get privacyViewPolicy;
+
+  /// No description provided for @privacyTapForDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for breakdown'**
+  String get privacyTapForDetails;
+
+  /// No description provided for @privacyModelCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom endpoints default to Unknown (0/10) until you pick their privacy model.'**
+  String get privacyModelCustomHint;
+
+  /// No description provided for @keyMinPrivacyHintBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks models that train on prompts or have an unknown policy.'**
+  String get keyMinPrivacyHintBasic;
+
+  /// No description provided for @keyMinPrivacyHintNoTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks training/unknown models and enforces OpenRouter no-data-collection.'**
+  String get keyMinPrivacyHintNoTrain;
+
+  /// No description provided for @keyMinPrivacyHintZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.'**
+  String get keyMinPrivacyHintZdr;
+
+  /// No description provided for @keyMinPrivacyHintLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows only local / self-hosted models (10/10).'**
+  String get keyMinPrivacyHintLocal;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

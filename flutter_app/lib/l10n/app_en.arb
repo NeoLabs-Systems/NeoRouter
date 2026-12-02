@@ -4184,5 +4184,64 @@
   "mailKeySome": "Only some",
   "mailKeyNoneHint": "This key can't reach any mailbox.",
   "mailKeyPermissionsHint": "Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.",
-  "mailKeyNoMailboxes": "Add a mailbox under Email to let keys read and send mail."
+  "mailKeyNoMailboxes": "Add a mailbox under Email to let keys read and send mail.",
+  "privacyScore": "Privacy score",
+  "privacyUnknown": "Unknown",
+  "privacyBreakdownTitle": "Privacy classification",
+  "privacyGateLocal": "Runs locally",
+  "privacyGateTraining": "Training on prompts",
+  "privacyGateNoTraining": "Does not train",
+  "privacyGateMayTrain": "May train on prompts",
+  "privacyGateRetention": "Data retention",
+  "privacyRetentionZero": "Zero data retention (ZDR)",
+  "privacyRetentionSafety": "Safety retention only (abuse)",
+  "privacyRetentionBounded": "Bounded retention",
+  "privacyRetentionDays": "Retained up to {days} days",
+  "@privacyRetentionDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyRetentionUnknown": "Unknown retention period",
+  "privacyGateRoute": "Routing path",
+  "privacyRouteDirect": "Direct to provider",
+  "privacyRouteIntermediary": "Via aggregator or relay",
+  "privacyGateCompliance": "Compliance",
+  "privacyGateSource": "Source",
+  "privacySourceLocal": "Local runtime",
+  "privacySourceManual": "Manual model override",
+  "privacySourceAccountOverride": "Provider setting",
+  "privacySourceOpenRouterZdr": "OpenRouter ZDR API",
+  "privacySourceProviderPolicy": "Provider policy",
+  "privacySourcePool": "Pool partner",
+  "privacySourceUnknown": "Unverified",
+  "privacyModelLabel": "Privacy model",
+  "privacyModelAuto": "Auto (provider default)",
+  "privacyModelLocal": "Local / Self-hosted (10/10)",
+  "privacyModelZdr": "Zero Data Retention (8–9/10)",
+  "privacyModelBounded": "No training, bounded retention (5–6/10)",
+  "privacyModelNoTraining": "No training, unknown retention (3–4/10)",
+  "privacyModelTrains": "May train on prompts (0/10)",
+  "privacyModelUnknown": "Unknown / Unverified (—)",
+  "privacyScoreOverride": "Privacy score override (0–10)",
+  "keyMinPrivacyTitle": "Minimum privacy score",
+  "keyMinPrivacyAny": "Any (no minimum)",
+  "keyMinPrivacyBadge": "Privacy ≥ {score}/10",
+  "@keyMinPrivacyBadge": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonBelowMinPrivacy": "Below key minimum privacy score",
+  "privacyViewPolicy": "View privacy policy",
+  "privacyTapForDetails": "Tap for breakdown",
+  "privacyModelCustomHint": "Custom endpoints default to Unknown (0/10) until you pick their privacy model.",
+  "keyMinPrivacyHintBasic": "Blocks models that train on prompts or have an unknown policy.",
+  "keyMinPrivacyHintNoTrain": "Blocks training/unknown models and enforces OpenRouter no-data-collection.",
+  "keyMinPrivacyHintZdr": "Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.",
+  "keyMinPrivacyHintLocal": "Allows only local / self-hosted models (10/10)."
 }

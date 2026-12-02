@@ -44,7 +44,7 @@ func (a *openAICompatible) chatPath() string {
 
 // buildBody is one canonical request turned into the upstream body: the
 // caller's own fields, then this provider's quirks.
-func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, stream bool) *transport.Obj {
+func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, stream bool, minPrivacy *int) *transport.Obj {
 	quirks := a.def.Quirks
 	body := canonical.Clone()
 	body.Set("model", modelID).Set("stream", stream)
@@ -73,6 +73,22 @@ func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, s
 				body.Set("max_tokens", quirks.MinMaxTokens)
 			}
 		}
+	}
+	if a.def.ID == "openrouter" && minPrivacy != nil && *minPrivacy >= 3 {
+		var providerObj *transport.Obj
+		if existing, ok := body.Get("provider"); ok {
+			if obj, isObj := existing.(*transport.Obj); isObj && obj != nil {
+				providerObj = obj.Clone()
+			}
+		}
+		if providerObj == nil {
+			providerObj = transport.NewObj()
+		}
+		providerObj.Set("data_collection", "deny")
+		if *minPrivacy >= 7 {
+			providerObj.Set("zdr", true)
+		}
+		body.Set("provider", providerObj)
 	}
 	return body
 }
@@ -265,7 +281,7 @@ func (a *openAICompatible) Chat(ctx context.Context, req json.RawMessage, call p
 	raw, responseHeaders, err := a.requestBody(ctx, a.chatPath(), providers.Request{
 		Method:  http.MethodPost,
 		Headers: httpHeaders(headers),
-		JSON:    a.buildBody(canonical, call.ModelID, false),
+		JSON:    a.buildBody(canonical, call.ModelID, false, call.MinPrivacyScore),
 	}, a.timeoutFor(call))
 	if err != nil {
 		return nil, err
@@ -297,7 +313,7 @@ func (a *openAICompatible) Stream(ctx context.Context, req json.RawMessage, call
 		response, callErr := a.requestStream(ctx, a.chatPath(), providers.Request{
 			Method:  http.MethodPost,
 			Headers: httpHeaders(headers),
-			JSON:    a.buildBody(body, call.ModelID, true),
+			JSON:    a.buildBody(body, call.ModelID, true, call.MinPrivacyScore),
 		})
 		if callErr != nil {
 			yield(nil, callErr)

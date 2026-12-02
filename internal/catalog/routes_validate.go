@@ -114,6 +114,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 		{key: "tools", kind: "boolean"},
 		{key: "vision", kind: "boolean"},
 		{key: "intelligence", kind: "number", min: ptrFloat(0), max: ptrFloat(1)},
+		{key: "privacyScore", kind: "number", min: ptrFloat(0), max: ptrFloat(10), integer: true},
 		{key: "priceUnit", kind: "enum", enum: []string{"image", "second", "minute", "mchar", "search", "call"}},
 		{key: "unitPrice", kind: "number", min: ptrFloat(0), max: ptrFloat(1000)},
 		{key: "billedAt", kind: "null"},

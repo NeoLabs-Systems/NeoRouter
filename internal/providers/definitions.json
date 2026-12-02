@@ -54,7 +54,17 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2"
+      ],
+      "policyUrl": "https://www.together.ai/privacy",
+      "notes": "Zero data retention; does not train on API requests."
+    }
   },
   {
     "id": "fireworks",
@@ -111,7 +121,18 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "hipaa"
+      ],
+      "policyUrl": "https://fireworks.ai/privacy-policy",
+      "notes": "Zero data retention; does not train on API requests."
+    }
   },
   {
     "id": "deepinfra",
@@ -168,7 +189,14 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "policyUrl": "https://deepinfra.com/privacy",
+      "notes": "Zero data retention; does not train on API requests."
+    }
   },
   {
     "id": "novita",
@@ -225,7 +253,12 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "notes": "Aggregator; does not train on prompts, retention unspecified."
+    }
   },
   {
     "id": "hyperbolic",
@@ -341,7 +374,17 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "eu",
+      "compliance": [
+        "gdpr"
+      ],
+      "policyUrl": "https://nebius.com/legal/privacy-policy",
+      "notes": "EU-based; zero data retention and no training on prompts."
+    }
   },
   {
     "id": "requesty",
@@ -461,7 +504,17 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2"
+      ],
+      "policyUrl": "https://cerebras.ai/privacy-policy/",
+      "notes": "Zero data retention; does not train on API prompts."
+    }
   },
   {
     "id": "cloudflare",
@@ -539,7 +592,19 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "global",
+      "compliance": [
+        "gdpr",
+        "soc2",
+        "dpa"
+      ],
+      "policyUrl": "https://www.cloudflare.com/privacypolicy/",
+      "notes": "Cloudflare Workers AI does not train on or retain prompts."
+    }
   },
   {
     "id": "cohere",
@@ -612,6 +677,23 @@
         "$schema"
       ],
       "streamUsage": false
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "dpa"
+      ],
+      "policyUrl": "https://cohere.com/privacy",
+      "notes": "Retained up to 30 days; paid API does not train on prompts.",
+      "freeTier": {
+        "trainsOnData": true,
+        "retention": "unknown",
+        "notes": "Cohere trial/free tier inputs may be used to improve models."
+      }
     }
   },
   {
@@ -697,7 +779,19 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "hipaa",
+        "gdpr"
+      ],
+      "policyUrl": "https://deepgram.com/privacy",
+      "notes": "Zero retention available on API; does not train on opt-out/paid API."
+    }
   },
   {
     "id": "elevenlabs",
@@ -769,7 +863,18 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "gdpr"
+      ],
+      "policyUrl": "https://elevenlabs.io/privacy-policy",
+      "notes": "Zero retention mode supported; does not train on API data."
+    }
   },
   {
     "id": "google",
@@ -886,7 +991,25 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 55,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "gdpr",
+        "dpa"
+      ],
+      "policyUrl": "https://ai.google.dev/gemini-api/terms",
+      "notes": "Paid Gemini API does not train on prompts; retained up to 55 days for abuse monitoring.",
+      "freeTier": {
+        "trainsOnData": true,
+        "retention": "unknown",
+        "notes": "Google AI Studio free tier prompts may be reviewed and used to improve Google products."
+      }
+    }
   },
   {
     "id": "groq",
@@ -1029,6 +1152,16 @@
         "wav"
       ],
       "maxSpeechChars": 200
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2"
+      ],
+      "policyUrl": "https://groq.com/privacy-policy/",
+      "notes": "Zero data retention by default; does not train on prompts."
     }
   },
   {
@@ -1089,7 +1222,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "us",
+      "notes": "Inference routed via HF providers; retention varies by upstream provider."
+    }
   },
   {
     "id": "kilo",
@@ -1212,7 +1351,12 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": true,
+      "retention": "unknown",
+      "notes": "Free anonymous aggregator; prompts may be logged."
+    }
   },
   {
     "id": "ovh",
@@ -1275,6 +1419,17 @@
     },
     "quirks": {
       "speechApi": "riva"
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "eu",
+      "compliance": [
+        "gdpr",
+        "dpa"
+      ],
+      "policyUrl": "https://www.ovhcloud.com/en/terms-and-conditions/privacy-policy/",
+      "notes": "EU-hosted OVHcloud AI Endpoints; zero data retention and GDPR compliant."
     }
   },
   {
@@ -1341,7 +1496,12 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": true,
+      "retention": "unknown",
+      "notes": "Free community endpoint; prompts may be logged or used publicly."
+    }
   },
   {
     "id": "aihorde",
@@ -1404,6 +1564,11 @@
       "noTools": true,
       "minMaxTokens": 16,
       "streamUsage": false
+    },
+    "privacy": {
+      "trainsOnData": true,
+      "retention": "unknown",
+      "notes": "Volunteer-run distributed workers; prompts are sent to untrusted third-party nodes."
     }
   },
   {
@@ -1775,6 +1940,17 @@
     },
     "quirks": {
       "embeddingDimensionsField": "output_dimension"
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "eu",
+      "compliance": [
+        "gdpr",
+        "dpa"
+      ],
+      "policyUrl": "https://mistral.ai/terms/#privacy-policy",
+      "notes": "EU-based; API zero retention and no training on paid API."
     }
   },
   {
@@ -1956,7 +2132,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "us",
+      "notes": "Does not train on API prompts; retention period unspecified."
+    }
   },
   {
     "id": "nvidia",
@@ -2028,6 +2210,13 @@
       "singleToolCall": true,
       "embeddingInputType": true,
       "imageApi": "nvidia_genai"
+    },
+    "privacy": {
+      "trainsOnData": true,
+      "retention": "unknown",
+      "jurisdiction": "us",
+      "policyUrl": "https://www.nvidia.com/en-us/about-nvidia/privacy-policy/",
+      "notes": "NVIDIA NIM free/developer endpoints may retain and train on prompts."
     }
   },
   {
@@ -2190,6 +2379,18 @@
       "speechVoicesPath": "/models?output_modalities=speech",
       "transcriptionJson": true,
       "videoDuration": true
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "us",
+      "policyUrl": "https://openrouter.ai/docs/guides/privacy/provider-logging",
+      "notes": "Aggregator; per-model ZDR status synced from OpenRouter API.",
+      "freeTier": {
+        "trainsOnData": true,
+        "retention": "unknown",
+        "notes": "OpenRouter :free endpoints may log and train on prompts."
+      }
     }
   },
   {
@@ -2252,6 +2453,18 @@
     },
     "quirks": {
       "maxTokensField": "max_completion_tokens"
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "dpa"
+      ],
+      "policyUrl": "https://openai.com/policies/api-data-usage-policies",
+      "notes": "API data retained up to 30 days for abuse monitoring; not used for training by default."
     }
   },
   {
@@ -2309,7 +2522,20 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "hipaa",
+        "dpa"
+      ],
+      "policyUrl": "https://www.anthropic.com/legal/privacy",
+      "notes": "API prompts retained up to 30 days for abuse monitoring; not used for training."
+    }
   },
   {
     "id": "xai",
@@ -2366,7 +2592,17 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2"
+      ],
+      "policyUrl": "https://x.ai/legal/privacy-policy",
+      "notes": "API does not train on prompts; retention window not guaranteed zero."
+    }
   },
   {
     "id": "deepseek",
@@ -2427,7 +2663,14 @@
         "parse": "deepseek_balance"
       }
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": true,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "policyUrl": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+      "notes": "DeepSeek API terms permit storing and training on prompts."
+    }
   },
   {
     "id": "moonshot",
@@ -2484,7 +2727,14 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "policyUrl": "https://platform.moonshot.ai/docs/agreement/privacy",
+      "notes": "Does not train on API prompts; retention period unspecified."
+    }
   },
   {
     "id": "minimax",
@@ -2541,7 +2791,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on API prompts; retention period unspecified."
+    }
   },
   {
     "id": "dashscope",
@@ -2598,7 +2854,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Alibaba Cloud Model Studio does not train on API prompts; retention period unspecified."
+    }
   },
   {
     "id": "chatgpt",
@@ -2661,6 +2923,17 @@
     },
     "quirks": {
       "timeoutMs": 300000
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2"
+      ],
+      "policyUrl": "https://openai.com/policies/privacy-policy",
+      "notes": "Subscription-backed OpenAI endpoint; bounded retention."
     }
   },
   {
@@ -2797,7 +3070,13 @@
         "parse": "minimax_windows"
       }
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on prompts; retention period unspecified."
+    }
   },
   {
     "id": "kimi_code",
@@ -2890,6 +3169,12 @@
     },
     "quirks": {
       "userAgent": "NeoRouter"
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on prompts; retention period unspecified."
     }
   },
   {
@@ -2965,6 +3250,12 @@
     },
     "quirks": {
       "userAgent": "NeoRouter"
+    },
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "notes": "Most models retain nothing; Grok, GPT, and Claude Haiku retain 30 days. Contributor models start disabled."
     }
   },
   {
@@ -3674,7 +3965,12 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "notes": "Self-hosted metasearch engine."
+    }
   },
   {
     "id": "siliconflow",
@@ -3739,7 +4035,13 @@
         "parse": "siliconflow_balance"
       }
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Aggregator; does not train on prompts, retention unspecified."
+    }
   },
   {
     "id": "sealion",
@@ -4184,7 +4486,14 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "policyUrl": "https://reka.ai/privacy",
+      "notes": "Zero data retention; does not train on API prompts."
+    }
   },
   {
     "id": "qianfan",
@@ -4241,7 +4550,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on prompts; retention period unspecified."
+    }
   },
   {
     "id": "volcengine",
@@ -4788,7 +5103,14 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "policyUrl": "https://openrouter.ai/docs/guides/privacy/provider-logging",
+      "notes": "Retained for 30 days; does not train on prompts."
+    }
   },
   {
     "id": "navy",
@@ -6862,7 +7184,13 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on prompts; retention period unspecified."
+    }
   },
   {
     "id": "zhipu",
@@ -6923,6 +7251,12 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "cn",
+      "notes": "Does not train on prompts; retention period unspecified."
+    }
   }
 ]

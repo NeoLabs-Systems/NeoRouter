@@ -186,6 +186,9 @@ func (k *Keys) validate(in *Input, create bool) error {
 	if in.MaxPricePerMillion.Value != nil && *in.MaxPricePerMillion.Value < 0 {
 		return validationError("maxPricePerMillion", "Number must be greater than or equal to 0")
 	}
+	if in.MinPrivacyScore.Value != nil && (*in.MinPrivacyScore.Value < 0 || *in.MinPrivacyScore.Value > 10) {
+		return validationError("minPrivacyScore", "Number must be between 0 and 10")
+	}
 	if in.ConcurrentLimit.Value != nil && *in.ConcurrentLimit.Value <= 0 {
 		return validationError("concurrentLimit", "Number must be greater than 0")
 	}
