@@ -21,14 +21,14 @@ func (s *Service) adminProvisionHandlers() *account.AdminHandlers {
 		return s.adminHandlers
 	}
 	prov := &account.AdminProvisioner{
-		DB:           s.DB.W,
-		Directory:    accountDirectory{s},
-		Revoker:      revoker{s},
-		RequireEmail: true,
-		PublicURL:    s.cfg().PublicURL,
+		DB:            s.DB.W,
+		Directory:     accountDirectory{s},
+		Revoker:       revoker{s},
+		RequireEmail:  true,
+		PublicURL:     s.cfg().PublicURL,
 		LoginLinkPath: "/app/",
-		Now:          s.now,
-		Log:          s.log(),
+		Now:           s.now,
+		Log:           s.log(),
 		HashPassword: func(password string) (string, error) {
 			return passhash.Hash(password, s.hashCost(passhash.DefaultCost))
 		},

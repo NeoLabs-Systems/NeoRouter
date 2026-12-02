@@ -265,7 +265,7 @@ class _AdminScreenState extends State<AdminScreen> {
             SettingsGroup(
               title: t.users,
               description: t.usersCount('${_users.length}'),
-              action: FilledButton.icon(
+              trailing: FilledButton.icon(
                 onPressed: () => _openCreateUser(t),
                 icon: const Icon(Icons.person_add_outlined, size: 18),
                 label: const Text('Create user'),

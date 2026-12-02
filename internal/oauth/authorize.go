@@ -567,12 +567,12 @@ func (s *Service) issueKey(request *connectRequest, grant *approval, origin stri
 	}
 	access := grant.access
 	keyRequest := KeyRequest{
-		Name:         request.name,
-		AllowFree:    access.AllowFree,
-		AllowPlan:    access.AllowPlan,
-		AllowPaid:    access.AllowPaid,
-		BudgetPeriod: access.BudgetPeriod,
-		RPMLimit:     access.RPMLimit,
+		Name:            request.name,
+		AllowFree:       access.AllowFree,
+		AllowPlan:       access.AllowPlan,
+		AllowPaid:       access.AllowPaid,
+		BudgetPeriod:    access.BudgetPeriod,
+		RPMLimit:        access.RPMLimit,
 		TokenPeriod:     access.TokenPeriod,
 		ExpiresAt:       access.ExpiresAt,
 		MinPrivacyScore: access.MinPrivacyScore,

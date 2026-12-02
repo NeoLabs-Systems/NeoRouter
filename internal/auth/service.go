@@ -80,10 +80,10 @@ type Service struct {
 	// zero means the defaults. Tests lower it.
 	HashCost int
 
-	mu            sync.Mutex
-	sealerCache   Secrets
-	sessionStore  *sessionx.Store
-	qrStore       *qrlogin.Store
+	mu           sync.Mutex
+	sealerCache  Secrets
+	sessionStore *sessionx.Store
+	qrStore      *qrlogin.Store
 	// account is the shared account lifecycle, built by Routes.
 	account       *account.Handlers
 	adminHandlers *account.AdminHandlers
