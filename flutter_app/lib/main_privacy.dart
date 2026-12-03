@@ -29,8 +29,10 @@ String privacySourceLabel(AppL10n t, String source) => switch (source) {
   'local' => t.privacySourceLocal,
   'manual' => t.privacySourceManual,
   'account_override' => t.privacySourceAccountOverride,
+  'provider_api' => t.privacySourceProviderApi,
   'openrouter_zdr' => t.privacySourceOpenRouterZdr,
   'provider_policy' => t.privacySourceProviderPolicy,
+  'per_model' => t.privacySourcePerModel,
   'pool' => t.privacySourcePool,
   _ => t.privacySourceUnknown,
 };
@@ -65,6 +67,9 @@ const List<String> kPrivacyModelPresets = <String>['', 'local', 'zdr', 'bounded'
 
 /// Compact one-line summary for tooltips and model detail fact rows.
 String privacySummaryLine(AppL10n t, PrivacyScoreInfo info) {
+  if (info.perModel && info.score == null) {
+    return t.privacySourcePerModel;
+  }
   final parts = <String>[
     info.score != null ? '${info.score}/10' : t.privacyUnknown,
     if (info.local) t.privacyGateLocal
@@ -76,8 +81,9 @@ String privacySummaryLine(AppL10n t, PrivacyScoreInfo info) {
   return parts.join(' · ');
 }
 
-/// Compact shield badge showing "8/10" (or "—" when unknown). Tapping opens
-/// the full logic-gate breakdown dialog when [title] is provided.
+/// Compact shield badge showing "8/10", "Per model" (neutral, no downvote),
+/// or "—" when unknown. Tapping opens the full logic-gate breakdown dialog when
+/// [title] is provided.
 class PrivacyScoreBadge extends StatelessWidget {
   const PrivacyScoreBadge({super.key, required this.privacy, this.title, this.compact = false});
 
@@ -89,27 +95,40 @@ class PrivacyScoreBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
+    final isPerModel = privacy != null && privacy!.perModel && privacy!.score == null;
     final score = privacy?.score;
-    final color = privacyScoreColor(palette, score);
-    final text = score != null ? '$score/10' : '—';
+    final color = isPerModel ? palette.textSoft : privacyScoreColor(palette, score);
+    final bgColor = isPerModel ? palette.surfaceRaised : color.withValues(alpha: 0.11);
+    final borderColor = isPerModel ? palette.borderStrong : color.withValues(alpha: 0.32);
+    final icon = isPerModel ? Icons.layers_outlined : privacyScoreIcon(score);
+    final text = isPerModel
+        ? t.privacyPerModel
+        : score != null
+        ? '$score/10'
+        : '—';
     final tooltip = privacy == null
         ? '${t.privacyScore}: ${t.privacyUnknown}'
         : '${t.privacyScore}: ${privacySummaryLine(t, privacy!)}${title != null ? ' (${t.privacyTapForDetails})' : ''}';
     final pill = Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 2 : 3),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 3 : 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgColor,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(privacyScoreIcon(score), size: compact ? 12 : 13, color: color),
+          Icon(icon, size: compact ? 12 : 13, color: color),
           const SizedBox(width: 4),
           Text(
             text,
-            style: TextStyle(fontSize: compact ? 11 : 12, fontWeight: FontWeight.w600, color: color),
+            style: TextStyle(
+              fontSize: compact ? 11.5 : 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
@@ -128,6 +147,30 @@ class PrivacyScoreBadge extends StatelessWidget {
   }
 }
 
+/// Column widget aligned beside ScoreMeter (Intelligence / Speed / Reliability)
+/// on wide model rows.
+class PrivacyMeter extends StatelessWidget {
+  const PrivacyMeter({super.key, required this.privacy, required this.title});
+
+  final PrivacyScoreInfo privacy;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(t.privacyLabelShort, style: TextStyle(color: palette.textMuted, fontSize: 12)),
+        const SizedBox(height: 3),
+        PrivacyScoreBadge(privacy: privacy, title: title, compact: true),
+      ],
+    );
+  }
+}
+
 /// Tinted shield pill shown on API key cards when minPrivacyScore is active.
 class KeyMinPrivacyPill extends StatelessWidget {
   const KeyMinPrivacyPill({super.key, required this.score});
@@ -142,9 +185,9 @@ class KeyMinPrivacyPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.11),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: color.withValues(alpha: 0.32)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -171,8 +214,9 @@ Future<void> showPrivacyBreakdownDialog(BuildContext context, {required String t
     builder: (context) {
       final t = AppL10n.of(context);
       final palette = neoRouterPaletteOf(context);
+      final isPerModel = privacy.perModel && privacy.score == null;
       final score = privacy.score;
-      final color = privacyScoreColor(palette, score);
+      final color = isPerModel ? palette.textSoft : privacyScoreColor(palette, score);
       final effective = privacy.effectiveScore;
 
       final trainingState = switch (privacy.noTraining) {
@@ -188,19 +232,21 @@ Future<void> showPrivacyBreakdownDialog(BuildContext context, {required String t
       final routeState = privacy.directProvider ? _GateState.pass : _GateState.warn;
 
       final gates = <(_GateState, String, String)>[
-        if (privacy.local) (_GateState.pass, t.privacyGateLocal, t.privacySourceLocal),
-        (
-          trainingState,
-          t.privacyGateTraining,
-          switch (privacy.noTraining) {
-            true => t.privacyGateNoTraining,
-            false => t.privacyGateMayTrain,
-            null => t.privacyUnknown,
-          },
-        ),
-        (retentionState, t.privacyGateRetention, privacyRetentionLabel(t, privacy)),
-        (routeState, t.privacyGateRoute, privacy.directProvider ? t.privacyRouteDirect : t.privacyRouteIntermediary),
-        if (privacy.compliance.isNotEmpty) (_GateState.pass, t.privacyGateCompliance, privacy.compliance.map((c) => c.toUpperCase()).join(', ')),
+        if (!isPerModel) ...<(_GateState, String, String)>[
+          if (privacy.local) (_GateState.pass, t.privacyGateLocal, t.privacySourceLocal),
+          (
+            trainingState,
+            t.privacyGateTraining,
+            switch (privacy.noTraining) {
+              true => t.privacyGateNoTraining,
+              false => t.privacyGateMayTrain,
+              null => t.privacyUnknown,
+            },
+          ),
+          (retentionState, t.privacyGateRetention, privacyRetentionLabel(t, privacy)),
+          (routeState, t.privacyGateRoute, privacy.directProvider ? t.privacyRouteDirect : t.privacyRouteIntermediary),
+          if (privacy.compliance.isNotEmpty) (_GateState.pass, t.privacyGateCompliance, privacy.compliance.map((c) => c.toUpperCase()).join(', ')),
+        ],
       ];
 
       (IconData, Color) iconFor(_GateState state) => switch (state) {
@@ -213,7 +259,7 @@ Future<void> showPrivacyBreakdownDialog(BuildContext context, {required String t
       return AlertDialog(
         title: Row(
           children: <Widget>[
-            Icon(privacyScoreIcon(score), color: color, size: 22),
+            Icon(isPerModel ? Icons.layers_outlined : privacyScoreIcon(score), color: color, size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -234,28 +280,30 @@ Future<void> showPrivacyBreakdownDialog(BuildContext context, {required String t
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // Visual 0–10 progress meter.
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: effective / 10,
-                          minHeight: 7,
-                          backgroundColor: palette.border,
-                          valueColor: AlwaysStoppedAnimation<Color>(color),
+                if (!isPerModel) ...<Widget>[
+                  // Visual 0–10 progress meter.
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: effective / 10,
+                            minHeight: 7,
+                            backgroundColor: palette.border,
+                            valueColor: AlwaysStoppedAnimation<Color>(color),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      privacySourceLabel(t, privacy.source),
-                      style: TextStyle(fontSize: 12, color: palette.textMuted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
+                      const SizedBox(width: 12),
+                      Text(
+                        privacySourceLabel(t, privacy.source),
+                        style: TextStyle(fontSize: 12, color: palette.textMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 for (final (state, label, value) in gates)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),

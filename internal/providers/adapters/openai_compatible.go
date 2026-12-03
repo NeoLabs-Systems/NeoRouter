@@ -249,7 +249,53 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 		seen[model.ID] = true
 		out = append(out, model)
 	}
+	if a.def.ID == "openrouter" {
+		a.enrichOpenRouterZDR(ctx, out)
+	}
 	return out, nil
+}
+
+// enrichOpenRouterZDR fetches GET /endpoints/zdr using the account's own
+// OpenRouter credentials and attaches per-model ZDR / safety-retention flags.
+// Failures are ignored so model sync stays resilient.
+func (a *openAICompatible) enrichOpenRouterZDR(ctx context.Context, models []providers.Model) {
+	if len(models) == 0 {
+		return
+	}
+	resp, err := a.get(ctx, "/endpoints/zdr", listTimeoutMS*time.Millisecond)
+	if err != nil || resp == nil {
+		return
+	}
+	type zdrState struct {
+		strict bool
+		safety bool
+	}
+	byModel := map[string]zdrState{}
+	for _, item := range chatModelList(resp.Data) {
+		obj := chatPlainObject(item)
+		modelID, _ := obj["model_id"].(string)
+		if modelID == "" {
+			continue
+		}
+		st := byModel[modelID]
+		if safety, ok := obj["safety_retention"].(bool); ok && safety {
+			st.safety = true
+		} else {
+			st.strict = true
+		}
+		byModel[modelID] = st
+	}
+	for i := range models {
+		st, ok := byModel[models[i].ID]
+		if !ok {
+			continue
+		}
+		if models[i].Privacy == nil {
+			models[i].Privacy = &providers.ModelPrivacy{}
+		}
+		models[i].Privacy.HasStrictZDR = models[i].Privacy.HasStrictZDR || st.strict
+		models[i].Privacy.HasSafetyRetention = models[i].Privacy.HasSafetyRetention || st.safety
+	}
 }
 
 // sessionHeaders is the conversation id for hosts that route by it: the

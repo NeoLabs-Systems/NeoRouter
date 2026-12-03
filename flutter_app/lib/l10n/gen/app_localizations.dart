@@ -11808,6 +11808,30 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Allows only local / self-hosted models (10/10).'**
   String get keyMinPrivacyHintLocal;
+
+  /// No description provided for @privacyPerModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Per model'**
+  String get privacyPerModel;
+
+  /// No description provided for @privacySourceProviderApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider API'**
+  String get privacySourceProviderApi;
+
+  /// No description provided for @privacySourcePerModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Varies per model'**
+  String get privacySourcePerModel;
+
+  /// No description provided for @privacyLabelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacyLabelShort;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -6829,4 +6829,16 @@ class AppL10nDe extends AppL10n {
   @override
   String get keyMinPrivacyHintLocal =>
       'Erlaubt nur lokale / selbst gehostete Modelle (10/10).';
+
+  @override
+  String get privacyPerModel => 'Pro Modell';
+
+  @override
+  String get privacySourceProviderApi => 'Anbieter-API';
+
+  @override
+  String get privacySourcePerModel => 'Variiert pro Modell';
+
+  @override
+  String get privacyLabelShort => 'Datenschutz';
 }

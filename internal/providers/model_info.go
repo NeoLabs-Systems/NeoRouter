@@ -35,6 +35,8 @@ type Model struct {
 	Decision bool `json:"decision"`
 	// PaidOnly marks a model the listing says needs paid credit whatever the plan.
 	PaidOnly bool `json:"paidOnly"`
+	// Privacy holds per-model privacy fields reported by the provider's API, when present.
+	Privacy *ModelPrivacy `json:"privacy,omitempty"`
 	// Raw is the listing entry the record was built from.
 	Raw map[string]any `json:"raw"`
 }
@@ -157,7 +159,106 @@ func NormalizeModel(raw map[string]any, overrides ModelOverrides) Model {
 	if overrides.FreeHint != nil {
 		model.FreeHint = *overrides.FreeHint
 	}
+	model.Privacy = parseModelPrivacy(raw)
 	return model
+}
+
+// parseModelPrivacy extracts per-model privacy fields if a provider's /models
+// listing publishes them (e.g., zdr, zero_data_retention, safety_retention,
+// data_collection, trains_on_data, retention, or nested privacy/data_policy).
+func parseModelPrivacy(raw map[string]any) *ModelPrivacy {
+	if len(raw) == 0 {
+		return nil
+	}
+	var out ModelPrivacy
+	found := false
+
+	readFrom := func(src map[string]any) {
+		if len(src) == 0 {
+			return
+		}
+		if v, ok := src["zdr"].(bool); ok {
+			found = true
+			if v {
+				out.HasStrictZDR = true
+			}
+		}
+		if v, ok := src["zero_data_retention"].(bool); ok {
+			found = true
+			if v {
+				out.HasStrictZDR = true
+			}
+		}
+		if v, ok := src["safety_retention"].(bool); ok {
+			found = true
+			if v {
+				out.HasSafetyRetention = true
+			}
+		}
+		if v, ok := src["trains_on_data"].(bool); ok {
+			found = true
+			b := v
+			out.TrainsOnData = &b
+		} else if v, ok := src["may_train"].(bool); ok {
+			found = true
+			b := v
+			out.TrainsOnData = &b
+		} else if v, ok := src["no_training"].(bool); ok {
+			found = true
+			b := !v
+			out.TrainsOnData = &b
+		}
+		if dc, ok := src["data_collection"].(string); ok {
+			switch strings.ToLower(strings.TrimSpace(dc)) {
+			case "deny", "none", "off", "disabled":
+				found = true
+				b := false
+				out.TrainsOnData = &b
+			case "allow":
+				found = true
+				b := true
+				out.TrainsOnData = &b
+			}
+		}
+		if r, ok := src["retention"].(string); ok {
+			switch strings.ToLower(strings.TrimSpace(r)) {
+			case "zero", "none", "zdr":
+				found = true
+				out.Retention = RetentionZero
+				out.HasStrictZDR = true
+			case "safety", "abuse":
+				found = true
+				out.Retention = RetentionSafety
+				out.HasSafetyRetention = true
+			case "bounded":
+				found = true
+				out.Retention = RetentionBounded
+			}
+		}
+		if days := ToNumber(src["retention_days"]); days != nil {
+			found = true
+			d := int(*days)
+			out.RetentionDays = &d
+			if d == 0 {
+				out.Retention = RetentionZero
+				out.HasStrictZDR = true
+			} else if d > 0 && out.Retention == "" {
+				out.Retention = RetentionBounded
+			}
+		}
+	}
+
+	readFrom(raw)
+	if nested, ok := raw["privacy"].(map[string]any); ok {
+		readFrom(nested)
+	}
+	if nested, ok := raw["data_policy"].(map[string]any); ok {
+		readFrom(nested)
+	}
+	if !found {
+		return nil
+	}
+	return &out
 }
 
 // capability reads one capability the way normalizeModel does: a listing that

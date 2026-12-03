@@ -6772,4 +6772,16 @@ class AppL10nEn extends AppL10n {
   @override
   String get keyMinPrivacyHintLocal =>
       'Allows only local / self-hosted models (10/10).';
+
+  @override
+  String get privacyPerModel => 'Per model';
+
+  @override
+  String get privacySourceProviderApi => 'Provider API';
+
+  @override
+  String get privacySourcePerModel => 'Varies per model';
+
+  @override
+  String get privacyLabelShort => 'Privacy';
 }

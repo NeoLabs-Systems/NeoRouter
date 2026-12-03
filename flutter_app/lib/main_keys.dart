@@ -312,10 +312,6 @@ class _KeyRow extends StatelessWidget {
                       const SizedBox(width: 10),
                       Text('${key.prefix}…', style: GoogleFonts.geistMono(fontSize: 12, color: palette.textMuted)),
                     ],
-                    if (key.minPrivacyScore != null && key.minPrivacyScore! > 0) ...<Widget>[
-                      const SizedBox(width: 8),
-                      KeyMinPrivacyPill(score: key.minPrivacyScore!),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -327,7 +323,15 @@ class _KeyRow extends StatelessWidget {
                 ),
                 if (!key.revoked) ...<Widget>[
                   const SizedBox(height: 8),
-                  KeyExpiryStatus(expiresAt: key.expiresAt == null ? null : DateTime.tryParse(key.expiresAt!), expired: key.expired),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      KeyExpiryStatus(expiresAt: key.expiresAt == null ? null : DateTime.tryParse(key.expiresAt!), expired: key.expired),
+                      if (key.minPrivacyScore != null && key.minPrivacyScore! > 0) KeyMinPrivacyPill(score: key.minPrivacyScore!),
+                    ],
+                  ),
                 ],
                 if (key.tokenLimit != null && !key.revoked && !key.expired) ...<Widget>[
                   const SizedBox(height: 10),

@@ -428,21 +428,11 @@ class _ProviderGroupState extends State<_ProviderGroup> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Row(
-                                children: <Widget>[
-                                  Flexible(
-                                    child: Text(
-                                      first.providerName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: palette.text),
-                                    ),
-                                  ),
-                                  if (first.privacy != null) ...<Widget>[
-                                    const SizedBox(width: 8),
-                                    PrivacyScoreBadge(privacy: first.privacy, title: first.providerName, compact: true),
-                                  ],
-                                ],
+                              Text(
+                                first.providerName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: palette.text),
                               ),
                               const SizedBox(height: 3),
                               Row(
@@ -482,6 +472,11 @@ class _ProviderGroupState extends State<_ProviderGroup> {
                   ),
                 ),
               ),
+              if (first.privacy != null) ...<Widget>[
+                const SizedBox(width: 10),
+                PrivacyScoreBadge(privacy: first.privacy, title: first.providerName, compact: true),
+                const SizedBox(width: 8),
+              ],
               _ProviderRowControls(
                 status: status,
                 tone: tone,
@@ -582,21 +577,11 @@ class _AccountRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          account.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: palette.text),
-                        ),
-                      ),
-                      if (account.privacy != null) ...<Widget>[
-                        const SizedBox(width: 8),
-                        PrivacyScoreBadge(privacy: account.privacy, title: account.label, compact: true),
-                      ],
-                    ],
+                  Text(
+                    account.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: palette.text),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -621,6 +606,11 @@ class _AccountRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (account.privacy != null) ...<Widget>[
+              const SizedBox(width: 10),
+              PrivacyScoreBadge(privacy: account.privacy, title: account.label, compact: true),
+              const SizedBox(width: 8),
+            ],
             _ProviderRowControls(
               status: statusText,
               tone: tone,

@@ -1951,5 +1951,9 @@
   "keyMinPrivacyHintBasic": "Blockiert Modelle, die mit Prompts trainieren oder keine bekannte Richtlinie haben.",
   "keyMinPrivacyHintNoTrain": "Blockiert trainierende/unbekannte Modelle und erzwingt OpenRouter ohne Datensammlung.",
   "keyMinPrivacyHintZdr": "Erfordert Zero Data Retention (ZDR) oder gleichwertig. Erzwingt OpenRouter ZDR.",
-  "keyMinPrivacyHintLocal": "Erlaubt nur lokale / selbst gehostete Modelle (10/10)."
+  "keyMinPrivacyHintLocal": "Erlaubt nur lokale / selbst gehostete Modelle (10/10).",
+  "privacyPerModel": "Pro Modell",
+  "privacySourceProviderApi": "Anbieter-API",
+  "privacySourcePerModel": "Variiert pro Modell",
+  "privacyLabelShort": "Datenschutz"
 }

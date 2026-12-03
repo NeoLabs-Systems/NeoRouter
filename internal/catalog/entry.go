@@ -287,8 +287,9 @@ func (s *Service) toEntry(row *entryRow) Entry {
 		zdr = s.Metadata.OpenRouterZDRFor(row.modelID)
 	}
 	accountPrivacyModel := optionString(row.optionsJSON, "privacyModel")
+	apiPrivacy := rawModelPrivacy(raw)
 	if s.EvaluatePrivacy != nil {
-		entry.Privacy = s.EvaluatePrivacy(row.definitionID, row.billingMode, entry.IsFree, accountPrivacyModel, manualPrivacy, zdr)
+		entry.Privacy = s.EvaluatePrivacy(row.definitionID, row.billingMode, entry.IsFree, accountPrivacyModel, manualPrivacy, zdr, apiPrivacy)
 		if entry.Privacy != nil {
 			entry.PrivacyScore = entry.Privacy.Score
 		}

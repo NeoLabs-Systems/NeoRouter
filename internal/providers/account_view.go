@@ -248,7 +248,7 @@ func (s *Service) publicAccount(ctx context.Context, row Row) (PublicAccount, er
 		account.BillingVerifiable = definition.Billing.Verify != nil
 		account.FreeTierAll = definition.Billing.FreeTierAll
 		account.FreeAvailable = s.declaresFreeModels(definition.Billing) || counts.Free > 0
-		privacy := EvaluatePrivacy(definition, row.BillingMode, false, runtime.OptionString("privacyModel"), nil, nil)
+		privacy := EvaluateAccountPrivacy(definition, row.BillingMode, runtime.OptionString("privacyModel"))
 		account.Privacy = &privacy
 	}
 	if row.SlotWaitMS != nil {

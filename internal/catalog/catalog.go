@@ -56,6 +56,8 @@ type ListedModel struct {
 	// OptIn marks a model the provider does not expose by default; a new
 	// catalog row for it starts switched off.
 	OptIn bool
+	// Privacy carries per-model privacy fields reported by the provider's API.
+	Privacy *ModelPrivacy
 }
 
 // ModelLister lists the live models of one provider account through that

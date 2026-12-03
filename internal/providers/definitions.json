@@ -1227,7 +1227,8 @@
       "trainsOnData": false,
       "retention": "unknown",
       "jurisdiction": "us",
-      "notes": "Inference routed via HF providers; retention varies by upstream provider."
+      "notes": "Inference routed via HF providers; retention varies by upstream provider.",
+      "perModel": true
     }
   },
   {
@@ -2137,7 +2138,13 @@
       "trainsOnData": false,
       "retention": "unknown",
       "jurisdiction": "us",
-      "notes": "Does not train on API prompts; retention period unspecified."
+      "notes": "Nous Portal aggregates multiple models; privacy varies per model.",
+      "perModel": true,
+      "freeTier": {
+        "trainsOnData": true,
+        "retention": "unknown",
+        "notes": "Nous Portal :free endpoints may log or train on prompts."
+      }
     }
   },
   {
@@ -2390,7 +2397,8 @@
         "trainsOnData": true,
         "retention": "unknown",
         "notes": "OpenRouter :free endpoints may log and train on prompts."
-      }
+      },
+      "perModel": true
     }
   },
   {
@@ -3255,7 +3263,8 @@
       "trainsOnData": false,
       "retention": "bounded",
       "retentionDays": 30,
-      "notes": "Most models retain nothing; Grok, GPT, and Claude Haiku retain 30 days. Contributor models start disabled."
+      "notes": "Most models retain nothing; Grok, GPT, and Claude Haiku retain 30 days. Contributor models start disabled.",
+      "perModel": true
     }
   },
   {

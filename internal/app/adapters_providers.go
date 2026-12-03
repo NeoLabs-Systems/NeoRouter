@@ -106,10 +106,10 @@ func modelFactsOf(facts map[string]providers.ModelFacts) map[string]catalog.Mode
 	return adapted
 }
 
-// catalogPrivacyEvaluator bridges providers.EvaluatePrivacy into catalog.Service
+// catalogPrivacyEvaluator bridges providers.EvaluateModelPrivacy into catalog.Service
 // without importing internal/providers from internal/catalog.
 func catalogPrivacyEvaluator(registry *providers.Registry) catalog.PrivacyEvaluator {
-	return func(definitionID, billingMode string, isFree bool, accountPrivacyModel string, manualScore *int, zdr *catalog.OpenRouterZDRInfo) *catalog.PrivacyScore {
+	return func(definitionID, billingMode string, isFree bool, accountPrivacyModel string, manualScore *int, zdr *catalog.OpenRouterZDRInfo, apiPrivacy *catalog.ModelPrivacy) *catalog.PrivacyScore {
 		def, ok := registry.Get(definitionID)
 		if !ok {
 			if manualScore != nil {
@@ -125,12 +125,24 @@ func catalogPrivacyEvaluator(registry *providers.Registry) catalog.PrivacyEvalua
 				HasSafetyRetention: zdr.HasSafetyRetention,
 			}
 		}
-		res := providers.EvaluatePrivacy(def, billingMode, isFree, accountPrivacyModel, manualScore, hint)
+		var mp *providers.ModelPrivacy
+		if apiPrivacy != nil {
+			mp = &providers.ModelPrivacy{
+				TrainsOnData:       apiPrivacy.TrainsOnData,
+				Retention:          apiPrivacy.Retention,
+				RetentionDays:      apiPrivacy.RetentionDays,
+				HasStrictZDR:       apiPrivacy.HasStrictZDR,
+				HasSafetyRetention: apiPrivacy.HasSafetyRetention,
+				Notes:              apiPrivacy.Notes,
+			}
+		}
+		res := providers.EvaluateModelPrivacy(def, billingMode, isFree, accountPrivacyModel, manualScore, hint, mp)
 		return &catalog.PrivacyScore{
 			Score:  res.Score,
 			Source: res.Source,
 			Gates: catalog.PrivacyGates{
 				Local:           res.Gates.Local,
+				PerModel:        res.Gates.PerModel,
 				NoTraining:      res.Gates.NoTraining,
 				Retention:       res.Gates.Retention,
 				RetentionDays:   res.Gates.RetentionDays,
@@ -197,6 +209,16 @@ func listedModel(model providers.Model) catalog.ListedModel {
 		Decision:        model.Decision,
 		UnitPrice:       model.UnitPrice,
 		OptIn:           optIn(model.Raw),
+	}
+	if model.Privacy != nil {
+		out.Privacy = &catalog.ModelPrivacy{
+			TrainsOnData:       model.Privacy.TrainsOnData,
+			Retention:          model.Privacy.Retention,
+			RetentionDays:      model.Privacy.RetentionDays,
+			HasStrictZDR:       model.Privacy.HasStrictZDR,
+			HasSafetyRetention: model.Privacy.HasSafetyRetention,
+			Notes:              model.Privacy.Notes,
+		}
 	}
 	out.ContextWindow = int64Ptr(model.ContextWindow)
 	out.MaxOutput = int64Ptr(model.MaxOutput)

@@ -137,4 +137,32 @@ func TestEvaluatePrivacyLogicGates(t *testing.T) {
 			t.Fatalf("manual = %+v, want 4 from manual", manualGot)
 		}
 	})
+
+	t.Run("per-model providers do not get downvoted at account level", func(t *testing.T) {
+		def := Definition{
+			ID:       "openrouter",
+			Category: CategoryAggregator,
+			Privacy: &PrivacyPolicy{
+				PerModel:     true,
+				TrainsOnData: boolPtr(false),
+				Retention:    RetentionUnknown,
+			},
+		}
+		got := EvaluateAccountPrivacy(def, "paid", "")
+		if got.Score != nil || got.Source != "per_model" || !got.Gates.PerModel {
+			t.Fatalf("account privacy = %+v, want nil score with source=per_model and PerModel=true", got)
+		}
+	})
+
+	t.Run("per-model API privacy metadata scores directly from API", func(t *testing.T) {
+		def := Definition{
+			ID:       "nous",
+			Category: CategoryPaid,
+			Privacy:  &PrivacyPolicy{PerModel: true, TrainsOnData: boolPtr(false), Retention: RetentionUnknown},
+		}
+		got := EvaluateModelPrivacy(def, "paid", false, "", nil, nil, &ModelPrivacy{HasStrictZDR: true})
+		if got.Score == nil || *got.Score != 9 || got.Source != "provider_api" {
+			t.Fatalf("api ZDR model = %+v, want 9 from provider_api", got)
+		}
+	})
 }

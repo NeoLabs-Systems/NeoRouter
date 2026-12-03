@@ -2021,6 +2021,10 @@ S = {
   'keyMinPrivacyHintNoTrain': ('Blocks training/unknown models and enforces OpenRouter no-data-collection.', 'Blockiert trainierende/unbekannte Modelle und erzwingt OpenRouter ohne Datensammlung.'),
   'keyMinPrivacyHintZdr': ('Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.', 'Erfordert Zero Data Retention (ZDR) oder gleichwertig. Erzwingt OpenRouter ZDR.'),
   'keyMinPrivacyHintLocal': ('Allows only local / self-hosted models (10/10).', 'Erlaubt nur lokale / selbst gehostete Modelle (10/10).'),
+  'privacyPerModel': ('Per model', 'Pro Modell'),
+  'privacySourceProviderApi': ('Provider API', 'Anbieter-API'),
+  'privacySourcePerModel': ('Varies per model', 'Variiert pro Modell'),
+  'privacyLabelShort': ('Privacy', 'Datenschutz'),
 }
 
 PLACEHOLDER = re.compile(r'\{(\w+)\}')

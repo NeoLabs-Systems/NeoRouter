@@ -23,6 +23,7 @@ const (
 
 // PrivacyPolicy describes a provider's documented data-handling policy.
 type PrivacyPolicy struct {
+	PerModel      bool           `json:"perModel,omitempty"`
 	TrainsOnData  *bool          `json:"trainsOnData,omitempty"`
 	Retention     string         `json:"retention,omitempty"`     // zero | safety | bounded | unknown
 	RetentionDays *int           `json:"retentionDays,omitempty"` // e.g., 30, 55
@@ -33,10 +34,23 @@ type PrivacyPolicy struct {
 	FreeTier      *PrivacyPolicy `json:"freeTier,omitempty"`
 }
 
+// ModelPrivacy holds per-model privacy fields fetched directly from a
+// provider's API (e.g., OpenRouter /endpoints/zdr or /models metadata on Nous
+// and other multi-model endpoints).
+type ModelPrivacy struct {
+	TrainsOnData       *bool  `json:"trainsOnData,omitempty"`
+	Retention          string `json:"retention,omitempty"`
+	RetentionDays      *int   `json:"retentionDays,omitempty"`
+	HasStrictZDR       bool   `json:"hasStrictZdr,omitempty"`
+	HasSafetyRetention bool   `json:"hasSafetyRetention,omitempty"`
+	Notes              string `json:"notes,omitempty"`
+}
+
 // PrivacyGates are the structured logic-gate results behind a PrivacyScore,
 // shown in the UI breakdown tooltip and dialog.
 type PrivacyGates struct {
 	Local           bool     `json:"local"`
+	PerModel        bool     `json:"perModel,omitempty"`
 	NoTraining      *bool    `json:"noTraining"`
 	Retention       string   `json:"retention"`
 	RetentionDays   *int     `json:"retentionDays,omitempty"`
@@ -49,11 +63,11 @@ type PrivacyGates struct {
 }
 
 // PrivacyScore is the evaluated 0–10 privacy rating for a provider account or
-// model. A nil Score means undefined (unknown policy) and is treated as 0 for
-// minimum-privacy enforcement.
+// model. A nil Score means undefined (unknown policy) or per-model, and is
+// treated as 0 for minimum-privacy enforcement.
 type PrivacyScore struct {
 	Score  *int         `json:"score"`
-	Source string       `json:"source"` // local | manual | account_override | openrouter_zdr | provider_policy | pool | unknown
+	Source string       `json:"source"` // local | manual | account_override | provider_api | openrouter_zdr | provider_policy | per_model | pool | unknown
 	Gates  PrivacyGates `json:"gates"`
 }
 
@@ -82,29 +96,58 @@ func ValidPrivacyModel(value string) bool {
 	return false
 }
 
+// EvaluateAccountPrivacy computes the provider-level privacy badge shown on the
+// Providers screen. For multi-model providers where privacy varies per model
+// (such as OpenRouter and Nous) and no explicit account privacyModel override
+// is set, it returns a neutral "per_model" state instead of downvoting the
+// provider itself.
+func EvaluateAccountPrivacy(def Definition, billingMode string, accountPrivacyModel string) PrivacyScore {
+	if strings.TrimSpace(accountPrivacyModel) == "" && def.Privacy != nil && def.Privacy.PerModel {
+		direct := def.Category != CategoryAggregator && def.Category != CategoryPool
+		return PrivacyScore{
+			Score:  nil,
+			Source: "per_model",
+			Gates: PrivacyGates{
+				PerModel:       true,
+				DirectProvider: direct,
+				Retention:      RetentionUnknown,
+				PolicyURL:      def.Privacy.PolicyURL,
+				Notes:          "Privacy varies per model on this provider. Check the Models screen for individual model scores.",
+			},
+		}
+	}
+	return EvaluatePrivacy(def, billingMode, false, accountPrivacyModel, nil, nil)
+}
+
 // EvaluatePrivacy computes the 0–10 privacy score and logic-gate breakdown for
 // an account or model. Precedence:
 //  1. Per-model manual override (manualScore, 0..10)
 //  2. Per-account privacyModel preset (options.privacyModel)
 //  3. Local category (10/10) or Pool partner (undefined/0)
-//  4. OpenRouter live ZDR hint (for paid OpenRouter models)
+//  4. Live per-model API privacy data (OpenRouter ZDR / provider listing API)
 //  5. Curated provider policy in definitions.json (with freeTier override when applicable)
 func EvaluatePrivacy(def Definition, billingMode string, isFree bool, accountPrivacyModel string, manualScore *int, zdr *OpenRouterZDRHint) PrivacyScore {
+	return EvaluateModelPrivacy(def, billingMode, isFree, accountPrivacyModel, manualScore, zdr, nil)
+}
+
+// EvaluateModelPrivacy is EvaluatePrivacy with optional per-model privacy
+// metadata extracted directly from the provider's live API listing.
+func EvaluateModelPrivacy(def Definition, billingMode string, isFree bool, accountPrivacyModel string, manualScore *int, zdr *OpenRouterZDRHint, apiPrivacy *ModelPrivacy) PrivacyScore {
 	direct := def.Category != CategoryAggregator && def.Category != CategoryPool
 
 	// 1. Per-model manual score override wins over everything else.
 	if manualScore != nil {
 		clamped := clampPrivacyScore(*manualScore)
-		base := evaluateBasePrivacy(def, billingMode, isFree, accountPrivacyModel, zdr, direct)
+		base := evaluateBasePrivacy(def, billingMode, isFree, accountPrivacyModel, zdr, apiPrivacy, direct)
 		base.Score = &clamped
 		base.Source = "manual"
 		return base
 	}
 
-	return evaluateBasePrivacy(def, billingMode, isFree, accountPrivacyModel, zdr, direct)
+	return evaluateBasePrivacy(def, billingMode, isFree, accountPrivacyModel, zdr, apiPrivacy, direct)
 }
 
-func evaluateBasePrivacy(def Definition, billingMode string, isFree bool, accountPrivacyModel string, zdr *OpenRouterZDRHint, direct bool) PrivacyScore {
+func evaluateBasePrivacy(def Definition, billingMode string, isFree bool, accountPrivacyModel string, zdr *OpenRouterZDRHint, apiPrivacy *ModelPrivacy, direct bool) PrivacyScore {
 	preset := strings.TrimSpace(accountPrivacyModel)
 	if preset != "" {
 		return evaluatePreset(preset, direct, def.Privacy)
@@ -151,7 +194,62 @@ func evaluateBasePrivacy(def Definition, billingMode string, isFree bool, accoun
 		freeTierApplied = true
 	}
 
-	// Gate 3: OpenRouter live ZDR endpoint data upgrades paid OpenRouter models.
+	// Gate 3: Live per-model API privacy data (from authenticated /endpoints/zdr
+	// or per-model fields in /models).
+	if !freeTierApplied && apiPrivacy != nil {
+		var policyURL string
+		if def.Privacy != nil {
+			policyURL = def.Privacy.PolicyURL
+		}
+		if apiPrivacy.HasStrictZDR || apiPrivacy.HasSafetyRetention {
+			noTrain := true
+			retention := RetentionSafety
+			score := 6
+			if direct {
+				score = 7
+			}
+			notes := apiPrivacy.Notes
+			if apiPrivacy.HasStrictZDR {
+				retention = RetentionZero
+				score = 8
+				if direct {
+					score = 9
+				}
+				if notes == "" {
+					notes = "API reports Zero Data Retention (no training, zero data retention)."
+				}
+			} else if notes == "" {
+				notes = "API reports Safety Retention (no training, abuse-only retention)."
+			}
+			source := "provider_api"
+			if def.ID == "openrouter" {
+				source = "openrouter_zdr"
+			}
+			return PrivacyScore{
+				Score:  &score,
+				Source: source,
+				Gates: PrivacyGates{
+					Local:          false,
+					NoTraining:     &noTrain,
+					Retention:      retention,
+					DirectProvider: direct,
+					PolicyURL:      policyURL,
+					Notes:          notes,
+				},
+			}
+		}
+		if apiPrivacy.TrainsOnData != nil {
+			return scoreFromPolicy(&PrivacyPolicy{
+				TrainsOnData:  apiPrivacy.TrainsOnData,
+				Retention:     apiPrivacy.Retention,
+				RetentionDays: apiPrivacy.RetentionDays,
+				PolicyURL:     policyURL,
+				Notes:         apiPrivacy.Notes,
+			}, direct, false, "provider_api")
+		}
+	}
+
+	// Gate 4: OpenRouter global cached ZDR index upgrades paid OpenRouter models.
 	if def.ID == "openrouter" && !freeTierApplied && !isFree && zdr != nil {
 		noTrain := true
 		retention := RetentionUnknown

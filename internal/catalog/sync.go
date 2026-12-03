@@ -23,12 +23,13 @@ var overrideKeys = []string{
 // rawListing is the models.raw_json the sync writes: what the provider's own
 // listing said about the model, kept for reclassification and re-pricing.
 type rawListing struct {
-	PriceCachedIn   *float64 `json:"priceCachedIn"`
-	PriceCacheWrite *float64 `json:"priceCacheWrite"`
-	FreeHint        bool     `json:"freeHint"`
-	PriceKnown      bool     `json:"priceKnown"`
-	Decision        bool     `json:"decision,omitempty"`
-	PaidOnly        bool     `json:"paidOnly,omitempty"`
+	PriceCachedIn   *float64      `json:"priceCachedIn"`
+	PriceCacheWrite *float64      `json:"priceCacheWrite"`
+	FreeHint        bool          `json:"freeHint"`
+	PriceKnown      bool          `json:"priceKnown"`
+	Decision        bool          `json:"decision,omitempty"`
+	PaidOnly        bool          `json:"paidOnly,omitempty"`
+	Privacy         *ModelPrivacy `json:"privacy,omitempty"`
 }
 
 const upsertModelSQL = `INSERT INTO models
@@ -114,6 +115,7 @@ func (s *Service) SyncAccount(ctx context.Context, accountID string) (*SyncResul
 			PriceKnown:      model.PriceKnown,
 			Decision:        model.Decision,
 			PaidOnly:        model.PaidOnly,
+			Privacy:         model.Privacy,
 		}
 		rawJSON, err := json.Marshal(raw)
 		if err != nil {

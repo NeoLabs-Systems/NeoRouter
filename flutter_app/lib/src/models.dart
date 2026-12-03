@@ -172,6 +172,7 @@ class PrivacyScoreInfo {
   String get source => raw['source'] as String? ?? 'unknown';
   Map<String, dynamic> get gates => _map(raw['gates']);
   bool get local => gates['local'] == true;
+  bool get perModel => gates['perModel'] == true || source == 'per_model';
   bool? get noTraining => _bool(gates['noTraining']);
   String get retention => gates['retention'] as String? ?? 'unknown';
   int? get retentionDays => _int(gates['retentionDays']);

@@ -510,10 +510,6 @@ class _ModelRow extends StatelessWidget {
                               child: Icon(icon, size: 14, color: palette.textMuted),
                             ),
                           ),
-                      if (model.privacy != null) ...<Widget>[
-                        const SizedBox(width: 8),
-                        PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -536,12 +532,20 @@ class _ModelRow extends StatelessWidget {
               ),
             ),
             if (wide && routable) ...<Widget>[
+              if (model.privacy != null) ...<Widget>[
+                PrivacyMeter(privacy: model.privacy!, title: model.name),
+                const SizedBox(width: 18),
+              ],
               ScoreMeter(label: t.intelligence, value: model.intelligence),
               const SizedBox(width: 18),
               ScoreMeter(label: t.speed, value: model.speedScore),
               const SizedBox(width: 18),
               ScoreMeter(label: t.reliability, value: model.reliability),
               const SizedBox(width: 20),
+            ] else if (model.privacy != null) ...<Widget>[
+              const SizedBox(width: 10),
+              PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true),
+              const SizedBox(width: 8),
             ],
             Switch(value: model.enabled, onChanged: onToggle),
           ],
