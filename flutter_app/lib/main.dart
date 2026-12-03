@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoForcePasswordChangeScreen, NeoHomeBanner;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoForcePasswordChangeScreen, NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_auth.dart';
-import 'main_boot.dart';
 import 'main_connect.dart';
 import 'main_controller.dart';
 import 'main_qr_approve.dart';
@@ -62,7 +61,7 @@ class _NeoRouterAppState extends State<NeoRouterApp> {
           child: child!,
         ),
         home: _controller.bootstrapping
-            ? const BootScreen()
+            ? const Scaffold(body: NeoBootSplash(product: 'NeoRouter'))
             : _controller.hasUser
                 ? (_controller.user!.mustChangePassword
                     ? NeoForcePasswordChangeScreen(
