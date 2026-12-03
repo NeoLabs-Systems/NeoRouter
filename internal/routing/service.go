@@ -298,6 +298,9 @@ type Service struct {
 
 	longShotsMu sync.Mutex
 	longShots   map[int64]int64 // model ref -> last long-shot attempt (Unix ms)
+
+	overloadedMu sync.Mutex
+	overloaded   map[string]int64 // ModelIdentity -> parked until (Unix ms)
 }
 
 // New builds a Service.
@@ -324,6 +327,7 @@ func New(opts Options) *Service {
 	s.planSent = newPlanSentStore()
 	s.covers = &coverCache{items: map[string]cacheEntry[bool]{}}
 	s.longShots = make(map[int64]int64)
+	s.overloaded = make(map[string]int64)
 	return s
 }
 

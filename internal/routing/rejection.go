@@ -15,6 +15,7 @@ type PlanContext struct {
 	LongShot          bool
 	LastResort        bool
 	AccountFailures   map[string]int
+	ModelFailures     map[string]int
 	TokenLimitReached bool
 	OnlyKind          string
 	Key               RouterKey
@@ -67,6 +68,7 @@ func (p *RoutingPlan) Context() *PlanContext {
 		LongShot:          p.LongShot,
 		LastResort:        p.LastResort,
 		AccountFailures:   p.AccountFailures,
+		ModelFailures:     p.ModelFailures,
 		TokenLimitReached: p.TokenLimitReached,
 		OnlyKind:          p.parsed.Kind,
 		Key:               p.Key,
@@ -120,6 +122,13 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	}
 	if ctx.AccountFailures[entry.AccountID] >= maxFailuresPerAccount && !ctx.PrimaryRefs[entry.Ref] {
 		return "account_failing"
+	}
+	// The same model through another connection would fail the same way.
+	if ctx.ModelFailures[ModelIdentity(entry)] > 0 && !ctx.PrimaryRefs[entry.Ref] {
+		return "model_failing"
+	}
+	if !ctx.LastResort && !ctx.PrimaryRefs[entry.Ref] && s.overloadedUntil(entry, now) != 0 {
+		return "model_overloaded"
 	}
 	if (!ctx.LongShot || !s.longShotDue(entry.Ref, now)) && s.health.restingUntil(entry.AccountID, now) != 0 && !ctx.PrimaryRefs[entry.Ref] {
 		return "account_resting"

@@ -62,6 +62,10 @@ func (s *Service) OnFailure(entry *Entry, failure Failure, opts FailureOptions) 
 		s.learnContextWindow(entry, opts.EstimatedTokens)
 		return policy
 	}
+	// Overloaded for everyone: the provider's other connections are spared too.
+	if failure.Kind == KindServer && overloadMessage.MatchString(failure.Message) {
+		s.noteOverloaded(entry, now)
+	}
 	// "Too many concurrent requests" says nothing about the per-minute rate:
 	// the account is busy, not used up, so no cooldown and no exhausted rpm.
 	busy := false

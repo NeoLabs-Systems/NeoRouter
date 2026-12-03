@@ -21,7 +21,7 @@ var rejectionGroups = []rejectionGroup{
 	{"payment", "were refused by the provider for payment or plan reasons", []string{"payment_required", "no_free_quota"}},
 	{"auth", "have a key the provider rejects", []string{"auth_failed"}},
 	{"missing", "are listed but not served by the provider right now", []string{"not_available"}},
-	{"busy", "are used up, rate-limited or cooling down for now", []string{"slot_overflow", "scheduled_downtime", "account_failing", "account_resting", "quota_exhausted", "quota_rpd", "quota_rpm", "quota_tpm", "quota_tpd", "rate_limited", "circuit_open", "account_busy", "held_for_priority", "plan_used_up", "kept_for_owner"}},
+	{"busy", "are used up, rate-limited or cooling down for now", []string{"slot_overflow", "scheduled_downtime", "account_failing", "account_resting", "quota_exhausted", "quota_rpd", "quota_rpm", "quota_tpm", "quota_tpd", "rate_limited", "circuit_open", "model_failing", "model_overloaded", "account_busy", "held_for_priority", "plan_used_up", "kept_for_owner"}},
 	{"fit", "cannot handle this request (tools, images or its size)", []string{"no_tools", "no_vision", "context_too_small", "context_unknown", "needs_more_tokens", "incompatible"}},
 	{"unsupported", "cannot be used for this through NeoRouter yet (the provider speaks a different API for it)", []string{"unsupported"}},
 	{"profile", "are left out by the routing style", []string{"outside_routing_group", "below_min_intelligence", "too_expensive", "too_slow", "provider_not_included", "provider_excluded", "model_excluded", "kind_not_in_style"}},

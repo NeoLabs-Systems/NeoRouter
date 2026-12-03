@@ -467,6 +467,9 @@ func (p *RoutingPlan) NoteFailure(entry *Entry, kind Kind) {
 	if connectionFailures[kind] {
 		p.AccountFailures[entry.AccountID]++
 	}
+	if modelFailures[kind] {
+		p.ModelFailures[ModelIdentity(entry)]++
+	}
 }
 
 // RejectionSummary counts why candidates were left out. Filter marks the ones

@@ -199,6 +199,9 @@ type RoutingPlan struct {
 	Entries         []*Entry
 	PrimaryRefs     map[int64]bool
 	AccountFailures map[string]int
+	// ModelFailures counts this request's failures per model (ModelIdentity)
+	// that would repeat on any connection.
+	ModelFailures map[string]int
 
 	LongShot      bool
 	LongShotsLeft int
@@ -246,6 +249,7 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 		UserID:          opts.UserID,
 		PrimaryRefs:     map[int64]bool{},
 		AccountFailures: map[string]int{},
+		ModelFailures:   map[string]int{},
 		LongShotsLeft:   maxLongShots,
 	}
 	named := plan.parsed.Profile
