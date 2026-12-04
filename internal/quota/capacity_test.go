@@ -140,7 +140,9 @@ func TestTokensPerRequestUsesThePersonsOwnAverage(t *testing.T) {
 
 func TestObservedFreeIsTheBestAndAverageFreeDay(t *testing.T) {
 	service := testService(t)
-	now := time.Now()
+	// Midday UTC, so the two requests an hour apart share a day whenever it runs.
+	y, m, d := time.Now().UTC().Date()
+	now := time.Date(y, m, d, 12, 0, 0, 0, time.UTC)
 	if observed, err := service.ObservedFree("u", now); err != nil || observed.Days != 0 || observed.BestDay != 0 {
 		t.Fatalf("nothing yet: %+v, %v", observed, err)
 	}
