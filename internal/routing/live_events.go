@@ -13,7 +13,7 @@ import (
 // finished. Kept in memory only (a short ring of events and the requests still
 // in flight) and read by long polling. Never holds prompt text.
 const (
-	liveRing  = 300
+	liveRing  = 3000
 	liveStale = 15 * minuteMs
 )
 

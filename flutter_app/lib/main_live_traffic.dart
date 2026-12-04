@@ -46,6 +46,8 @@ class LiveTrafficHero extends StatefulWidget {
 // How long each leg of a request's trip takes on screen, in ms.
 const double _inMs = 950, _thinkMs = 750, _outMs = 620, _bounceMs = 520, _rethinkMs = 420, _backMs = 600, _homeMs = 820;
 
+final math.Random _laneRandom = math.Random();
+
 class _Attempt {
   _Attempt(this.provider);
   int provider;
@@ -62,6 +64,10 @@ class _Packet {
   int app;
   final String label;
   final List<_Attempt> attempts = <_Attempt>[];
+
+  /// Its place across a line, -1 to 1: under heavy traffic the lines widen
+  /// into bands, so every request stays visible instead of stacking up.
+  final double lane = _laneRandom.nextDouble() * 2 - 1;
   bool finished = false;
   bool success = false;
 
@@ -112,6 +118,10 @@ class _Scene extends ChangeNotifier {
   /// How hard the router is working, 0 (calm) to 1 (overloaded), eased.
   double heat = 0;
 
+  /// How crowded it is, 0 to 1 on a log scale up to a few hundred requests
+  /// at once, eased. Heat is the drama (full at about 12); this keeps going.
+  double load = 0;
+
   /// How much of the recent trouble was failures, 0–1, eased.
   double strain = 0;
 
@@ -123,13 +133,15 @@ class _Scene extends ChangeNotifier {
   List<double> appHit = <double>[];
 
   void shock(String anchor, int index, {required int tone, double strength = 1}) {
-    if (shocks.length < 40) shocks.add((anchor, index, t, tone, strength));
+    if (shocks.length < 120) shocks.add((anchor, index, t, tone, strength));
   }
 
   /// A small burst of sparks, fanned around [direction] (radians).
   void burst(String anchor, int index, {required int tone, double direction = 0, double spread = math.pi, int count = 7}) {
-    if (sparks.length > 220) return;
-    for (var k = 0; k < count; k++) {
+    if (sparks.length > 600) return;
+    // Every hit still sparks when it is crowded, just with fewer sparks each.
+    final n = math.max(1, (count * (1 - load * 0.75)).round());
+    for (var k = 0; k < n; k++) {
       final angle = direction + (random.nextDouble() - 0.5) * spread;
       sparks.add(_Spark(anchor, index, t, angle, 0.04 + random.nextDouble() * 0.06 * (1 + heat), tone, 320 + random.nextDouble() * 260));
     }
@@ -226,6 +238,8 @@ class _Scene extends ChangeNotifier {
     // Heat follows how many requests are under way (about 12 is a lot).
     final target = (packets.length / 12).clamp(0.0, 1.0);
     heat += (target - heat) * math.min(1, dt / 900);
+    final crowd = (math.log(1 + packets.length) / math.log(401)).clamp(0.0, 1.0);
+    load += (crowd - load) * math.min(1, dt / 700);
     strain = math.max(0, strain - dt / 6000);
     spin += dt * (1 + heat * 2.5);
     notifyListeners();
@@ -976,30 +990,16 @@ class _Stage extends StatelessWidget {
     );
   }
 
-  // Up to five pulsing dots in the card's top-right corner, then "+n".
+  // Every request waiting on a provider is a pulsing dot in the card's
+  // right side; the dots shrink to fit as more pile up.
   Widget _waiting(NeoRouterPalette palette, Offset center, double width, int count, double now) {
-    final shown = math.min(count, 5);
+    final h = layout.nodeH;
     return Positioned(
-      left: center.dx + width / 2 - 14 - shown * 9 - (count > shown ? 22 : 0),
-      top: center.dy - layout.nodeH / 2 + 10,
-      child: IgnorePointer(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (var k = 0; k < shown; k++)
-              Container(
-                width: 6,
-                height: 6,
-                margin: const EdgeInsets.only(left: 3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.accent.withValues(alpha: 0.45 + 0.55 * (0.5 + 0.5 * math.sin(now / 260 - k * 0.9))),
-                ),
-              ),
-            if (count > shown) Padding(padding: const EdgeInsets.only(left: 4), child: Text('+${count - shown}', style: GoogleFonts.geistMono(fontSize: 10, color: palette.accent))),
-          ],
-        ),
-      ),
+      left: center.dx + width * 0.1,
+      top: center.dy - h / 2 + 7,
+      width: width * 0.4 - 8,
+      height: h - 14,
+      child: IgnorePointer(child: CustomPaint(painter: _WaitingPainter(count: count, now: now, color: palette.accent, text: palette.text, back: palette.surfaceRaised))),
     );
   }
 
@@ -1377,27 +1377,48 @@ class _TrafficPainter extends CustomPainter {
     canvas.restore();
   }
 
+  // How wide a line's band is: a single file when quiet, a broad stream
+  // when hundreds of requests are under way.
+  double get _band => 1.5 + scene.load * 18;
+
+  // A point on a curve, moved across it by the request's lane. The offset
+  // tapers to nothing at both ends, so every dot still lands on its card.
+  Offset _onLane(List<Offset> c, double e, double lane) {
+    final pos = _bez(c, e);
+    final x = e.clamp(0.0, 1.0);
+    final width = _band * lane * math.sin(x * math.pi);
+    if (width.abs() < 0.1) return pos;
+    final u = 1 - x;
+    final tangent = (c[1] - c[0]) * (3 * u * u) + (c[2] - c[1]) * (6 * u * x) + (c[3] - c[2]) * (3 * x * x);
+    final length = tangent.distance;
+    if (length == 0) return pos;
+    return pos + Offset(-tangent.dy / length, tangent.dx / length) * width;
+  }
+
+  // A point on the router's orbit, nearer or farther by the request's lane.
+  Offset _onOrbit(double angle, double lane) => layout.core + (layout.onOrbit(angle) - layout.core) * (1 + lane * _band * 0.8 / layout.orbit);
+
   Offset? _place(_Packet p, double u) {
     final e = _ease(u);
     switch (p.phase) {
       case 'in':
-        return p.app < layout.appPos.length ? _bez(layout.appCurve(p.app), e) : null;
+        return p.app < layout.appPos.length ? _onLane(layout.appCurve(p.app), e, p.lane) : null;
       case 'queue':
         // A slow, wider lap, ending where scoring starts.
         return layout.core + (layout.onOrbit(layout.inAngle + u.clamp(0.0, 1.0) * 2 * math.pi) - layout.core) * 1.35;
       case 'think':
         // Full laps, so a request still waiting circles on without a jump.
-        return layout.onOrbit(layout.inAngle + u.clamp(0.0, 1.0) * 2 * math.pi);
+        return _onOrbit(layout.inAngle + u.clamp(0.0, 1.0) * 2 * math.pi, p.lane);
       case 'rethink':
-        return layout.onOrbit(layout.outAngle + u.clamp(0.0, 1.0) * 2 * math.pi);
+        return _onOrbit(layout.outAngle + u.clamp(0.0, 1.0) * 2 * math.pi, p.lane);
       case 'out':
-        return p.provider >= 0 && p.provider < layout.provPos.length ? _bez(layout.provCurve(p.provider), e) : null;
+        return p.provider >= 0 && p.provider < layout.provPos.length ? _onLane(layout.provCurve(p.provider), e, p.lane) : null;
       case 'bounce':
       case 'back':
-        return p.provider >= 0 && p.provider < layout.provPos.length ? _bez(layout.provCurve(p.provider), 1 - e) : null;
+        return p.provider >= 0 && p.provider < layout.provPos.length ? _onLane(layout.provCurve(p.provider), 1 - e, p.lane) : null;
       case 'home':
       case 'fail':
-        return p.app < layout.appPos.length ? _bez(layout.appCurve(p.app), 1 - e) : null;
+        return p.app < layout.appPos.length ? _onLane(layout.appCurve(p.app), 1 - e, p.lane) : null;
     }
     return null;
   }
@@ -1413,13 +1434,16 @@ class _TrafficPainter extends CustomPainter {
         ? palette.text
         : palette.accent;
     final orbit = p.phase == 'think' || p.phase == 'rethink';
-    // Smaller when it is busy, so many requests at once stay tidy.
-    final head = 7.5 - scene.heat * 2.5;
-    for (var k = 3; k >= 0; k--) {
+    // Smaller when it is busy, so many requests at once stay tidy; in a
+    // crowd the trails and glow go, so hundreds of dots stay smooth.
+    final crowd = scene.packets.length;
+    final head = math.max(3.0, 7.5 - scene.heat * 2.5 - scene.load * 1.8);
+    final trail = crowd > 160 ? 0 : (crowd > 60 ? 1 : 3);
+    for (var k = trail; k >= 0; k--) {
       final pos = _place(p, u - k * (orbit ? 0.05 : 0.045));
       if (pos == null) continue;
       final size = math.max(2.0, head - k * 1.6);
-      if (k == 0) {
+      if (k == 0 && crowd <= 80) {
         canvas.drawCircle(
           pos,
           size * 1.4,
@@ -1434,4 +1458,61 @@ class _TrafficPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrafficPainter oldDelegate) => true;
+}
+
+/// The dots for requests waiting inside a provider card, filled from the
+/// top-right corner. Past what fits even at the smallest size, the field is
+/// full and the number shows on top.
+class _WaitingPainter extends CustomPainter {
+  _WaitingPainter({required this.count, required this.now, required this.color, required this.text, required this.back});
+
+  final int count;
+  final double now;
+  final Color color;
+  final Color text;
+  final Color back;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var dot = 6.0;
+    int cols = 0, rows = 0;
+    while (true) {
+      final step = dot * 1.6;
+      cols = math.max(1, (size.width / step).floor());
+      rows = math.max(1, (size.height / step).floor());
+      if (cols * rows >= count || dot <= 1.8) break;
+      dot -= 0.4;
+    }
+    final step = dot * 1.6;
+    final shown = math.min(count, cols * rows);
+    // Three pulse groups, one draw each, so hundreds of dots stay cheap.
+    final groups = <List<Offset>>[<Offset>[], <Offset>[], <Offset>[]];
+    for (var k = 0; k < shown; k++) {
+      final row = k ~/ cols, col = k % cols;
+      groups[(row + col) % 3].add(Offset(size.width - step / 2 - col * step, step / 2 + row * step));
+    }
+    for (var g = 0; g < 3; g++) {
+      final pulse = 0.5 + 0.5 * math.sin(now / 260 - g * 2.1);
+      canvas.drawPoints(
+        PointMode.points,
+        groups[g],
+        Paint()
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = dot
+          ..color = color.withValues(alpha: 0.45 + 0.55 * pulse),
+      );
+    }
+    if (count > shown) {
+      final label = TextPainter(
+        text: TextSpan(text: '$count', style: GoogleFonts.geistMono(fontSize: 10.5, fontWeight: FontWeight.w600, color: text)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final box = Rect.fromCenter(center: size.center(Offset.zero), width: label.width + 10, height: label.height + 4);
+      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = back.withValues(alpha: 0.85));
+      label.paint(canvas, box.topLeft + const Offset(5, 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WaitingPainter old) => old.count != count || old.now != now;
 }
