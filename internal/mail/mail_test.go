@@ -777,7 +777,9 @@ func TestPlaygroundActsAsTheChosenKey(t *testing.T) {
 	h.imap.deliver(t, "INBOX", welcome)
 	readOnly := keyRow(t, &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
 		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}})
-	h.svc.Space = func(*http.Request) (Space, bool) { return Space{OwnerID: "u-ada", ActorID: "u-ada", IsOwner: true}, true }
+	h.svc.Space = func(*http.Request) (Space, bool) {
+		return Space{OwnerID: "u-ada", ActorID: "u-ada", IsOwner: true}, true
+	}
 	h.svc.KeyRow = func(userID, keyID string) (*routerkeys.Row, error) {
 		if userID != "u-ada" || keyID != "k1" {
 			return nil, httpserver.New(http.StatusNotFound, "NOT_FOUND", "no key")
