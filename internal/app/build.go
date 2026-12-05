@@ -22,6 +22,8 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
+	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
+	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/discovery"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
@@ -180,10 +182,30 @@ func (d *deps) build(ctx context.Context) error {
 	d.Accounts = accounts
 
 	oauthFlows := providers.NewOAuth(providersHTTP, nil, d.getenv)
+	// The two plan sign-ins each mint a short-lived bearer from the durable
+	// secret the account stores, so they are their own services. Copilot goes
+	// through the provider HTTP layer (copilotHTTP bridges the two shapes);
+	// Devin's Connect transport needs a plain *http.Client.
+	copilotSignIn := copilot.New(copilotHTTP{inner: providersHTTP})
+	devinService := devin.NewSignIn(providerDirect)
+	// The browser half of the same sign-in: it trades an approved code for
+	// the session token the service above then mints JWTs from.
+	devinAuthorize := devin.NewAuthorize(providerDirect)
+	// The verifier is sealed into the state with the instance key and travels
+	// through Devin, so finishing a pasted callback needs no memory of the
+	// start and survives a restart or a different replica.
+	devinAuthorize.SetBox(sealer.Box())
+
 	// One sign-in machinery for both the routes and the adapters: Nous refresh
 	// tokens are single-use, so two instances would rotate one twice and Portal
 	// would read the reuse as theft and revoke the connection.
 	accounts.OAuth = oauthFlows
+	// The routes verify and store these two directly, so they hold the same
+	// instances the adapters mint from — a second instance would mint a
+	// separate JWT and the sign-in check would prove nothing.
+	accounts.Copilot = copilotSignIn
+	accounts.Devin = devinService
+	accounts.DevinAuthorize = devinAuthorize
 	chatFactory := &adapters.Factory{
 		Codex:              oauthFlows,
 		PersistCodexSecret: d.persistSecret,
@@ -191,6 +213,8 @@ func (d *deps) build(ctx context.Context) error {
 		PersistNousSecret:  d.persistSecret,
 		NousIsSignedIn:     providers.NousIsSignIn,
 		NousPortalURL:      d.getenv("NEOROUTER_NOUS_PORTAL_URL"),
+		Copilot:            copilotSignIn,
+		Devin:              adapters.NewDevinSignIn(devinService),
 		Local:              d.localAdapter,
 	}
 	registry, err := providers.Load(mergedFactory{factory: chatFactory}.build, d.getenv)

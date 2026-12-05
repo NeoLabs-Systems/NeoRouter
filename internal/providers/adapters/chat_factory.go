@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
@@ -34,7 +35,13 @@ type Factory struct {
 	// NousPortalURL overrides the Portal API host the Nous balance is read from
 	// (NEOROUTER_NOUS_PORTAL_URL).
 	NousPortalURL string
-	// Local is the local model service.
+	// Copilot is the GitHub Copilot sign-in: it trades the stored GitHub
+	// access token for the short-lived Copilot token every call needs.
+	Copilot CopilotSignIn
+	// Devin is the Devin sign-in: it mints the session bearer and hands back
+	// the API host the account is served from.
+	Devin DevinSignIn
+	// Local is the local model service (services/local_models).
 	Local LocalModels
 
 	once   sync.Once
@@ -54,6 +61,8 @@ var ChatAdapterNames = []providers.AdapterName{
 	providers.AdapterCloudflare,
 	providers.AdapterCodex,
 	providers.AdapterNous,
+	providers.AdapterCopilot,
+	providers.AdapterDevin,
 	providers.AdapterLocalRuntime,
 }
 
@@ -75,6 +84,10 @@ func (f *Factory) NewAdapter(def providers.Definition, deps providers.AdapterDep
 	case providers.AdapterCodex:
 		f.once.Do(func() { f.prompt = &codexInstructions{} })
 		return newCodex(def, deps, f.Codex, f.PersistCodexSecret, f.prompt), nil
+	case providers.AdapterCopilot:
+		return newCopilot(def, deps, f.Copilot), nil
+	case providers.AdapterDevin:
+		return newDevin(def, deps, f.Devin), nil
 	case providers.AdapterNous:
 		isSignedIn := f.NousIsSignedIn
 		if isSignedIn == nil {
@@ -108,6 +121,34 @@ type NousSignIn interface {
 
 // LocalModels is the local model service: which models run on this server,
 // which of them the person may use, and how to reach the one serving a request.
+// CopilotSignIn is the GitHub Copilot sign-in (internal/copilot): it trades the
+// account's GitHub access token for the short-lived Copilot token, which is what
+// names the API host the account is served from.
+type CopilotSignIn interface {
+	// ExchangeCopilotToken mints the token for one GitHub access token.
+	ExchangeCopilotToken(ctx context.Context, githubToken string) (*copilot.Token, error)
+}
+
+// DevinSignIn is the Devin sign-in (internal/devin): it turns the account's
+// Devin session token into the JWT the Connect transport wants.
+type DevinSignIn interface {
+	// FreshDevinSession is the session token and JWT one call needs.
+	FreshDevinSession(ctx context.Context, secret string) (DevinSession, error)
+}
+
+// DevinSession is one authenticated Devin call's credentials.
+type DevinSession struct {
+	// SessionToken is the Devin session token.
+	SessionToken string
+	// UserJWT is the short-lived JWT the transport wants.
+	UserJWT string
+	// BaseURL is the API host this session is valid against.
+	BaseURL string
+}
+
+// LocalModels is the local model service (services/local_models): which models
+// run on this server, which of them the person may use, and how to reach the one
+// serving a request.
 type LocalModels interface {
 	// Allowed reports whether the person may use this server's local models.
 	Allowed(ctx context.Context, userID string) bool

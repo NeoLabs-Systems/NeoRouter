@@ -68,7 +68,8 @@ func validateDefinition(def *Definition) []string {
 	if !def.Category.valid() {
 		add("category: Invalid enum value")
 	}
-	if def.Connect != "" && def.Connect != "codex_device" && def.Connect != "nous_device" {
+	if def.Connect != "" && def.Connect != "codex_device" && def.Connect != "nous_device" &&
+		def.Connect != "github_device" && def.Connect != "devin_session" {
 		add("connect: Invalid enum value")
 	}
 	if def.Search != nil && !oneOf(def.Search.Engine, "tavily", "exa", "linkup", "parallel", "firecrawl", "serper", "brave", "jina", "searxng") {
