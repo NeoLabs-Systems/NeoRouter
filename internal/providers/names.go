@@ -49,6 +49,8 @@ const (
 	AdapterElevenLabs       AdapterName = "elevenlabs"
 	AdapterCodex            AdapterName = "codex"
 	AdapterNous             AdapterName = "nous"
+	AdapterCopilot          AdapterName = "copilot"
+	AdapterDevin            AdapterName = "devin"
 	AdapterLocalRuntime     AdapterName = "local_runtime"
 )
 
@@ -56,7 +58,7 @@ const (
 var Adapters = []AdapterName{
 	AdapterOpenAICompatible, AdapterAnthropic, AdapterGoogleGemini, AdapterCloudflare,
 	AdapterSearch, AdapterWeather, AdapterDeepgram, AdapterElevenLabs, AdapterCodex,
-	AdapterNous, AdapterLocalRuntime,
+	AdapterNous, AdapterCopilot, AdapterDevin, AdapterLocalRuntime,
 }
 
 func (a AdapterName) valid() bool {

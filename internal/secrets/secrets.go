@@ -73,6 +73,16 @@ func FromFile(path string) (*Sealer, error) {
 	return New(key)
 }
 
+// Box is the sealer's box, for the one place outside this package that seals a
+// value with the instance key (the Devin sign-in's state). Nil when the sealer
+// was built without one.
+func (s *Sealer) Box() *secretbox.Box {
+	if s == nil {
+		return nil
+	}
+	return s.box
+}
+
 // Seal encrypts a value for storage.
 func (s *Sealer) Seal(plain string) (string, error) {
 	if s == nil || s.box == nil {
