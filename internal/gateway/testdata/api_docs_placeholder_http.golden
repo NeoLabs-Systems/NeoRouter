@@ -52,9 +52,16 @@ A missing or wrong key gives `401` with code `INVALID_API_KEY`.
 
 A key carries its own policy, set by its owner: which kinds of model it may use
 (free, prepaid plans, paid), a USD budget (total, monthly or daily), a
-requests-per-minute limit, a token limit for free and plan models, allowed
-model patterns, a default routing style and an expiry date. Requests outside
-that policy are refused or routed around; you cannot widen it from the request.
+requests-per-minute limit, a cap on requests at once, a token limit for free
+and plan models, allowed models and routing groups, a default routing style
+or group, a minimum provider privacy score, whether it may use the owner's
+pool, which mailboxes it may reach, and an expiry date. Requests outside that
+policy are refused or routed around; you cannot widen it from the request.
+
+**Pools.** An owner can share connections with partners in a pool. A key
+allowed to use the pool may be answered by a partner's connection when that
+fits best. If the owner wants it, very sensitive requests stay on the owner's
+own connections (see `X-NeoRouter-Kept-Private`).
 
 ## Choosing a model
 
@@ -65,6 +72,7 @@ The `model` field accepts:
 | `auto` | Let NeoRouter pick, using the key's default routing style. Also `auto:default`. |
 | `auto:<style>` | Pick with a named style: `balanced`, `fast`, `smart`, or a custom style's name. Older names still work: `reliable` → `balanced`, `cheap` → `balanced`, `best` → `smart`. |
 | `auto-free`, `auto-plan`, `auto-paid` | Like `auto`, but only free models, only models a subscription already covers, or only paid models. Combine with a built-in style: `auto-free:fast`. Custom styles already choose their kinds of model, so they have no such variants. |
+| `pool:<name>` | A routing group the owner set up: its own connections and models, style, minimum intelligence and fallback group. The key must allow the group. |
 | `provider-slug/model-id` | That exact model first; the same model on the owner's other providers is the fallback. |
 | `model-id` | Every connected provider that serves this model. |
 
@@ -83,6 +91,9 @@ and learns from every outcome.
 |---|---|
 | `X-Request-Id` | Id of this request. Send your own `X-Request-Id` to set it. |
 | `X-NeoRouter-Model` | The model that answered (`provider-slug/model-id`). |
+| `X-NeoRouter-Group` | The routing group the answer came through, when one was used. |
+| `X-NeoRouter-Privacy-Score` | The answering provider's privacy rating, `0`–`10`, or `unknown`. |
+| `X-NeoRouter-Kept-Private` | The request was judged very sensitive and kept off pool partners' connections; the reasons, comma-separated. |
 | `X-NeoRouter-Trail` | Every model tried, in order, comma-separated. More than one means a fallback happened. |
 | `X-NeoRouter-Task` | Chat only: the kind of task the router saw and how hard it judged it, e.g. `coding; difficulty=0.62` (0 easy to 1 hard). Easy requests can go to smaller models that suffice. |
 | `X-NeoRouter-Budget-Pace` | For keys with a daily or monthly budget: `ahead`, `on_track`, `tight` or `over`. |
@@ -120,7 +131,7 @@ Streams end with the same object as an SSE comment line,
 when a free reasoning model was given more output room than asked for.
 `requests` is null for keys without a per-minute limit; `concurrent.limit`
 is null when the key has no configured cap and provider capacity is unknown.
-A request over the key’s concurrency cap returns HTTP 429. The cap covers each
+A request over the key’s concurrency cap returns `429 KEY_CONCURRENCY_LIMITED`. The cap covers each
 request through completion, including streams, and applies across connections.
 
 ## Pacing: `GET http://10.0.0.5:8787/v1/limits`
@@ -130,17 +141,18 @@ client can ask how often and how many at once before it starts a batch:
 send at most `concurrent.available` requests at a time and at least
 `requests.intervalMs` apart.
 
-Optional request header: `X-NeoRouter-Compression: off | lossless | balanced | aggressive`
-lowers the owner's prompt compression level for this request (it can never raise it).
+## Request headers
 
-Optional request header for chat: `X-NeoRouter-Task: <kind>` names the task when you
-know it better than the prompt shows. Kinds: `chat`, `coding`, `math`, `reasoning`, `writing`, `translation`, `summarization`, `extraction`, `terminal`, `browser`, `agent`, `vision`, `long_context`, `knowledge`. Unknown kinds are ignored.
+All optional. None can widen the key's policy.
 
-For a routing group with a separate subagent group, send
-`X-NeoRouter-Workload: subagent` on child requests. Use the same
-`pool:<name>` model for both requests. The key must permit both groups and
-the models it can use. Apps that set a separate model for subagents can
-use the subagent group's alias directly.
+| Header | Meaning |
+|---|---|
+| `X-Request-Id` | Your own id for this request; it comes back in the response. |
+| `X-NeoRouter-Compression: off \| lossless \| balanced \| aggressive` | Lowers the owner's prompt compression level for this request (it can never raise it). |
+| `X-NeoRouter-Task: <kind>` | Chat only: names the task when you know it better than the prompt shows. Kinds: `chat`, `coding`, `math`, `reasoning`, `writing`, `translation`, `summarization`, `extraction`, `terminal`, `browser`, `agent`, `vision`, `long_context`, `knowledge`. Unknown kinds are ignored. |
+| `X-NeoRouter-Group: <name>` | Chat only: route within this routing group when the `model` field names none. Same as `"model": "pool:<name>"` for `auto`. |
+| `X-NeoRouter-Workload: subagent` | Chat only: for a routing group with a separate subagent group, send it on child requests, with the same `pool:<name>` model as the parent. The key must allow both groups. Apps that set a separate model for subagents can use the subagent group's alias directly. |
+| `X-NeoRouter-Min-Privacy: 0–10` | Chat only: use only providers with at least this privacy score. Also accepted as the body field `neorouter_min_privacy`, which is removed before the request leaves. The strictest of the header, the body field and the key's own minimum wins. |
 
 ## Chat
 
@@ -158,7 +170,9 @@ Anthropic error shape. `POST /v1/messages/count_tokens` returns an estimate:
 
 ### POST /v1/responses
 
-OpenAI Responses API, including streaming and tools.
+OpenAI Responses API, including streaming and tools. It is stateless: send the
+whole conversation in `input`. `previous_response_id` gives
+`400 UNSUPPORTED_PARAMETER`.
 
 ### Behaviour shared by all three
 
@@ -176,6 +190,19 @@ OpenAI Responses API, including streaming and tools.
   request runs without search.
 - **Privacy shield.** If the owner enabled it, secrets and personal data are
   replaced by placeholders before the request leaves, and put back in the answer.
+
+### POST /v1/feedback
+
+Tell the router whether an answer was good. It learns which models do well at
+each kind of task, for this owner.
+
+```json
+{"request_id": "…", "rating": "good"}
+```
+
+`request_id` is the `X-Request-Id` (or `neorouter.request_id`) of an
+answer this key received. `rating` is `"good"` or `"bad"` (also `1` or `-1`).
+Returns `{"ok": true, "model": "…", "task": "…"}`.
 
 ## Models
 
@@ -348,7 +375,7 @@ drafts) and `delete`. A key starts with no email access.
  "attachments": [{"filename": "notes.txt", "contentType": "text/plain", "content": "<base64>"}]}
 ```
 
-Optional send fields: `replyTo`, `headers` (only `Auto-Submitted`,
+At most 100 recipients and 20 MB of attachments. Optional send fields: `replyTo`, `headers` (only `Auto-Submitted`,
 `X-Auto-Response-Suppress`, `Precedence`, `List-Unsubscribe`,
 `List-Unsubscribe-Post` and `List-Id`) and `"saveToSent": false` to skip the copy
 in Sent, for automated mail.
@@ -395,21 +422,35 @@ A failure after a stream started arrives as an `error` event in the stream.
 
 | Status | Code | What to do |
 |---|---|---|
-| 400 | `INVALID_REQUEST`, `INVALID_JSON` | Fix the request body. |
+| 400 | `INVALID_REQUEST`, `INVALID_JSON`, `VALIDATION_ERROR` | Fix the request body or header. |
+| 400 | `UNSUPPORTED_PARAMETER` | The field is not supported (e.g. `previous_response_id`). The message says what to do instead. |
+| 400 | `KEY_REVOKED` | The key was revoked. Ask the owner for a new one. |
+| 400 | `UNKNOWN_ROUTING_GROUP` | The `pool:<name>` group does not exist. |
+| 400 | `INVALID_RATING` | Feedback `rating` must be `good` or `bad`. |
+| 400 | `NO_RECIPIENTS`, `INVALID_RECIPIENT`, `TOO_MANY_RECIPIENTS`, `EMPTY_MESSAGE` | Fix the message. |
 | 400 | `CONTEXT_TOO_LARGE` | The input is larger than every model this key may use. Shorten it. |
 | 400 | `UNKNOWN_PROFILE` | The `auto:<style>` name does not exist. Check `GET /v1/models`. |
 | 400 | `EMBEDDING_PIN_MISMATCH` | Use the pinned dimensions or reset the pin. |
 | 401 | `INVALID_API_KEY` | Send a valid `nrt_…` key. |
 | 402 | `BUDGET_EXHAUSTED` | The key's budget is used up. Wait for the period to reset or ask the owner. |
-| 403 | `MODEL_NOT_ALLOWED` | The named model is outside the key's policy. Use `auto` or a listed model. |
+| 403 | `MODEL_NOT_ALLOWED` | The named model or routing group is outside the key's policy. Use `auto` or a listed model. |
 | 403 | `MAIL_NOT_ALLOWED`, `MAIL_PERMISSION` | The key has no email access, or not this permission on the mailbox. Ask the owner. |
 | 404 | `MAILBOX_NOT_FOUND`, `MESSAGE_NOT_FOUND` | The mailbox is not one this key may use, or the message id is unknown. |
 | 404 | `MESSAGE_GONE` | The folder was rebuilt on the server. List the messages again. |
 | 404 | `MODEL_NOT_FOUND` | The model is not in the catalog. Use `GET /v1/models`. |
-| 413 | `BODY_TOO_LARGE`, `FILE_TOO_LARGE` | Send less. |
+| 404 | `REQUEST_NOT_FOUND` | Feedback for a request id this key did not get an answer for. |
+| 404 | `MEDIA_NOT_FOUND`, `VIDEO_NOT_FOUND` | The media link expired, or the video job id is unknown. |
+| 404 | `FOLDER_NOT_FOUND` | The mail folder does not exist. List the folders. |
+| 409 | `VIDEO_NOT_READY` | The video is still being made. Poll `GET /v1/videos/{id}` first. |
+| 409 | `NO_TRASH_FOLDER`, `NO_DRAFTS_FOLDER` | The mailbox has no such folder. Delete with `permanent=true`, or create the folder. |
+| 410 | `VIDEO_PROVIDER_GONE` | The connection that made the video was removed. |
+| 413 | `BODY_TOO_LARGE`, `FILE_TOO_LARGE`, `MESSAGE_TOO_LARGE` | Send less. |
 | 429 | `KEY_RATE_LIMITED` | Wait `Retry-After` seconds. |
+| 429 | `KEY_CONCURRENCY_LIMITED` | Too many requests at once for this key. Wait for one to finish. |
 | 429 | `TOKEN_LIMIT_REACHED` | The key's token limit for free and plan models is used up for this period. |
 | 502 | `ALL_ATTEMPTS_FAILED` | Every candidate failed. `details.trail` lists the attempts. Retry later. |
+| 502 | `IMAGE_FETCH_FAILED`, `VIDEO_FAILED` | The provider did not deliver the image or accept the video job. Retry. |
+| 502 | `MAIL_SEND_FAILED`, `MAIL_SERVER_UNAVAILABLE`, `MAIL_SERVER_ERROR` | The mail server refused or could not be reached. Retry later. |
 | 503 | `NO_MODEL_AVAILABLE` | No model can take the request right now (rate limits, quotas, missing features). When a model frees up within a few seconds NeoRouter waits for it instead (up to 45 s); this error means none would. The message says why; `details.rejected` counts the reasons, and `Retry-After` (also `details.retryAfterSeconds`) says when one frees up, if known. |
 | 503 | `EMBEDDING_PIN_UNAVAILABLE` | No provider serves the pinned embedding model right now. |
 
