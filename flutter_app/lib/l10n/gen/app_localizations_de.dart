@@ -5406,6 +5406,137 @@ class AppL10nDe extends AppL10n {
   String get pgGroupOther => 'Mehr';
 
   @override
+  String get pgGroupServices => 'Dienste';
+
+  @override
+  String get capEmail => 'E-Mail';
+
+  @override
+  String get capEmailHint =>
+      'E-Mails aus Ihren Postfächern lesen, durchsuchen und senden, genau so, wie es der gewählte Schlüssel darf.';
+
+  @override
+  String get pgMailNoAccessTitle =>
+      'Dieser Schlüssel kann noch keine E-Mails nutzen';
+
+  @override
+  String get pgMailNoAccessBody =>
+      'Erlauben Sie ihm unter E-Mail-Zugriff in den Einstellungen des Schlüssels ein Postfach, dann probieren Sie es hier aus.';
+
+  @override
+  String get pgMailNoMailboxTitle => 'Kein Postfach für diesen Schlüssel';
+
+  @override
+  String get pgMailNoMailboxBody =>
+      'Verbinden Sie ein Postfach und erlauben Sie diesem Schlüssel, es zu nutzen.';
+
+  @override
+  String get pgMailKeySettings => 'Schlüssel-Einstellungen';
+
+  @override
+  String get pgMailAsKey => 'Als Schlüssel';
+
+  @override
+  String get pgMailCompose => 'Verfassen';
+
+  @override
+  String get pgMailSearchHint => 'E-Mails durchsuchen';
+
+  @override
+  String get pgMailUnreadOnly => 'Ungelesen';
+
+  @override
+  String get pgMailEmptyFolder => 'Hier ist nichts.';
+
+  @override
+  String get pgMailNoResults => 'Keine E-Mail passt zu Ihrer Suche.';
+
+  @override
+  String get pgMailPickMessage =>
+      'Wählen Sie eine E-Mail aus, um sie zu lesen.';
+
+  @override
+  String get pgMailLoadMore => 'Mehr anzeigen';
+
+  @override
+  String get pgMailNoSubject => '(kein Betreff)';
+
+  @override
+  String get pgMailTo => 'An';
+
+  @override
+  String get pgMailCc => 'Cc';
+
+  @override
+  String get pgMailSubject => 'Betreff';
+
+  @override
+  String get pgMailBody => 'Nachricht';
+
+  @override
+  String get pgMailSend => 'Senden';
+
+  @override
+  String get pgMailSent => 'Gesendet.';
+
+  @override
+  String get pgMailDiscard => 'Verwerfen';
+
+  @override
+  String get pgMailReply => 'Antworten';
+
+  @override
+  String get pgMailReplyAll => 'Allen antworten';
+
+  @override
+  String pgMailReplyTo(String name) {
+    return 'Antwort an $name';
+  }
+
+  @override
+  String get pgMailMarkRead => 'Als gelesen markieren';
+
+  @override
+  String get pgMailMarkUnread => 'Als ungelesen markieren';
+
+  @override
+  String get pgMailFlag => 'Markieren';
+
+  @override
+  String get pgMailUnflag => 'Markierung entfernen';
+
+  @override
+  String get pgMailDelete => 'In den Papierkorb';
+
+  @override
+  String get pgMailDeleted => 'In den Papierkorb verschoben.';
+
+  @override
+  String get pgMailBack => 'Zurück zur Liste';
+
+  @override
+  String get pgMailToHint => 'name@beispiel.de, mehrere durch Kommas getrennt';
+
+  @override
+  String get pgMailNeedRecipient =>
+      'Fügen Sie mindestens einen Empfänger hinzu.';
+
+  @override
+  String get pgMailNeedBody => 'Schreiben Sie zuerst eine Nachricht.';
+
+  @override
+  String get pgMailTruncated =>
+      'Diese E-Mail ist lang; nur ihr Anfang wird gezeigt.';
+
+  @override
+  String pgMailAttachments(String count) {
+    return '$count Anhänge';
+  }
+
+  @override
+  String get pgMailToday => 'Heute';
+
+  @override
   String get pickModel => 'Modell wählen';
 
   @override

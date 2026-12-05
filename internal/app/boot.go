@@ -65,6 +65,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	d.mountCatalog(mux)
 	d.Keys.Routes(mux)
 	d.Mail.ManageRoutes(mux)
+	d.Mail.PlaygroundRoutes(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
 	d.Routing.Routes(mux, routing.RouteDeps{

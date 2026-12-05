@@ -771,3 +771,59 @@ func TestRESTAndMCP(t *testing.T) {
 		t.Fatalf("no-access tools = %+v, %v", tools, err)
 	}
 }
+
+func TestPlaygroundActsAsTheChosenKey(t *testing.T) {
+	h := newHarness(t)
+	h.imap.deliver(t, "INBOX", welcome)
+	readOnly := keyRow(t, &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
+		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}})
+	h.svc.Space = func(*http.Request) (Space, bool) { return Space{OwnerID: "u-ada", ActorID: "u-ada", IsOwner: true}, true }
+	h.svc.KeyRow = func(userID, keyID string) (*routerkeys.Row, error) {
+		if userID != "u-ada" || keyID != "k1" {
+			return nil, httpserver.New(http.StatusNotFound, "NOT_FOUND", "no key")
+		}
+		return readOnly, nil
+	}
+	mux := http.NewServeMux()
+	h.svc.PlaygroundRoutes(mux)
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	base := server.URL + "/api/v1/playground/mail/mailboxes"
+
+	resp, err := http.Get(base + "?keyId=k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var boxes struct{ Mailboxes []KeyMailbox }
+	_ = json.NewDecoder(resp.Body).Decode(&boxes)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || len(boxes.Mailboxes) != 1 || len(boxes.Mailboxes[0].Permissions) != 1 {
+		t.Fatalf("mailboxes = %d %+v", resp.StatusCode, boxes)
+	}
+	list, err := http.Get(base + "/" + h.box.ID + "/messages?keyId=k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list.Body.Close()
+	if list.StatusCode != 200 {
+		t.Fatalf("messages = %d", list.StatusCode)
+	}
+	send, err := http.Post(base+"/"+h.box.ID+"/send?keyId=k1", "application/json", strings.NewReader(`{"to":["a@example.test"],"text":"x"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	send.Body.Close()
+	if send.StatusCode != 403 || len(h.smtp.sent()) != 0 {
+		t.Fatalf("a read-only key sent from the playground: %d", send.StatusCode)
+	}
+	for _, query := range []string{"", "?keyId=other"} {
+		other, err := http.Get(base + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		other.Body.Close()
+		if other.StatusCode < 400 {
+			t.Errorf("GET %q = %d", query, other.StatusCode)
+		}
+	}
+}

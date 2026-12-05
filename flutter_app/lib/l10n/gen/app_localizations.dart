@@ -9367,6 +9367,246 @@ abstract class AppL10n {
   /// **'More'**
   String get pgGroupOther;
 
+  /// No description provided for @pgGroupServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get pgGroupServices;
+
+  /// No description provided for @capEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get capEmail;
+
+  /// No description provided for @capEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read, search and send email from your mailboxes, exactly as the chosen key may.'**
+  String get capEmailHint;
+
+  /// No description provided for @pgMailNoAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t use email yet'**
+  String get pgMailNoAccessTitle;
+
+  /// No description provided for @pgMailNoAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it to use a mailbox under Email access in the key\'s settings, then try it here.'**
+  String get pgMailNoAccessBody;
+
+  /// No description provided for @pgMailNoMailboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No mailbox for this key'**
+  String get pgMailNoMailboxTitle;
+
+  /// No description provided for @pgMailNoMailboxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a mailbox, then allow this key to use it.'**
+  String get pgMailNoMailboxBody;
+
+  /// No description provided for @pgMailKeySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Key settings'**
+  String get pgMailKeySettings;
+
+  /// No description provided for @pgMailAsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'As key'**
+  String get pgMailAsKey;
+
+  /// No description provided for @pgMailCompose.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get pgMailCompose;
+
+  /// No description provided for @pgMailSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search mail'**
+  String get pgMailSearchHint;
+
+  /// No description provided for @pgMailUnreadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get pgMailUnreadOnly;
+
+  /// No description provided for @pgMailEmptyFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get pgMailEmptyFolder;
+
+  /// No description provided for @pgMailNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No email matches your search.'**
+  String get pgMailNoResults;
+
+  /// No description provided for @pgMailPickMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an email to read it.'**
+  String get pgMailPickMessage;
+
+  /// No description provided for @pgMailLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get pgMailLoadMore;
+
+  /// No description provided for @pgMailNoSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get pgMailNoSubject;
+
+  /// No description provided for @pgMailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get pgMailTo;
+
+  /// No description provided for @pgMailCc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc'**
+  String get pgMailCc;
+
+  /// No description provided for @pgMailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get pgMailSubject;
+
+  /// No description provided for @pgMailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get pgMailBody;
+
+  /// No description provided for @pgMailSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get pgMailSend;
+
+  /// No description provided for @pgMailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent.'**
+  String get pgMailSent;
+
+  /// No description provided for @pgMailDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get pgMailDiscard;
+
+  /// No description provided for @pgMailReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get pgMailReply;
+
+  /// No description provided for @pgMailReplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply all'**
+  String get pgMailReplyAll;
+
+  /// No description provided for @pgMailReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {name}'**
+  String pgMailReplyTo(String name);
+
+  /// No description provided for @pgMailMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get pgMailMarkRead;
+
+  /// No description provided for @pgMailMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get pgMailMarkUnread;
+
+  /// No description provided for @pgMailFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get pgMailFlag;
+
+  /// No description provided for @pgMailUnflag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove flag'**
+  String get pgMailUnflag;
+
+  /// No description provided for @pgMailDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to trash'**
+  String get pgMailDelete;
+
+  /// No description provided for @pgMailDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to trash.'**
+  String get pgMailDeleted;
+
+  /// No description provided for @pgMailBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list'**
+  String get pgMailBack;
+
+  /// No description provided for @pgMailToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com, several separated by commas'**
+  String get pgMailToHint;
+
+  /// No description provided for @pgMailNeedRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one recipient.'**
+  String get pgMailNeedRecipient;
+
+  /// No description provided for @pgMailNeedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message first.'**
+  String get pgMailNeedBody;
+
+  /// No description provided for @pgMailTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is long; only its beginning is shown.'**
+  String get pgMailTruncated;
+
+  /// No description provided for @pgMailAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attachments'**
+  String pgMailAttachments(String count);
+
+  /// No description provided for @pgMailToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get pgMailToday;
+
   /// No description provided for @pickModel.
   ///
   /// In en, this message translates to:

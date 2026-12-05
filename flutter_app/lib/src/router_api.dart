@@ -234,6 +234,25 @@ class RouterApi {
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
   Future<Map<String, dynamic>> playgroundMedia(String kind, Map<String, Object?> body) => client.post('$_base/playground/media/$kind', _clean(body));
+  // The playground's Email mode: the /v1/mail calls, run as one of the person's keys.
+  String _pgMail(String keyId, String path, [Map<String, String> query = const <String, String>{}]) => Uri(
+    path: '$_base/playground/mail/mailboxes$path',
+    queryParameters: <String, String>{'keyId': keyId, ...query},
+  ).toString();
+  Future<List<Map<String, dynamic>>> pgMailboxes(String keyId) async =>
+      (((await client.get(_pgMail(keyId, '')))['mailboxes'] as List?) ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  Future<List<Map<String, dynamic>>> pgMailFolders(String keyId, String mailboxId) async =>
+      (((await client.get(_pgMail(keyId, '/$mailboxId/folders')))['folders'] as List?) ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  Future<Map<String, dynamic>> pgMailSearch(String keyId, String mailboxId, Map<String, String> query) =>
+      client.get(_pgMail(keyId, '/$mailboxId/messages', query));
+  Future<Map<String, dynamic>> pgMailRead(String keyId, String mailboxId, String messageId) =>
+      client.get(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'));
+  Future<Map<String, dynamic>> pgMailSend(String keyId, String mailboxId, Map<String, Object?> body) => client.post(_pgMail(keyId, '/$mailboxId/send'), body);
+  Future<Map<String, dynamic>> pgMailReply(String keyId, String mailboxId, String messageId, Map<String, Object?> body) =>
+      client.post(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}/reply'), body);
+  Future<Map<String, dynamic>> pgMailUpdate(String keyId, String mailboxId, String messageId, Map<String, Object?> body) =>
+      client.patch(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'), body);
+  Future<void> pgMailDelete(String keyId, String mailboxId, String messageId) => client.delete(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'));
   Future<Map<String, dynamic>> playgroundVideo(String id) => client.get('$_base/playground/videos/$id');
   Future<Map<String, dynamic>> playgroundVideoContent(String id) => client.get('$_base/playground/videos/$id/content');
 

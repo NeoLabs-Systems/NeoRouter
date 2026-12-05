@@ -3411,6 +3411,60 @@
   "pgGroupListen": "Listen",
   "pgGroupLookup": "Look up",
   "pgGroupOther": "More",
+  "pgGroupServices": "Services",
+  "capEmail": "Email",
+  "capEmailHint": "Read, search and send email from your mailboxes, exactly as the chosen key may.",
+  "pgMailNoAccessTitle": "This key can't use email yet",
+  "pgMailNoAccessBody": "Allow it to use a mailbox under Email access in the key's settings, then try it here.",
+  "pgMailNoMailboxTitle": "No mailbox for this key",
+  "pgMailNoMailboxBody": "Connect a mailbox, then allow this key to use it.",
+  "pgMailKeySettings": "Key settings",
+  "pgMailAsKey": "As key",
+  "pgMailCompose": "Write",
+  "pgMailSearchHint": "Search mail",
+  "pgMailUnreadOnly": "Unread",
+  "pgMailEmptyFolder": "Nothing here.",
+  "pgMailNoResults": "No email matches your search.",
+  "pgMailPickMessage": "Choose an email to read it.",
+  "pgMailLoadMore": "Show more",
+  "pgMailNoSubject": "(no subject)",
+  "pgMailTo": "To",
+  "pgMailCc": "Cc",
+  "pgMailSubject": "Subject",
+  "pgMailBody": "Message",
+  "pgMailSend": "Send",
+  "pgMailSent": "Sent.",
+  "pgMailDiscard": "Discard",
+  "pgMailReply": "Reply",
+  "pgMailReplyAll": "Reply all",
+  "pgMailReplyTo": "Reply to {name}",
+  "@pgMailReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pgMailMarkRead": "Mark as read",
+  "pgMailMarkUnread": "Mark as unread",
+  "pgMailFlag": "Flag",
+  "pgMailUnflag": "Remove flag",
+  "pgMailDelete": "Move to trash",
+  "pgMailDeleted": "Moved to trash.",
+  "pgMailBack": "Back to the list",
+  "pgMailToHint": "name@example.com, several separated by commas",
+  "pgMailNeedRecipient": "Add at least one recipient.",
+  "pgMailNeedBody": "Write a message first.",
+  "pgMailTruncated": "This email is long; only its beginning is shown.",
+  "pgMailAttachments": "{count} attachments",
+  "@pgMailAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pgMailToday": "Today",
   "pickModel": "Choose a model",
   "mascotIdle": "Ready for requests",
   "mascotAsleep": "Resting: no requests for a while",

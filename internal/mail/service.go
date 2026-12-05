@@ -58,6 +58,8 @@ type Service struct {
 	Space func(r *http.Request) (Space, bool)
 	// Require wraps a management handler with a team permission check.
 	Require func(permission string) func(http.Handler) http.Handler
+	// KeyRow reads one of a person's router keys, for the playground.
+	KeyRow func(userID, keyID string) (*routerkeys.Row, error)
 	// MaxBodyBytes bounds JSON bodies (0: 32 MB, room for attachments).
 	MaxBodyBytes int64
 

@@ -428,6 +428,7 @@ func (d *deps) build(ctx context.Context) error {
 	mailSvc.ConsumeRPM = keys.ConsumeRPM
 	mailSvc.Space = mailSpace
 	mailSvc.Require = requirePermissionFunc()
+	mailSvc.KeyRow = keys.Row
 	d.Mail = mailSvc
 	keys.MailboxesOwned = mailSvc.Owned
 	keys.MailboxExists = mailSvc.Exists

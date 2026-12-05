@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_model_picker.dart';
+import 'main_playground_mail.dart';
 import 'main_playground_media.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
@@ -82,10 +83,13 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         // Every routable kind, set up or not, so each one can be tried or
         // connected from here. Live voice is a WebSocket for apps, not a playground.
         _modes = sortCapabilities((results[1] as List<CapabilitySummary>).where((item) => item.routable && item.id != 'live').toList());
+        // Email is no kind of model: it uses the key's mailboxes, so it is always offered.
+        _modes.add(CapabilitySummary(<String, dynamic>{'id': 'email', 'total': 1, 'routable': true}));
         if (!_modes.any((mode) => mode.id == _mode)) _mode = 'chat';
         // ?page=playground&mode=image opens a mode directly.
         final linked = Uri.base.queryParameters['mode'];
         if (linked != null && _modes.any((mode) => mode.id == linked)) _mode = linked;
+        if (_mode == 'email') _preferMailKey();
       });
     } catch (_) {
       // Without capabilities the chat mode still works.
@@ -225,6 +229,13 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
           )
         : _mode == 'chat'
         ? _chat(context)
+        : _mode == 'email'
+        ? MailPlayground(
+            controller: widget.controller,
+            keys: _keys,
+            keyId: _keyId!,
+            onKey: (value) => setState(() => _keyId = value),
+          )
         : MediaPlayground(
             controller: widget.controller,
             kind: _mode,
@@ -262,7 +273,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
                       children: <Widget>[
                         Text(t.playgroundTitle, style: displayTitleStyle(palette, size: 24)),
                         // The other modes explain themselves above their input.
-                        if (_mode == 'chat') ...<Widget>[
+                        if (_mode == 'chat' || _mode == 'email') ...<Widget>[
                           const SizedBox(height: 4),
                           Text(mode.description(t), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.textSoft, height: 1.4)),
                         ],
@@ -320,7 +331,15 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
     _mode = value;
     // A specific model belongs to one kind; each mode starts on auto.
     if (!_model.startsWith('auto')) _model = 'auto';
+    if (value == 'email') _preferMailKey();
   });
+
+  // Email opens on a key that may use mail, when the chosen one may not.
+  void _preferMailKey() {
+    if (_keys.where((key) => key.id == _keyId).firstOrNull?.mailAccess != null) return;
+    final withMail = _keys.where((key) => key.mailAccess != null).firstOrNull;
+    if (withMail != null) _keyId = withMail.id;
+  }
 
   Widget _chat(BuildContext context) {
     final t = AppL10n.of(context);
@@ -735,6 +754,7 @@ const List<(String, List<String>)> _modeGroups = <(String, List<String>)>[
   ('create', <String>['image', 'video', 'speech', 'audio']),
   ('listen', <String>['transcription', 'live']),
   ('lookup', <String>['search', 'weather']),
+  ('services', <String>['email']),
 ];
 
 String _groupLabel(AppL10n t, String group) => switch (group) {
@@ -742,6 +762,7 @@ String _groupLabel(AppL10n t, String group) => switch (group) {
   'create' => t.pgGroupCreate,
   'listen' => t.pgGroupListen,
   'lookup' => t.pgGroupLookup,
+  'services' => t.pgGroupServices,
   _ => t.pgGroupOther,
 };
 
