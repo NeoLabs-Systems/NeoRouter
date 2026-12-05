@@ -67,6 +67,20 @@ func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, s
 	if tools, ok := body.Get("tools"); ok && len(quirks.StripSchemaKeys) > 0 {
 		body.Set("tools", chatStripSchemaKeys(tools, quirks.StripSchemaKeys))
 	}
+	// A provider that publishes the reasoning_effort values it takes must not see
+	// one it rejects: the client's vocabulary is mapped to the fallback instead
+	// of coming back as a 400 (which also walks that model's cooldown ladder).
+	if len(quirks.ReasoningEfforts) > 0 {
+		if effort, ok := body.Get("reasoning_effort"); ok {
+			if text, isText := effort.(string); isText && !chatInList(quirks.ReasoningEfforts, text) {
+				fallback := quirks.ReasoningEffortFallback
+				if fallback == "" {
+					fallback = quirks.ReasoningEfforts[len(quirks.ReasoningEfforts)-1]
+				}
+				body.Set("reasoning_effort", fallback)
+			}
+		}
+	}
 	if quirks.MinMaxTokens > 0 {
 		if value, ok := chatNumber(body, "max_tokens"); ok {
 			if value < float64(quirks.MinMaxTokens) {
