@@ -21,6 +21,7 @@ package copilot
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -80,11 +81,11 @@ const (
 
 // ErrNoPlan is the failure of a GitHub account that has no Copilot plan, or
 // whose sign-in was revoked.
-var ErrNoPlan = fmt.Errorf(msgNoPlan)
+var ErrNoPlan = errors.New(msgNoPlan)
 
 // ErrNoSignIn is the failure of a connection whose stored secret is not a
 // sign-in this flow can use.
-var ErrNoSignIn = fmt.Errorf(msgNoSignIn)
+var ErrNoSignIn = errors.New(msgNoSignIn)
 
 // DeviceCodeURL is where a sign-in is started.
 func DeviceCodeURL() string {
@@ -307,7 +308,7 @@ func (s *Service) PollDeviceLogin(ctx context.Context, deviceCode string) (statu
 	case "expired_token":
 		return StatusExpired, "", nil
 	case "access_denied":
-		return "", "", fmt.Errorf(msgRefused)
+		return "", "", errors.New(msgRefused)
 	}
 	if data.Description != "" {
 		return "", "", fmt.Errorf("%s: %s", msgRefused, data.Description)

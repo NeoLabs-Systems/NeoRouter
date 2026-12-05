@@ -13,7 +13,6 @@ import (
 	"io"
 	"iter"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/llm/transport"
@@ -230,7 +229,6 @@ func (e streamError) Error() string { return e.message }
 type frameReader struct {
 	body io.Reader
 	rest []byte
-	once sync.Once
 }
 
 // next returns the frames available from the next read.

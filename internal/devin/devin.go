@@ -17,8 +17,6 @@ func APIURL() string {
 }
 
 // apiURL is the internal alias kept for symmetry with Host/WebappURL.
-func apiURL() string { return APIURL() }
-
 // Host returns the Connect-proto transport base URL.
 func Host() string {
 	if v := strings.TrimSpace(os.Getenv("DEVIN_HOST")); v != "" {

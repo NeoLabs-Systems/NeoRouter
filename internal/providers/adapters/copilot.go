@@ -47,6 +47,7 @@ func newCopilot(def providers.Definition, deps providers.AdapterDeps, signIn Cop
 	}
 	adapter.self = adapter
 	adapter.supported = providers.Of(providers.CapChat)
+	adapter.auth = adapter.authHeaders
 	return adapter
 }
 
