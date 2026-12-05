@@ -518,7 +518,7 @@ func TestAppKeyAndCreator(t *testing.T) {
 		t.Fatal("createdBy is empty")
 	}
 	// Removing the key takes it off the list.
-	if err := keys.Remove("u", key.ID); err != nil {
+	if err := keys.Remove(Space{OwnerID: "u", ActorID: "u"}, key.ID); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 	if listed, _ := keys.List("u"); len(listed) != 0 {
@@ -574,6 +574,56 @@ func mustJSONKey(t *testing.T, key *PublicKey) string {
 		t.Fatalf("marshal: %v", err)
 	}
 	return string(encoded)
+}
+
+func TestATeamMemberOnlyDestroysItsOwnKeys(t *testing.T) {
+	keys := newKeys(t)
+	// A second account joins the owner's space as a member.
+	if _, err := keys.DB.W.ExecContext(context.Background(),
+		`INSERT INTO users (id, username, email, password_hash, role) VALUES ('m', 'm', 'm@example.test', 'x', 'user')`); err != nil {
+		t.Fatalf("insert member: %v", err)
+	}
+	member := Space{OwnerID: "u", ActorID: "m"}
+	owner := Space{OwnerID: "u", ActorID: "u"}
+
+	// The owner's key, made by the owner.
+	ownerKey := decode[struct {
+		Key PublicKey `json:"key"`
+	}](t, call(t, keys, http.MethodPost, "/api/v1/keys", `{"name":"owner"}`)).Key
+
+	// The member's own key: created in the owner's space, stamped with the actor.
+	keys.Space = func(context.Context) (Space, bool) { return member, true }
+	memberKey := decode[struct {
+		Key PublicKey `json:"key"`
+	}](t, call(t, keys, http.MethodPost, "/api/v1/keys", `{"name":"member"}`)).Key
+
+	// The member cannot destroy the owner's key, by either route.
+	if err := keys.Remove(member, ownerKey.ID); err == nil {
+		t.Fatal("a member deleted the owner's key")
+	}
+	if _, err := keys.Revoke(member, ownerKey.ID); err == nil {
+		t.Fatal("a member revoked the owner's key")
+	}
+	if _, err := keys.Update(member, ownerKey.ID, Input{Name: Field[string]{Set: true, Value: stringPtr("hijacked")}}); err == nil {
+		t.Fatal("a member changed the owner's key")
+	}
+	// ...and the owner's key is untouched.
+	if row, err := keys.Row("u", ownerKey.ID); err != nil || row.RevokedAt != nil || row.Name != "owner" {
+		t.Fatalf("owner key after the member's attempts = %+v, %v", row, err)
+	}
+
+	// The member may destroy the key it created itself.
+	if _, err := keys.Update(member, memberKey.ID, Input{Name: Field[string]{Set: true, Value: stringPtr("renamed")}}); err != nil {
+		t.Fatalf("a member could not change its own key: %v", err)
+	}
+	if err := keys.Remove(member, memberKey.ID); err != nil {
+		t.Fatalf("a member could not delete its own key: %v", err)
+	}
+
+	// The owner still destroys any key in their space.
+	if err := keys.Remove(owner, ownerKey.ID); err != nil {
+		t.Fatalf("the owner could not delete their own key: %v", err)
+	}
 }
 
 func TestAuthenticateRejectsForeignTokens(t *testing.T) {
