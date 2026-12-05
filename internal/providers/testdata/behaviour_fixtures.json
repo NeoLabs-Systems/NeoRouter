@@ -7273,8 +7273,8 @@
         "id": "per-token-unit",
         "pricing": {
           "unit": "token",
-          "prompt": 0.000002,
-          "completion": 0.000004
+          "prompt": 2e-06,
+          "completion": 4e-06
         }
       },
       "overrides": {},
@@ -7302,8 +7302,8 @@
           "id": "per-token-unit",
           "pricing": {
             "unit": "token",
-            "prompt": 0.000002,
-            "completion": 0.000004
+            "prompt": 2e-06,
+            "completion": 4e-06
           }
         }
       }
@@ -10575,7 +10575,7 @@
       "expect": {
         "id": "custom_openai",
         "label": "Custom OpenAI-compatible",
-        "description": "Any endpoint that speaks /v1/chat/completions (vLLM, LiteLLM, TGI, proxies, …).",
+        "description": "Any endpoint that speaks /v1/chat/completions (vLLM, LiteLLM, TGI, proxies, \u2026).",
         "category": "custom",
         "website": null,
         "keyUrl": null,
@@ -11307,7 +11307,7 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Runs on a partner’s free connections.",
+          "note": "Runs on a partner\u2019s free connections.",
           "source": null,
           "checkedAt": null,
           "flatRate": null,
@@ -11663,7 +11663,7 @@
       "expect": {
         "id": "sealion",
         "label": "SEA-LION",
-        "description": "AI Singapore’s Southeast Asian language models; a free trial key, 10 requests a minute.",
+        "description": "AI Singapore\u2019s Southeast Asian language models; a free trial key, 10 requests a minute.",
         "category": "free",
         "website": "https://sea-lion.ai",
         "keyUrl": "https://playground.sea-lion.ai",
@@ -11731,7 +11731,7 @@
       "expect": {
         "id": "longcat",
         "label": "LongCat",
-        "description": "Meituan’s LongCat models; prepaid, no free tier.",
+        "description": "Meituan\u2019s LongCat models; prepaid, no free tier.",
         "category": "paid",
         "website": "https://longcat.chat",
         "keyUrl": "https://longcat.chat/platform/api_keys",
@@ -11867,7 +11867,7 @@
       "expect": {
         "id": "reka",
         "label": "Reka",
-        "description": "Reka’s own models plus open models; prepaid.",
+        "description": "Reka\u2019s own models plus open models; prepaid.",
         "category": "paid",
         "website": "https://reka.ai",
         "keyUrl": "https://developer.reka.ai/keys",
@@ -11901,7 +11901,7 @@
       "expect": {
         "id": "qianfan",
         "label": "Baidu Qianfan",
-        "description": "Baidu’s ERNIE and hosted open models, billed in CNY.",
+        "description": "Baidu\u2019s ERNIE and hosted open models, billed in CNY.",
         "category": "paid",
         "website": "https://cloud.baidu.com/product-s/qianfan_home",
         "keyUrl": "https://console.bce.baidu.com/iam/#/iam/apikey/list",
@@ -11935,7 +11935,7 @@
       "expect": {
         "id": "volcengine",
         "label": "Volcengine Ark",
-        "description": "ByteDance’s Doubao and hosted open models, billed in CNY.",
+        "description": "ByteDance\u2019s Doubao and hosted open models, billed in CNY.",
         "category": "paid",
         "website": "https://www.volcengine.com/product/ark",
         "keyUrl": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
@@ -11969,7 +11969,7 @@
       "expect": {
         "id": "xfyun",
         "label": "iFlytek Spark",
-        "description": "iFlytek’s Spark models; Spark Lite is free.",
+        "description": "iFlytek\u2019s Spark models; Spark Lite is free.",
         "category": "paid",
         "website": "https://xinghuo.xfyun.cn",
         "keyUrl": "https://console.xfyun.cn/services/cbm",
@@ -12071,7 +12071,7 @@
       "expect": {
         "id": "radeon",
         "label": "AMD Radeon Cloud",
-        "description": "AMD’s free model API on its China site, with a daily cap.",
+        "description": "AMD\u2019s free model API on its China site, with a daily cap.",
         "category": "free",
         "website": "https://developer.amd.com.cn/radeon/",
         "keyUrl": "https://developer.amd.com.cn/radeon/",
@@ -12105,7 +12105,7 @@
       "expect": {
         "id": "agnes",
         "label": "Agnes AI",
-        "description": "Agnes’ own models; the Flash models are free during a promotion.",
+        "description": "Agnes\u2019 own models; the Flash models are free during a promotion.",
         "category": "free",
         "website": "https://agnes-ai.com",
         "keyUrl": "https://platform.agnes-ai.com",
@@ -12207,7 +12207,7 @@
       "expect": {
         "id": "aion",
         "label": "Aion Labs",
-        "description": "Aion Labs’ roleplay and storytelling models with a small daily free allowance.",
+        "description": "Aion Labs\u2019 roleplay and storytelling models with a small daily free allowance.",
         "category": "free",
         "website": "https://www.aionlabs.ai",
         "keyUrl": "https://www.aionlabs.ai/app/api-keys/",
@@ -12580,7 +12580,7 @@
       "id": "clod",
       "expect": {
         "id": "clod",
-        "label": "CLōD",
+        "label": "CL\u014dD",
         "description": "Low-cost inference for 50+ models; 100 free requests a day on 8 open models.",
         "category": "aggregator",
         "website": "https://clod.io",
@@ -12615,7 +12615,7 @@
       "expect": {
         "id": "dreamprompting",
         "label": "DreamPrompting",
-        "description": "Free router over providers’ free tiers; every model is free within a daily quota.",
+        "description": "Free router over providers\u2019 free tiers; every model is free within a daily quota.",
         "category": "free",
         "website": "https://dreamprompting.com",
         "keyUrl": "https://dreamprompting.com/account",
@@ -13384,6 +13384,40 @@
           "note": "Only GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash are free; newer Flash models such as GLM-5.3-Flash are paid.",
           "source": "https://docs.z.ai/guides/overview/pricing",
           "checkedAt": "2026-10-28",
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
+    },
+    {
+      "id": "workbuddy",
+      "expect": {
+        "id": "workbuddy",
+        "label": "WorkBuddy",
+        "description": "Tencent's WorkBuddy plan: GPT, Gemini, Grok, GLM, Kimi and DeepSeek models through a ck_ API key.",
+        "category": "plan",
+        "website": "https://www.workbuddy.ai",
+        "keyUrl": "https://www.workbuddy.ai/profile/keys",
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://www.workbuddy.ai/v2",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": null,
+        "billing": {
+          "defaultMode": "plan",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Answered by the WorkBuddy plan's credits; a model the product config prices at x0.00 costs nothing.",
+          "source": "https://www.workbuddy.ai/",
+          "checkedAt": "2026-12-04",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,

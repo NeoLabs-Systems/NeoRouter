@@ -54,6 +54,7 @@ var ChatAdapterNames = []providers.AdapterName{
 	providers.AdapterCloudflare,
 	providers.AdapterCodex,
 	providers.AdapterNous,
+	providers.AdapterWorkBuddy,
 	providers.AdapterLocalRuntime,
 }
 
@@ -75,6 +76,8 @@ func (f *Factory) NewAdapter(def providers.Definition, deps providers.AdapterDep
 	case providers.AdapterCodex:
 		f.once.Do(func() { f.prompt = &codexInstructions{} })
 		return newCodex(def, deps, f.Codex, f.PersistCodexSecret, f.prompt), nil
+	case providers.AdapterWorkBuddy:
+		return newWorkBuddy(def, deps), nil
 	case providers.AdapterNous:
 		isSignedIn := f.NousIsSignedIn
 		if isSignedIn == nil {
