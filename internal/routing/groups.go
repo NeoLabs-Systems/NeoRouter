@@ -454,10 +454,13 @@ func groupPreference(group *Group, entry *Entry, affinityRef *int64) int {
 	if group == nil || group.PreferredAccount == nil {
 		return 0
 	}
-	if affinityRef != nil && entry.Ref == *affinityRef {
+	// The preferred account ranks first even for a conversation that already
+	// spilled to the fallback: affinity keeps an upstream prompt cache warm, but
+	// it must not pin a session to the fallback for the whole affinity TTL.
+	if entry.AccountID == *group.PreferredAccount {
 		return 0
 	}
-	if entry.AccountID == *group.PreferredAccount {
+	if affinityRef != nil && entry.Ref == *affinityRef {
 		return 1
 	}
 	return 2

@@ -247,8 +247,11 @@ func TestASmartAliasSpillsAtTheAccountLimitAndKeepsTheRouteWarm(t *testing.T) {
 	f.svc.RememberAffinity(burstPlan.AffinityScope, "overflow-session", overflow, now)
 	release()
 	f.limits.set("a", StatedLimits{})
-	if choice := makePlan("pool:work", func(opts *PlanOptions) { opts.SessionID = "overflow-session" }).Next(NextOptions{Now: now}); choice == nil || choice.Entry.AccountID != "b" {
-		t.Fatalf("an active conversation keeps its endpoint: %v", choice)
+	// A preferred account outranks sticky affinity: the conversation that spilled
+	// to b returns to a as soon as a can serve again. Affinity still decides
+	// between members that are not the preferred one.
+	if choice := makePlan("pool:work", func(opts *PlanOptions) { opts.SessionID = "overflow-session" }).Next(NextOptions{Now: now}); choice == nil || choice.Entry.AccountID != "a" {
+		t.Fatalf("the preferred account wins over a spilled conversation's affinity: %v", choice)
 	}
 	if choice := makePlan("pool:work").Next(NextOptions{Now: now}); choice == nil || choice.Entry.AccountID != "a" {
 		t.Fatalf("a new conversation goes back to the preferred account: %v", choice)
