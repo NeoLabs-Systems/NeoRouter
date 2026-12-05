@@ -23,7 +23,12 @@
   <a href="https://discord.gg/f59rg2RwUT"><img src="https://img.shields.io/badge/Join%20NeoLabs-Discord-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the NeoLabs Discord"></a>
 </p>
 
-https://github.com/user-attachments/assets/f42be679-1e12-4cb1-9c00-d0f3c15bf403
+
+
+https://github.com/user-attachments/assets/d8180dee-dbde-4d24-b528-d8a8c1495f99
+
+
+
 
 
 <table>
