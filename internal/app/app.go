@@ -161,7 +161,9 @@ func (d *deps) handler() http.Handler {
 	// The gateway streams, so it is mounted outside the compression middleware
 	// and gets its own body limit.
 	root := http.NewServeMux()
-	root.Handle("/v1/", httpserver.MethodFallback(d.gatewayMux))
+	gateway := httpserver.MethodFallback(d.gatewayMux)
+	root.Handle("/v1/", gateway)
+	root.Handle("/ws/", gateway) // Gemini Live uses the provider's WebSocket paths.
 	// Management API requests are counted by feature group (the manifest's
 	// features); the paths outside /api/v1/ pass straight through.
 	root.Handle("/", httpserver.Gzip(httpserver.MethodFallback(d.telemetry.APIUsage("/api/v1/")(inner))))

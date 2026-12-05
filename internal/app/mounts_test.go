@@ -1,11 +1,16 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/NeoLabs-Systems/neolabs-go/wsclient"
 )
 
 // postJSON sends a management request with an optional bearer token.
@@ -19,6 +24,36 @@ func postJSON(t *testing.T, a *App, target, body, token string) *httptest.Respon
 	rec := httptest.NewRecorder()
 	a.Handler.ServeHTTP(rec, req)
 	return rec
+}
+
+func TestGeminiLiveWebSocketMount(t *testing.T) {
+	a := openSignInApp(t, nil, nil)
+	a.register(t)
+	created := a.call(t, http.MethodPost, "/api/v1/keys", `{"name":"Gemini Live test"}`)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("create key: got %d, want %d", created.Code, http.StatusCreated)
+	}
+	secret, _ := decodeJSONBody(t, created)["secret"].(string)
+	if secret == "" {
+		t.Fatal("created key has no secret")
+	}
+
+	server := httptest.NewServer(a.Handler)
+	defer server.Close()
+	for _, version := range []string{"v1alpha", "v1beta"} {
+		t.Run(version, func(t *testing.T) {
+			path := "/ws/google.ai.generativelanguage." + version + ".GenerativeService.BidiGenerateContent"
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			conn, err := wsclient.Dial(ctx, server.URL+path+"?key="+url.QueryEscape(secret), wsclient.Options{})
+			if err != nil {
+				t.Fatalf("Gemini Live handshake: %v", err)
+			}
+			if err := conn.Close(wsclient.CloseNormal, ""); err != nil {
+				t.Fatalf("close Gemini Live connection: %v", err)
+			}
+		})
+	}
 }
 
 // TestManagementRoutesRequireSession pins the dashboard-only endpoints behind
