@@ -16,27 +16,50 @@ connected and falls back to another model when one fails.
    (Keys), or let your app ask for one with OAuth (see "Getting a key from an app").
 2. Point any OpenAI or Anthropic SDK at `https://neorouter.example.com/v1` with that key.
 3. Use `"model": "auto"` unless you need a specific model.
+4. Stream whenever your app can (`"stream": true`). See "Use streaming".
 
 ```bash
-curl https://neorouter.example.com/v1/chat/completions \
+curl -N https://neorouter.example.com/v1/chat/completions \
   -H "Authorization: Bearer $NEOROUTER_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+  -d '{"model": "auto", "stream": true, "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 ```python
 import os
 from openai import OpenAI
 client = OpenAI(base_url="https://neorouter.example.com/v1", api_key=os.environ["NEOROUTER_KEY"])
-reply = client.chat.completions.create(model="auto", messages=[{"role": "user", "content": "Hello"}])
+stream = client.chat.completions.create(model="auto", stream=True, messages=[{"role": "user", "content": "Hello"}])
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
 ```
 
 ```python
 import os
 from anthropic import Anthropic
 client = Anthropic(base_url="https://neorouter.example.com", api_key=os.environ["NEOROUTER_KEY"])  # the SDK appends /v1
-reply = client.messages.create(model="auto", max_tokens=1024, messages=[{"role": "user", "content": "Hello"}])
+with client.messages.stream(model="auto", max_tokens=1024, messages=[{"role": "user", "content": "Hello"}]) as stream:
+    for text in stream.text_stream:
+        print(text, end="", flush=True)
 ```
+
+## Use streaming
+
+Apps should stream chat requests whenever they can: `"stream": true` for
+Chat Completions, Messages and Responses.
+
+- **Faster.** Text shows as it is written, not after the whole answer.
+- **Fewer timeouts.** Without streaming the connection stays silent until the
+  answer is complete. Free and reasoning models can take minutes, long enough
+  for a client, proxy or load balancer to give up.
+- **Fallback still works.** A stream is only committed once the first real
+  output arrives, so a provider that fails before that is replaced without your
+  stream noticing.
+
+Without streaming, set a client timeout of several minutes. The routing stats
+arrive at the end of the stream as `: neorouter {…}` (see "Routing stats in
+the answer").
 
 ## Authentication
 
@@ -157,7 +180,7 @@ All optional. None can widen the key's policy.
 
 ### POST /v1/chat/completions
 
-OpenAI Chat Completions. Supports `stream`, `tools` / `tool_choice`,
+OpenAI Chat Completions. Supports `stream` (use it when you can), `tools` / `tool_choice`,
 images in content parts, `response_format`, `max_tokens`, `temperature`
 and the other usual fields. Response and stream chunks have the OpenAI shape.
 
