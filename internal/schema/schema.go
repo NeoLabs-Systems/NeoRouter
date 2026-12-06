@@ -40,11 +40,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+6)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+7)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -262,8 +262,17 @@ func Verify(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 
+	// Tables that existed in baseline.sql and were intentionally dropped by a
+	// later Go migration are absent on databases at or past that version.
+	retiredTables := map[string]int{
+		"local_models": 48,
+	}
+
 	var problems []string
 	for table, cols := range want {
+		if droppedAt, ok := retiredTables[table]; ok && version >= droppedAt {
+			continue
+		}
 		got, ok := have[table]
 		if !ok {
 			problems = append(problems, "missing table "+table)
@@ -405,6 +414,21 @@ func adminProvisioning(ctx context.Context, tx *sql.Tx) error {
 	}
 	if _, err := tx.ExecContext(ctx, account.LoginTokensSchema); err != nil {
 		return fmt.Errorf("schema: admin provisioning tokens: %w", err)
+	}
+	return nil
+}
+
+// removeLocalModels (step 48) drops the retired built-in local model hosting
+// table, any neorouter_local provider accounts (cascading their models and
+// limits), and the local_models_access setting.
+func removeLocalModels(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+DROP TABLE IF EXISTS local_models;
+DELETE FROM provider_accounts WHERE definition_id = 'neorouter_local';
+DELETE FROM settings WHERE key = 'local_models_access';
+`)
+	if err != nil {
+		return fmt.Errorf("schema: remove local models: %w", err)
 	}
 	return nil
 }

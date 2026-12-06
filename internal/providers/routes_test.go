@@ -119,17 +119,8 @@ func TestRoutesDefinitions(t *testing.T) {
 	if seen["neorouter_peer"] {
 		t.Fatalf("a pool partner is not offered by hand")
 	}
-	if !seen["custom_openai"] || !seen["neorouter_local"] {
+	if !seen["custom_openai"] {
 		t.Fatalf("definitions = %v", seen)
-	}
-	// The local models are offered only when an admin shares them and some are
-	// installed.
-	hidden := newRouteHarness(t, func(service *Service) {
-		service.LocalModels = fakeLocalModels{allowed: false, offered: false}
-	})
-	response = hidden.do(t, http.MethodGet, "/api/v1/providers/definitions", "member", nil)
-	if strings.Contains(response.Body.String(), "neorouter_local") {
-		t.Fatalf("local models were offered: %s", response.Body.String())
 	}
 }
 
@@ -259,14 +250,6 @@ func TestRoutesProbeAndCreateChecks(t *testing.T) {
 	}
 	if mode, _ := decodeBody(t, freeTier)["account"].(map[string]any)["classification"].(string); mode != "free" {
 		t.Fatalf("classification = %s", mode)
-	}
-	// Local models are an admin's decision, and the API says so.
-	harness.service.LocalModels = fakeLocalModels{allowed: false, offered: false}
-	local := harness.do(t, http.MethodPost, "/api/v1/providers/accounts", "member", map[string]any{
-		"definitionId": "neorouter_local",
-	})
-	if local.Code != http.StatusForbidden || errorOf(t, local) != "LOCAL_MODELS_NOT_SHARED" {
-		t.Fatalf("local = %d %s", local.Code, local.Body.String())
 	}
 }
 

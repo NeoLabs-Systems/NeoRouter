@@ -2017,65 +2017,6 @@
     "quirks": {}
   },
   {
-    "id": "neorouter_local",
-    "label": "NeoRouter Local",
-    "description": "Models running on this server, managed by your admin.",
-    "category": "local",
-    "adapter": "local_runtime",
-    "capabilities": [
-      "chat"
-    ],
-    "media": {
-      "embed": true,
-      "speech": true,
-      "transcribe": true
-    },
-    "live": [],
-    "baseUrl": "",
-    "editableBaseUrl": false,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": true,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Runs on this server: requests cost nothing."
-    },
-    "limits": {
-      "pool": "model",
-      "account": {},
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {
-      "timeoutMs": 600000
-    }
-  },
-  {
     "id": "nous",
     "label": "Nous Research",
     "description": "Hermes models via the Nous Portal inference API.",

@@ -18,7 +18,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
-	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/proxies"
@@ -138,7 +137,6 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	d.Settings.Routes(admin)
 	d.mountAdminUsers(admin)
 	(&proxies.Routes{Svc: d.Proxies, Log: d.log, Admin: adminGate(d.Auth)}).Mount(admin)
-	(&localmodels.Routes{Svc: d.Local, Log: d.log, Admin: adminGate(d.Auth), UserID: auth.Actor}).Mount(admin)
 	d.Updates.Routes(admin, func(next http.Handler) http.Handler { return next })
 	d.mountMetadataRefresh(admin)
 	d.mountTelemetryStatus(admin)

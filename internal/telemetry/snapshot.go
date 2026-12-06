@@ -39,7 +39,6 @@ func Snapshots(c *neoanalytics.Client, db *sql.DB, privacyFilter func(context.Co
 		}
 		props := neoanalytics.Props{}
 		for name, query := range map[string]string{
-			"local_models":     `SELECT 1 FROM local_models WHERE status = 'installed'`,
 			"pools":            `SELECT 1 FROM pool_shared_accounts UNION ALL SELECT 1 FROM provider_accounts WHERE definition_id = 'neorouter_peer'`,
 			"mail":             `SELECT 1 FROM mailboxes`,
 			"proxies":          `SELECT 1 FROM outbound_proxies WHERE enabled = 1`,

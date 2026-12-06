@@ -195,7 +195,7 @@ instead of pretending:
 
 The server is compiled in a `golang:1.27-trixie` stage into one static binary
 (`CGO_ENABLED=0`, pure-Go SQLite) and runs on `debian:trixie-slim` with
-`ffmpeg`, `libgomp1` (for local llama.cpp models) and `tini` as PID 1. The
+`ffmpeg` and `tini` as PID 1. The
 dashboard (`flutter_app/build/web`) is copied from the checkout: releases build
 and commit it, so the image never downloads it. If you changed the Flutter app,
 or your checkout has no bundle yet, build it first:

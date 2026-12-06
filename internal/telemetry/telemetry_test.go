@@ -344,7 +344,7 @@ func TestSnapshotsAndOnboarding(t *testing.T) {
 				}
 			}
 		case EventFeaturesInUse:
-			if e.Props["privacy_filter"] != "true" || e.Props["local_models"] != "false" || e.Props["pools"] != "false" {
+			if e.Props["privacy_filter"] != "true" || e.Props["pools"] != "false" {
 				t.Fatalf("features = %v", e.Props)
 			}
 		}

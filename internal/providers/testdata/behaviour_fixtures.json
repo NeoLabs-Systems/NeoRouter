@@ -10707,40 +10707,6 @@
       }
     },
     {
-      "id": "neorouter_local",
-      "expect": {
-        "id": "neorouter_local",
-        "label": "NeoRouter Local",
-        "description": "Models running on this server, managed by your admin.",
-        "category": "local",
-        "website": null,
-        "keyUrl": null,
-        "capabilities": [
-          "chat"
-        ],
-        "baseUrl": "",
-        "editableBaseUrl": false,
-        "keyOptional": true,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Runs on this server: requests cost nothing.",
-          "source": null,
-          "checkedAt": null,
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": false,
-          "planNote": null
-        }
-      }
-    },
-    {
       "id": "nous",
       "expect": {
         "id": "nous",

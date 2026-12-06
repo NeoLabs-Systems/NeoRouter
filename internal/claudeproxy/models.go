@@ -371,7 +371,7 @@ func SelectPickerOptions(cfg Config, catalog []CatalogModel) []PickerOption {
 	}
 	isLocalProvider := func(ownedBy string) bool {
 		switch strings.ToLower(ownedBy) {
-		case "neorouter-local", "neorouter_local", "ollama", "lmstudio", "vllm", "llamacpp", "llama-cpp", "jan", "localai":
+		case "ollama", "lmstudio", "vllm", "llamacpp", "llama-cpp", "jan", "localai":
 			return true
 		}
 		return false

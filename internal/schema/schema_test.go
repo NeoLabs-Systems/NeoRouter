@@ -38,8 +38,8 @@ func TestEnsureFreshAndIdempotent(t *testing.T) {
 	if want := len(Steps()); uv != want {
 		t.Fatalf("user_version = %d, want %d", uv, want)
 	}
-	if uv != 47 || BaselineVersion() != 41 {
-		t.Fatalf("baseline version = %d (steps %d), want 41 and 47", BaselineVersion(), uv)
+	if uv != 48 || BaselineVersion() != 41 {
+		t.Fatalf("baseline version = %d (steps %d), want 41 and 48", BaselineVersion(), uv)
 	}
 	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings"} {
 		var name string
@@ -84,8 +84,8 @@ func TestEnsureLegacyNodeDatabase(t *testing.T) {
 	if err := legacy.R.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv); err != nil {
 		t.Fatal(err)
 	}
-	if uv != 47 {
-		t.Fatalf("user_version = %d after sync, want 47", uv)
+	if uv != 48 {
+		t.Fatalf("user_version = %d after sync, want 48", uv)
 	}
 	if err := Verify(ctx, legacy.R); err != nil {
 		t.Fatalf("Verify after sync: %v", err)
@@ -223,5 +223,73 @@ INSERT INTO provider_accounts (id, user_id, definition_id, slug, label, billing_
 		if got != expected {
 			t.Fatalf("%s: private_allowed = %d, want %d", id, got, expected)
 		}
+	}
+}
+
+func TestRemoveLocalModelsMigration(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t, filepath.Join(t.TempDir(), "neorouter.sqlite3"))
+	if err := applyBaseline(ctx, db.W); err != nil {
+		t.Fatalf("baseline: %v", err)
+	}
+	if _, err := db.W.ExecContext(ctx, `
+INSERT INTO users (id, username, email, password_hash, role) VALUES
+	('admin', 'admin', 'admin@example.test', 'x', 'admin');
+INSERT INTO local_models (id, status, enabled) VALUES ('qwen-2.5', 'installed', 1);
+INSERT INTO provider_accounts (id, user_id, definition_id, slug, label, billing_mode) VALUES
+	('acc-local', 'admin', 'neorouter_local', 'neorouter-local', 'NeoRouter Local', 'free_tier'),
+	('acc-ollama', 'admin', 'ollama', 'ollama', 'Ollama', 'free_tier');
+INSERT INTO models (account_id, model_id, canonical_id) VALUES
+	('acc-local', 'qwen-2.5', 'qwen-2.5'),
+	('acc-ollama', 'llama3', 'llama3');
+INSERT INTO settings (key, value) VALUES
+	('local_models_access', '"everyone"'),
+	('registration_open', 'false');
+`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := Ensure(ctx, db.W); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if err := Ensure(ctx, db.W); err != nil {
+		t.Fatalf("second Ensure: %v", err)
+	}
+
+	var count int
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='local_models'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("local_models table still exists")
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM provider_accounts WHERE definition_id = 'neorouter_local'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("neorouter_local accounts remaining = %d, want 0", count)
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM provider_accounts WHERE definition_id = 'ollama'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("ollama accounts = %d, want 1", count)
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM models WHERE account_id = 'acc-local'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("orphaned local models rows = %d, want 0", count)
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM settings WHERE key = 'local_models_access'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("local_models_access setting still present")
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM settings WHERE key = 'registration_open'`).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("unrelated setting was deleted")
 	}
 }

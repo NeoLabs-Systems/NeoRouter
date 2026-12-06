@@ -240,7 +240,7 @@ func (a *App) ReloadConfig() error {
 	return nil
 }
 
-// Close runs the shutdown sequence (scheduler, local models, server) and
+// Close runs the shutdown sequence (scheduler, pools, server) and
 // releases the database.
 func (a *App) Close() error {
 	if a.cancel != nil {

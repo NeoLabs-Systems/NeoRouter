@@ -41,9 +41,8 @@ LABEL org.opencontainers.image.title="NeoRouter" \
 ARG NEOROUTER_CHANNEL=stable
 
 # ffmpeg is optional for NeoRouter (speech output is converted to the format the
-# client asked for), libgomp1 is what llama.cpp needs for local models, and tini
-# is PID 1 so SIGTERM reaches the server and the scheduler shuts down instead of
-# the container timing out.
+# client asked for), and tini is PID 1 so SIGTERM reaches the server and the
+# scheduler shuts down instead of the container timing out.
 #
 # The process runs as an unprivileged uid; the data volume is the only thing it
 # may write. uid 1000 is the default because a bind-mounted data directory then
@@ -51,7 +50,7 @@ ARG NEOROUTER_CHANNEL=stable
 ARG UID=1000
 ARG GID=1000
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates ffmpeg libgomp1 tini \
+ && apt-get install -y --no-install-recommends ca-certificates ffmpeg tini \
  && rm -rf /var/lib/apt/lists/* \
  && if ! getent group "$GID" >/dev/null; then groupadd --gid "$GID" neorouter; fi \
  && if ! getent passwd "$UID" >/dev/null; then \

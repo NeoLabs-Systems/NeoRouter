@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAccountSession, NeoConfirmIdentityDialog, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
+    show NeoAccountSession, NeoConfirmIdentityDialog, NeoSensitiveBlur, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'l10n/gen/app_localizations.dart';
@@ -607,7 +607,12 @@ class _AccountPageState extends State<_AccountPage> {
                     runSpacing: AppSpacing.sm,
                     children: <Widget>[
                       SizedBox(width: 340, child: TextField(controller: _displayName, decoration: InputDecoration(labelText: t.displayName))),
-                      SizedBox(width: 340, child: TextField(controller: _email, decoration: InputDecoration(labelText: t.email))),
+                      SizedBox(
+                        width: 340,
+                        child: NeoSensitiveBlur(
+                          child: TextField(controller: _email, decoration: InputDecoration(labelText: t.email)),
+                        ),
+                      ),
                     ],
                   ),
                   if (_pendingEmail != null || widget.controller.user?.emailVerified == false) ...<Widget>[
@@ -616,9 +621,12 @@ class _AccountPageState extends State<_AccountPage> {
                       spacing: AppSpacing.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Text(
-                          _pendingEmail != null ? t.emailPending(_pendingEmail!) : t.emailUnconfirmed,
-                          style: TextStyle(color: palette.textSoft, height: 1.45),
+                        NeoSensitiveBlur(
+                          enabled: _pendingEmail != null,
+                          child: Text(
+                            _pendingEmail != null ? t.emailPending(_pendingEmail!) : t.emailUnconfirmed,
+                            style: TextStyle(color: palette.textSoft, height: 1.45),
+                          ),
                         ),
                         TextButton(onPressed: _resendEmail, child: Text(t.emailResend)),
                       ],
