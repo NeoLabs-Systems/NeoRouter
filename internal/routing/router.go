@@ -169,8 +169,9 @@ type RoutingPlan struct {
 	freeOnly    bool
 	random      func() float64
 
-	tried  map[int64]bool
-	parsed ParsedModel
+	tried     map[int64]bool
+	retryable map[int64]string
+	parsed    ParsedModel
 
 	Group   *Group
 	Alias   *Group
@@ -245,6 +246,7 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 		freeOnly:        opts.FreeOnly,
 		random:          random,
 		tried:           map[int64]bool{},
+		retryable:       map[int64]string{},
 		parsed:          ParseModel(requestedModel),
 		UserID:          opts.UserID,
 		PrimaryRefs:     map[int64]bool{},

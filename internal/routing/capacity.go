@@ -3,16 +3,12 @@ package routing
 import "sync"
 
 // Whether a user's requests are outrunning what their models can take, from how
-// their last requests ended. While they are, waiting rarely gets an answer and
-// a client is better off told at once, and a second attempt on the side only
-// spends free quota somebody else is queueing for.
+// their last requests ended. While they are, a second hedged attempt on the
+// side only spends free quota somebody else is queueing for.
 const (
 	capacityWindow     = 200
 	capacityMinSamples = 50
 	shortOfCapacity    = 0.3
-	// ShortWaitMs is how long a request may wait while the user is short of
-	// capacity.
-	ShortWaitMs = 5000
 	// CapacityMinSamples is how many recent answers feed the estimate.
 	CapacityMinSamples = capacityMinSamples
 )
@@ -53,15 +49,9 @@ func (c *capacityTracker) isShort(userID string) bool {
 	return float64(failed)/float64(len(recent)) >= shortOfCapacity
 }
 
-// queueWaitMs is how long a request may wait for a model to free up. A
-// high-priority key still waits in full: lower priorities leave what it waits
-// for alone.
-func (c *capacityTracker) queueWaitMs(key RouterKey, configured int64) int64 {
-	if c.isShort(key.UserID) && key.Priority != "high" {
-		if configured > ShortWaitMs {
-			return ShortWaitMs
-		}
-	}
+// queueWaitMs is how long a request may wait for a model to free up. Requests
+// always get the full configured wait rather than failing early under load.
+func (c *capacityTracker) queueWaitMs(_ RouterKey, configured int64) int64 {
 	return configured
 }
 

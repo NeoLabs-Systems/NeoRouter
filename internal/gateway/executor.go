@@ -871,13 +871,16 @@ func (run *executeRun) run(translator Translator) error {
 			if busyUntil.After(waitUntil) && plan.WaitingOnBusy(now, nil) {
 				until = busyUntil
 			}
-			if freesUpAt == nil || time.UnixMilli(*freesUpAt).After(until) {
+			if freesUpAt == nil || !now.Before(until) || time.UnixMilli(*freesUpAt).After(until) {
 				// Better to try what may work again than to answer "no model
 				// available".
 				if plan.EnableLastResort(now, nil) {
 					continue
 				}
 				if plan.EnableLongShots(now, nil) {
+					continue
+				}
+				if now.Before(until) && plan.RequeueRateLimited() {
 					continue
 				}
 				return false
