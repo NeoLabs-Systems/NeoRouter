@@ -923,6 +923,9 @@ func (run *executeRun) run(translator Translator) error {
 		}
 	}
 
+	ka := newResponseKeepalive(res, stream)
+	defer ka.Stop()
+
 	ensureRunning()
 	for len(running) > 0 {
 		newest := newestAttempt(running)
@@ -1037,7 +1040,8 @@ func (run *executeRun) run(translator Translator) error {
 		if retryID != "" && plan.Task != nil {
 			s.retries.RememberAnswer(retryID, task.Answer{Ref: item.entry.Ref, Task: plan.Task.Primary}, time.Now())
 		}
-		err := commit(item, outcome.result)
+		headersSent := ka.Stop()
+		err := commit(item, outcome.result, headersSent)
 		item.cancel()
 		if item.release != nil {
 			item.release()
@@ -1047,6 +1051,7 @@ func (run *executeRun) run(translator Translator) error {
 	cleanup()
 
 finished:
+	headersSent := ka.Stop()
 	if clientCtx.Err() != nil {
 		finish(usageFields{status: "error", httpStatus: statusClientClosed, errorCode: "client_closed", errorMessage: "The client disconnected."})
 		return nil
@@ -1109,6 +1114,27 @@ finished:
 	}
 	finish(usageFields{status: "error", httpStatus: status, errorCode: code, errorMessage: message})
 	s.opts.Routing.RecordAnswered(key.UserID(), false)
+	if headersSent {
+		controller := http.NewResponseController(res)
+		flush := func() { _ = controller.Flush() }
+		if stream {
+			errKind := providers.KindServer
+			if lastError != nil && lastError.Kind != "" {
+				errKind = lastError.Kind
+			}
+			writeSSE(res, streamErrorEvent(dialect, &providers.ProviderError{Kind: errKind, Status: status, Message: message}), flush)
+		} else {
+			var errBody *Obj
+			if dialect == dialectAnthropicMessages {
+				errBody = newObjOf("type", "error", "error", newObjOf("type", "api_error", "message", message))
+			} else {
+				errBody = newObjOf("error", newObjOf("message", message, "type", "server_error", "code", code))
+			}
+			_, _ = res.Write([]byte(marshal(errBody) + "\n"))
+			flush()
+		}
+		return nil
+	}
 	// When a model frees up later, say when to come back.
 	details := map[string]any{"trail": trail, "rejected": rejected}
 	httpErr := httpserver.New(status, code, message, details)

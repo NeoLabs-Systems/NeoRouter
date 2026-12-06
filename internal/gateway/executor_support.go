@@ -393,9 +393,9 @@ func cachedOf(tokens *Obj) float64 {
 
 // committer is commit(): it writes a successful attempt to the client (JSON or
 // SSE) and records it.
-func (s *Service) committer(run *executeRun, plan *routing.RoutingPlan, requestID, requestedModel, sessionID string, inputTokens int, stream bool, dialect string, translator Translator, processing ProcessingResult, keepPrivate bool, keptPrivateReasons []string, startedAt time.Time, attemptsStarted *int, trail *[]*Obj, answered func()) func(*attempt, *attemptResult) error {
+func (s *Service) committer(run *executeRun, plan *routing.RoutingPlan, requestID, requestedModel, sessionID string, inputTokens int, stream bool, dialect string, translator Translator, processing ProcessingResult, keepPrivate bool, keptPrivateReasons []string, startedAt time.Time, attemptsStarted *int, trail *[]*Obj, answered func()) func(*attempt, *attemptResult, bool) error {
 	w := run.w
-	return func(item *attempt, result *attemptResult) error {
+	return func(item *attempt, result *attemptResult, headersSent bool) error {
 		entry := item.entry
 		if !run.peer {
 			w.Header().Set("X-NeoRouter-Model", entry.ID)
@@ -472,16 +472,23 @@ func (s *Service) committer(run *executeRun, plan *routing.RoutingPlan, requestI
 			if !run.peer {
 				body.Set("neorouter", stats(latency, nil, tokens, cost, item))
 			}
-			httpx.WriteJSON(w, http.StatusOK, body)
+			if headersSent {
+				_, _ = w.Write([]byte(marshal(body) + "\n"))
+				_ = http.NewResponseController(w).Flush()
+			} else {
+				httpx.WriteJSON(w, http.StatusOK, body)
+			}
 			return nil
 		}
 
-		header := w.Header()
-		header.Set("Content-Type", "text/event-stream; charset=utf-8")
-		header.Set("Cache-Control", "no-cache, no-transform")
-		header.Set("Connection", "keep-alive")
-		header.Set("X-Accel-Buffering", "no")
-		w.WriteHeader(http.StatusOK)
+		if !headersSent {
+			header := w.Header()
+			header.Set("Content-Type", "text/event-stream; charset=utf-8")
+			header.Set("Cache-Control", "no-cache, no-transform")
+			header.Set("Connection", "keep-alive")
+			header.Set("X-Accel-Buffering", "no")
+			w.WriteHeader(http.StatusOK)
+		}
 		controller := http.NewResponseController(w)
 		flush := func() { _ = controller.Flush() }
 		flush()
@@ -511,7 +518,10 @@ func (s *Service) committer(run *executeRun, plan *routing.RoutingPlan, requestI
 				}
 			}
 			for {
-				chunk, err := result.reader.nextWithin(streamIdleTimeoutMS*time.Millisecond, "The stream stalled.")
+				chunk, err := result.reader.nextWithinKeepalive(streamIdleTimeoutMS*time.Millisecond, streamKeepaliveInterval, "The stream stalled.", func() {
+					_, _ = w.Write([]byte(": keepalive\n\n"))
+					flush()
+				})
 				if err != nil {
 					yield(nil, err)
 					return
