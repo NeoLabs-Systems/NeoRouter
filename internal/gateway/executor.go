@@ -264,14 +264,6 @@ func (r *streamReader) next(expired <-chan time.Time, stalled string) (*Obj, err
 	}
 }
 
-// nextWithin is next with a deadline of its own: how long the stream may stay
-// silent.
-func (r *streamReader) nextWithin(idle time.Duration, stalled string) (*Obj, error) {
-	timer := time.NewTimer(idle)
-	defer timer.Stop()
-	return r.next(timer.C, stalled)
-}
-
 // close stops the reader.
 func (r *streamReader) close() {
 	if r != nil && r.cancel != nil {
