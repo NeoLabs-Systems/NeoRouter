@@ -126,6 +126,48 @@ func geminiSchema(schema any) any {
 					continue
 				}
 				out.Set(key, inner)
+			case "enum":
+				// Gemini's Schema.enum protobuf field only accepts strings;
+				// numeric/boolean enums (e.g. [1, 2, ..., 10]) fail with HTTP 400.
+				if items, ok := inner.([]any); ok && len(items) > 0 {
+					allStrings := true
+					allNumbers := true
+					var minVal, maxVal float64
+					for i, item := range items {
+						if _, ok := item.(string); !ok {
+							allStrings = false
+						}
+						switch n := item.(type) {
+						case float64:
+							if i == 0 || n < minVal {
+								minVal = n
+							}
+							if i == 0 || n > maxVal {
+								maxVal = n
+							}
+						case int:
+							fv := float64(n)
+							if i == 0 || fv < minVal {
+								minVal = fv
+							}
+							if i == 0 || fv > maxVal {
+								maxVal = fv
+							}
+						default:
+							allNumbers = false
+						}
+					}
+					if allStrings {
+						out.Set("enum", items)
+					} else if allNumbers {
+						if _, hasMin := value.Get("minimum"); !hasMin {
+							out.Set("minimum", minVal)
+						}
+						if _, hasMax := value.Get("maximum"); !hasMax {
+							out.Set("maximum", maxVal)
+						}
+					}
+				}
 			case "properties":
 				properties := transport.NewObj()
 				if source := chatObj(inner); source != nil {

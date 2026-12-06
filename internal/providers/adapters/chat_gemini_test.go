@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NeoLabs-Systems/neolabs-go/llm/transport"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
@@ -499,5 +500,33 @@ func TestGeminiCapabilities(t *testing.T) {
 	}
 	if adapter.TranscribeTimestamps() {
 		t.Error("Gemini transcripts carry no timestamps")
+	}
+}
+
+func TestGeminiSchemaStripsNonStringEnum(t *testing.T) {
+	in := transport.NewObj().
+		Set("type", "object").
+		Set("properties", transport.NewObj().
+			Set("importance", transport.NewObj().
+				Set("type", "integer").
+				Set("enum", []any{float64(1), float64(2), float64(10)})).
+			Set("kind", transport.NewObj().
+				Set("type", "string").
+				Set("enum", []any{"decision", "fact"})))
+	out := chatObj(geminiSchema(in))
+	props := chatObj(chatGet(out, "properties"))
+	imp := chatObj(chatGet(props, "importance"))
+	if _, hasEnum := imp.Get("enum"); hasEnum {
+		t.Fatalf("numeric enum must be dropped for Gemini: %v", imp)
+	}
+	if minV, _ := chatNumber(imp, "minimum"); minV != 1 {
+		t.Fatalf("minimum = %v, want 1", minV)
+	}
+	if maxV, _ := chatNumber(imp, "maximum"); maxV != 10 {
+		t.Fatalf("maximum = %v, want 10", maxV)
+	}
+	kind := chatObj(chatGet(props, "kind"))
+	if _, hasEnum := kind.Get("enum"); !hasEnum {
+		t.Fatalf("string enum must be preserved: %v", kind)
 	}
 }
