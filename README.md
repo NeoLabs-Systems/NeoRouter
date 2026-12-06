@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NeoLabs-Systems/umbrel-app-store"><img src="https://img.shields.io/badge/Install%20on-umbrelOS-5351fb?style=for-the-badge&amp;logo=umbrel&amp;logoColor=white" alt="Install on umbrelOS"></a>
   <a href="https://discord.gg/f59rg2RwUT"><img src="https://img.shields.io/badge/Join%20NeoLabs-Discord-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white" alt="Join the NeoLabs Discord"></a>
 </p>
 
@@ -58,6 +59,8 @@ https://github.com/user-attachments/assets/d8180dee-dbde-4d24-b528-d8a8c1495f99
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/NeoLabs-Systems/NeoRouter/main/install.sh)
 ```
+
+Running **umbrelOS**? Install NeoRouter with one click from the [NeoLabs Umbrel App Store](https://github.com/NeoLabs-Systems/umbrel-app-store).
 
 For macOS and Linux (x64 and arm64). It downloads the `neorouter` binary from the latest release, checks it and sets up the background service; the web app comes inside the signed release, so there is nothing else to install. On Windows, download `neorouter-cli-windows-x64.exe` from the [latest release](https://github.com/NeoLabs-Systems/NeoRouter/releases/latest) and run it with `install`.
 
