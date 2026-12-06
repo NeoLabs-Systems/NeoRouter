@@ -131,9 +131,6 @@ func (a *baseAdapter) TranscribeTranslate() bool { return true }
 // TranscribeTimestamps reports whether transcription returns word timings.
 func (a *baseAdapter) TranscribeTimestamps() bool { return true }
 
-// Accounts the adapter speaks for, for the dialects that need them.
-func (a *baseAdapter) userID() string { return a.account.UserID }
-
 // optionString reads one account option as a string.
 func (a *baseAdapter) optionString(name string) string { return a.account.OptionString(name) }
 
