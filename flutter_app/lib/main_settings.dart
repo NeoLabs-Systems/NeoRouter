@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoAccountSession, NeoConfirmIdentityDialog, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_connect_apps.dart';
 import 'main_settings_account_data.dart';
+import 'main_settings_passkeys.dart';
 import 'main_settings_smoothing.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
+import 'src/account_api.dart';
 import 'src/backend_client.dart';
+import 'src/models.dart';
+
+/// Width from which the rail sits beside the open page instead of replacing it.
+/// These are the neolabs_flutter defaults, stated here because the navigation's
+/// finish follows the same breakpoint.
+const double _railBreakpoint = 760;
+const double _railWidth = 268;
 
 enum _SettingsPage { account, usage, connect, appearance }
 
@@ -88,34 +99,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final pages = _pages(t);
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 760) {
-          final shown = _page ?? _SettingsPage.account;
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Container(
-                width: 268,
-                decoration: BoxDecoration(color: palette.surface, border: Border(right: BorderSide(color: palette.border))),
-                child: _SettingsNav(pages: pages, search: _search, onSearch: () => setState(() {}), selected: shown, compact: false, onOpen: _open),
-              ),
-              Expanded(child: _SettingsPageView(key: ValueKey<_SettingsPage>(shown), controller: widget.controller, page: shown)),
-            ],
-          );
-        }
-        final page = _page;
-        if (page == null) {
-          return _SettingsNav(pages: pages, search: _search, onSearch: () => setState(() {}), selected: null, compact: true, onOpen: _open);
-        }
-        return PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) setState(() => _page = null);
-          },
-          child: _SettingsPageView(
-            key: ValueKey<_SettingsPage>(page),
+        // The rail beside the open page, and the phone's one-or-the-other
+        // switch, come from neolabs_flutter; this builder only tells the
+        // navigation which of its two finishes the width allows.
+        final compact = constraints.maxWidth < _railBreakpoint;
+        final shown = _page ?? _SettingsPage.account;
+        return NeoSettingsLayout(
+          breakpoint: _railBreakpoint,
+          railWidth: _railWidth,
+          railColor: palette.surface,
+          borderColor: palette.border,
+          showNavigationOnCompact: _page == null,
+          navigation: _SettingsNav(pages: pages, search: _search, onSearch: () => setState(() {}), selected: compact ? null : shown, compact: compact, onOpen: _open),
+          content: _SettingsPageView(
+            key: ValueKey<_SettingsPage>(shown),
             controller: widget.controller,
-            page: page,
-            onBack: () => setState(() => _page = null),
+            page: shown,
+            onBack: compact ? () => setState(() => _page = null) : null,
           ),
         );
       },
@@ -272,7 +272,8 @@ class _SettingsPageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
-    return ListView(
+    final back = onBack;
+    final list = ListView(
       padding: pagePadding(context),
       children: <Widget>[
         Align(
@@ -306,6 +307,16 @@ class _SettingsPageView extends StatelessWidget {
         ),
       ],
     );
+    // A phone page covers the list, so the browser's back gesture returns to it.
+    return back == null
+        ? list
+        : PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) back();
+            },
+            child: list,
+          );
   }
 }
 
@@ -432,9 +443,26 @@ class _AccountPageState extends State<_AccountPage> {
   late final TextEditingController _email = TextEditingController(text: widget.controller.user?.email ?? '');
   final TextEditingController _currentPassword = TextEditingController();
   final TextEditingController _newPassword = TextEditingController();
+  late final NeoSessionsController _sessions = NeoSessionsController(
+    load: widget.controller.api.account.sessions,
+    revoke: widget.controller.api.account.revokeSession,
+    // Every session ends, this one too, so the app signs out here.
+    signOutEverywhere: () async {
+      await widget.controller.logoutEverywhere();
+      return const <NeoAccountSession>[];
+    },
+  );
   bool _passwordOpen = false;
+  bool _twoFactor = false;
+  String? _pendingEmail;
   String? _profileError;
   String? _passwordError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
 
   @override
   void dispose() {
@@ -442,18 +470,89 @@ class _AccountPageState extends State<_AccountPage> {
     _email.dispose();
     _currentPassword.dispose();
     _newPassword.dispose();
+    _sessions.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadStatus() async {
+    try {
+      final status = await widget.controller.api.accountStatus();
+      if (!mounted) return;
+      setState(() {
+        _twoFactor = (status['twoFactor'] as Map?)?['enabled'] == true;
+        _pendingEmail = status['pendingEmail'] as String?;
+      });
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _profileError = error.message);
+    }
+  }
+
+  /// Takes the account and pending address an email change or resend answers.
+  void _applyEmail(Map<String, dynamic> result) {
+    final user = AppUser(Map<String, dynamic>.from(result['user'] as Map));
+    widget.controller.updateUser(user);
+    setState(() {
+      _pendingEmail = result['pendingEmail'] as String?;
+      _email.text = user.email;
+    });
   }
 
   Future<void> _saveProfile() async {
     final t = AppL10n.of(context);
     setState(() => _profileError = null);
     try {
-      final user = await widget.controller.api.updateProfile(displayName: _displayName.text.trim(), email: _email.text.trim());
+      final user = await widget.controller.api.updateProfile(displayName: _displayName.text.trim());
       widget.controller.updateUser(user);
-      if (mounted) showSnack(context, t.saved);
+      final email = _email.text.trim();
+      if (email.toLowerCase() != user.email.toLowerCase()) {
+        if (mounted) await _changeEmail(email);
+      } else if (mounted) {
+        showSnack(context, t.saved);
+      }
     } on ApiException catch (error) {
       setState(() => _profileError = error.message);
+    }
+  }
+
+  // A new address needs the password (and code); with service mail it
+  // changes once the link sent to it is opened.
+  Future<void> _changeEmail(String email) async {
+    final t = AppL10n.of(context);
+    final done = await NeoConfirmIdentityDialog.show(
+      context,
+      NeoConfirmIdentityDialog(
+        title: t.emailChangeTitle,
+        message: t.emailChangeMessage(email),
+        cancelLabel: t.cancel,
+        submitLabel: t.emailChangeTitle,
+        passwordLabel: t.currentPassword,
+        askCode: _twoFactor,
+        codeLabel: t.twoFactorCodeOrRecovery,
+        onSubmit: (identity) async {
+          try {
+            _applyEmail(await widget.controller.api.account.changeEmail(email, identity));
+            return null;
+          } catch (error) {
+            return describeAccountError(t, error);
+          }
+        },
+      ),
+    );
+    if (!mounted) return;
+    if (!done) {
+      _email.text = widget.controller.user?.email ?? '';
+      return;
+    }
+    showSnack(context, _pendingEmail != null ? t.emailLinkSent : t.saved);
+  }
+
+  Future<void> _resendEmail() async {
+    final t = AppL10n.of(context);
+    try {
+      _applyEmail(await widget.controller.api.resendEmailConfirmation());
+      if (mounted) showSnack(context, t.emailLinkSent);
+    } on ApiException catch (error) {
+      if (mounted) showSnack(context, describeAccountError(t, error));
     }
   }
 
@@ -471,6 +570,21 @@ class _AccountPageState extends State<_AccountPage> {
     } on ApiException catch (error) {
       setState(() => _passwordError = error.message);
     }
+  }
+
+  String _sessionLabel(AppL10n t, NeoAccountSession session) {
+    final agent = session.userAgent?.trim() ?? '';
+    if (agent.isEmpty) return t.sessionsUnknownDevice;
+    return agent.length > 80 ? '${agent.substring(0, 80)}…' : agent;
+  }
+
+  String? _sessionDetail(AppL10n t, NeoAccountSession session) {
+    final created = session.createdAt?.toLocal();
+    final parts = <String>[
+      if (session.ipAddress != null) session.ipAddress!,
+      if (created != null) t.sessionsSignedIn(MaterialLocalizations.of(context).formatMediumDate(created)),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   @override
@@ -496,6 +610,20 @@ class _AccountPageState extends State<_AccountPage> {
                       SizedBox(width: 340, child: TextField(controller: _email, decoration: InputDecoration(labelText: t.email))),
                     ],
                   ),
+                  if (_pendingEmail != null || widget.controller.user?.emailVerified == false) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          _pendingEmail != null ? t.emailPending(_pendingEmail!) : t.emailUnconfirmed,
+                          style: TextStyle(color: palette.textSoft, height: 1.45),
+                        ),
+                        TextButton(onPressed: _resendEmail, child: Text(t.emailResend)),
+                      ],
+                    ),
+                  ],
                   if (_profileError != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), InlineError(message: _profileError!)],
                   const SizedBox(height: AppSpacing.md),
                   Align(alignment: Alignment.centerLeft, child: FilledButton(onPressed: _saveProfile, child: Text(t.save))),
@@ -505,8 +633,9 @@ class _AccountPageState extends State<_AccountPage> {
           ],
         ),
         const SizedBox(height: 28),
-        _TwoFactorSection(controller: widget.controller),
+        _TwoFactorSection(controller: widget.controller, onEnabled: (on) => setState(() => _twoFactor = on)),
         const SizedBox(height: 28),
+        PasskeysSection(controller: widget.controller),
         // Only relevant while this account is in a pool.
         if (widget.controller.inPool && widget.controller.canManagePool) _PoolPrivacySetting(controller: widget.controller),
         SettingsCardList(
@@ -564,7 +693,24 @@ class _AccountPageState extends State<_AccountPage> {
           ],
         ),
         const SizedBox(height: 28),
-        AccountDataSection(controller: widget.controller),
+        NeoSessionsGroup(
+          palette: neoLabsPaletteOf(context),
+          controller: _sessions,
+          texts: NeoSessionsTexts(
+            title: t.sessionsTitle,
+            description: t.sessionsHint,
+            currentTag: t.sessionsCurrent,
+            revoke: t.logout,
+            signOutEverywhere: t.logoutAll,
+            empty: t.sessionsEmpty,
+          ),
+          label: (session) => _sessionLabel(t, session),
+          description: (session) => _sessionDetail(t, session),
+          describeError: (error) => describeAccountError(t, error),
+          confirmSignOutEverywhere: () =>
+              confirmAction(context, title: t.logoutAll, message: t.logoutAllHint, confirmLabel: t.logoutAll, cancelLabel: t.cancel),
+        ),
+        AccountDataSection(controller: widget.controller, twoFactor: _twoFactor),
       ],
     );
   }
@@ -619,9 +765,12 @@ enum _TwoFactorAction { disable, regenerate }
 /// Authenticator-app sign-in: enable with password, scan, confirm a code, then
 /// keep the one-time recovery codes.
 class _TwoFactorSection extends StatefulWidget {
-  const _TwoFactorSection({required this.controller});
+  const _TwoFactorSection({required this.controller, required this.onEnabled});
 
   final NeoRouterController controller;
+
+  /// Told whether 2FA is on whenever its state is read or changed.
+  final ValueChanged<bool> onEnabled;
 
   @override
   State<_TwoFactorSection> createState() => _TwoFactorSectionState();
@@ -657,10 +806,15 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
   Future<void> _load() async {
     try {
       final status = await widget.controller.api.twoFactorStatus();
-      if (mounted) setState(() => _status = status);
+      if (mounted) setState(() => _setStatus(status));
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
+  }
+
+  void _setStatus(Map<String, dynamic>? status) {
+    _status = status;
+    widget.onEnabled(_enabled);
   }
 
   void _reset([_TwoFactorStep step = _TwoFactorStep.idle]) {
@@ -701,7 +855,7 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
         final result = await widget.controller.api.twoFactorEnable(_code.text.trim());
         setState(() {
           _recoveryCodes = (result['recoveryCodes'] as List<dynamic>).cast<String>();
-          _status = result['status'] as Map<String, dynamic>?;
+          _setStatus(result['status'] as Map<String, dynamic>?);
           _code.clear();
           _otpauthUrl = null;
           _manualKey = null;
@@ -714,7 +868,7 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
         final code = _code.text.trim();
         if (_action == _TwoFactorAction.disable) {
           final result = await api.twoFactorDisable(_password.text, code);
-          setState(() => _status = result['status'] as Map<String, dynamic>? ?? <String, dynamic>{'enabled': false});
+          setState(() => _setStatus(result['status'] as Map<String, dynamic>? ?? <String, dynamic>{'enabled': false}));
           _reset();
           if (mounted) showSnack(context, AppL10n.of(context).twoFactorDisabledNotice);
           return;
@@ -722,7 +876,7 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
         final result = await api.twoFactorRecoveryCodes(_password.text, code);
         setState(() {
           _recoveryCodes = (result['recoveryCodes'] as List<dynamic>).cast<String>();
-          _status = result['status'] as Map<String, dynamic>?;
+          _setStatus(result['status'] as Map<String, dynamic>?);
           _password.clear();
           _code.clear();
           _step = _TwoFactorStep.codes;

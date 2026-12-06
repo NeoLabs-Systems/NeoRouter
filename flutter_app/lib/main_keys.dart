@@ -6,11 +6,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
+import 'main_mail.dart';
 import 'main_model_selection.dart';
 import 'main_key_expiry.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_pool.dart';
+import 'main_privacy.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
@@ -321,7 +323,15 @@ class _KeyRow extends StatelessWidget {
                 ),
                 if (!key.revoked) ...<Widget>[
                   const SizedBox(height: 8),
-                  KeyExpiryStatus(expiresAt: key.expiresAt == null ? null : DateTime.tryParse(key.expiresAt!), expired: key.expired),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      KeyExpiryStatus(expiresAt: key.expiresAt == null ? null : DateTime.tryParse(key.expiresAt!), expired: key.expired),
+                      if (key.minPrivacyScore != null && key.minPrivacyScore! > 0) KeyMinPrivacyPill(score: key.minPrivacyScore!),
+                    ],
+                  ),
                 ],
                 if (key.tokenLimit != null && !key.revoked && !key.expired) ...<Widget>[
                   const SizedBox(height: 10),
@@ -482,6 +492,7 @@ class _KeyFormState extends State<_KeyForm> {
   late final _concurrent = TextEditingController(text: widget.existing?.concurrentLimit?.toString() ?? '');
   late final TextEditingController _tokens = TextEditingController(text: widget.existing?.tokenLimit?.toString() ?? '');
   late final TextEditingController _maxPrice = TextEditingController(text: widget.existing?.maxPricePerMillion?.toString() ?? '');
+  late int? _minPrivacy = widget.existing?.minPrivacyScore;
   late String _tokenPeriod = widget.existing?.tokenPeriod ?? 'monthly';
   // Kinds of model ("kind:speech") have their own chips; the text keeps models and routings.
   late List<String> _allowed = widget.existing?.allowedModels.where((item) => !item.startsWith('kind:')).toList() ?? <String>[];
@@ -503,10 +514,43 @@ class _KeyFormState extends State<_KeyForm> {
   late bool _advanced = widget.existing?.rpmLimit != null || widget.existing?.concurrentLimit != null;
   bool _saving = false;
   String? _error;
+  // Email access; mailboxes stay null until loaded (or when they may not be seen).
+  List<Mailbox>? _mailboxes;
+  late String _mailMode = widget.existing?.mailAccess?.mode ?? 'none';
+  late Set<String> _mailAll = <String>{...?widget.existing?.mailAccess?.permissions};
+  late Map<String, Set<String>> _mailGrants = <String, Set<String>>{
+    for (final entry in (widget.existing?.mailAccess?.mailboxes ?? const <String, Set<String>>{}).entries) entry.key: <String>{...entry.value},
+  };
+
+  // What the key's email access saves as: null turns it off.
+  Map<String, Object>? _mailAccessJson() {
+    final access = switch (_mailMode) {
+      'all' => MailAccess(mode: 'all', permissions: _mailAll),
+      'selected' => MailAccess(mode: 'selected', mailboxes: <String, Set<String>>{
+          for (final entry in _mailGrants.entries)
+            if (_mailboxes?.any((mailbox) => mailbox.id == entry.key) ?? true) entry.key: entry.value,
+        }),
+      _ => null,
+    };
+    if (access == null) return null;
+    final json = access.toJson();
+    final empty = access.mode == 'all' ? access.permissions.isEmpty : (json['mailboxes'] as List).isEmpty;
+    return empty ? null : json;
+  }
 
   @override
   void initState() {
     super.initState();
+    widget.controller.api
+        .mailboxes()
+        .then((items) {
+          if (!mounted) return;
+          setState(() {
+            _mailboxes = items;
+            if (_mailMode == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
+          });
+        })
+        .catchError((_) {});
 
     widget.controller.api
         .routingGroups()
@@ -601,6 +645,7 @@ class _KeyFormState extends State<_KeyForm> {
       'rpmLimit': int.tryParse(_rpm.text.trim()),
       'concurrentLimit': int.tryParse(_concurrent.text.trim()),
       'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+      'minPrivacyScore': _minPrivacy,
       'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
       'tokenPeriod': _tokenPeriod,
       'allowedModels': _allowedList(),
@@ -609,6 +654,8 @@ class _KeyFormState extends State<_KeyForm> {
       if (_expiryChanged) 'expiresAt': _expiresAt?.toUtc().toIso8601String(),
       // Only sent while in a pool, so a key keeps its choice if the pool is left and rejoined.
       if (widget.controller.inPool) 'poolAccess': _pool ? 'pool' : 'own',
+      // Only sent once the mailboxes are known, so a member who cannot see them keeps the key's choice.
+      if (_mailboxes != null) 'mailAccess': _mailAccessJson(),
     };
     try {
       if (widget.existing != null) {
@@ -701,6 +748,8 @@ class _KeyFormState extends State<_KeyForm> {
                             tokens: _tokens,
                             maxPrice: _maxPrice,
                             tokenPeriod: _tokenPeriod,
+                            minPrivacy: _minPrivacy,
+                            onMinPrivacy: (value) => setState(() => _minPrivacy = value),
                             onFree: (value) => setState(() => _free = value),
                             onPlan: (value) => setState(() => _plan = value),
                             onPaid: (value) => setState(() => _paid = value),
@@ -789,6 +838,28 @@ class _KeyFormState extends State<_KeyForm> {
                               ],
                             ),
                     ),
+                    if (_mailboxes != null)
+                      _FormSection(
+                        title: t.mailKeySection,
+                        child: KeyMailAccessFields(
+                          mailboxes: _mailboxes!,
+                          mode: _mailMode,
+                          all: _mailAll,
+                          grants: _mailGrants,
+                          onMode: (value) => setState(() {
+                            _mailMode = value;
+                            if (value == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
+                          }),
+                          onAll: (value) => setState(() => _mailAll = value),
+                          onGrant: (id, value) => setState(() => _mailGrants = <String, Set<String>>{..._mailGrants, id: value}),
+                          onAddMailbox: widget.controller.canOpen(AppPage.mail) && widget.controller.can('mail.manage')
+                              ? () {
+                                  Navigator.of(context).pop();
+                                  widget.controller.go(AppPage.mail);
+                                }
+                              : null,
+                        ),
+                      ),
                     if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.md), InlineError(message: _error!)],
                   ],
                 ),
@@ -915,6 +986,8 @@ class KeyAccessFields extends StatelessWidget {
     required this.tokens,
     required this.tokenPeriod,
     required this.maxPrice,
+    this.minPrivacy,
+    this.onMinPrivacy,
     required this.onFree,
     required this.onPlan,
     required this.onPaid,
@@ -937,6 +1010,8 @@ class KeyAccessFields extends StatelessWidget {
   final TextEditingController tokens;
   final String tokenPeriod;
   final TextEditingController maxPrice;
+  final int? minPrivacy;
+  final ValueChanged<int?>? onMinPrivacy;
   final ValueChanged<bool> onFree;
   final ValueChanged<bool> onPlan;
   final ValueChanged<bool> onPaid;
@@ -989,6 +1064,10 @@ class KeyAccessFields extends StatelessWidget {
         if (paid) ...<Widget>[
           _LimitRow(label: t.keyBudgetTitle, controller: budget, prefix: r'$ ', decimal: true, unit: t.spendingLimitPer, period: period, onPeriod: onPeriod),
           _LimitRow(label: t.keyMaxPriceTitle, controller: maxPrice, decimal: true, unit: t.keyMaxPricePerMillion),
+        ],
+        if (onMinPrivacy != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          MinPrivacyDropdown(value: minPrivacy, onChanged: onMinPrivacy!),
         ],
         if (paid || free || plan) ...<Widget>[const SizedBox(height: 4), Text(paid ? (free || plan ? t.budgetFallsBack : t.budgetStops) : t.keyTokenHint, style: hint)],
       ],

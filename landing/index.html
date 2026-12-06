@@ -16,53 +16,22 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,420;0,9..144,560;0,9..144,640;1,9..144,420&family=IBM+Plex+Mono:wght@450;500;600&family=Inter:wght@440;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="nb-tile" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#7A5A2E"></stop>
-        <stop offset="100%" stop-color="#2E5A52"></stop>
-      </linearGradient>
-      <radialGradient id="nb-shine" cx="26%" cy="14%" r="72%">
-        <stop offset="0%" stop-color="#fff" stop-opacity="0.22"></stop>
-        <stop offset="100%" stop-color="#fff" stop-opacity="0"></stop>
-      </radialGradient>
-      <radialGradient id="nb-core" cx="38%" cy="32%" r="75%">
-        <stop offset="0%" stop-color="#fffdf6"></stop>
-        <stop offset="48%" stop-color="#eee3cc"></stop>
-        <stop offset="100%" stop-color="#b5a888"></stop>
-      </radialGradient>
-      <radialGradient id="nb-node" cx="36%" cy="30%" r="80%">
-        <stop offset="0%" stop-color="#f8dca8"></stop>
-        <stop offset="52%" stop-color="#d3a85f"></stop>
-        <stop offset="100%" stop-color="#9b6f2f"></stop>
-      </radialGradient>
-      <linearGradient id="nb-tube" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#fffaf0"></stop>
-        <stop offset="52%" stop-color="#efe7d6"></stop>
-        <stop offset="100%" stop-color="#cabf9f"></stop>
-      </linearGradient>
-    </defs>
-  </svg>
-
   <header class="nav" data-nav>
     <div class="nav-inner">
       <a class="brand" href="#top" aria-label="NeoRouter home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 100 100">
-            <rect width="100" height="100" rx="22.5" fill="url(#nb-tile)"></rect>
-            <rect width="100" height="100" rx="22.5" fill="url(#nb-shine)"></rect>
-            <g fill="none" stroke="url(#nb-tube)" stroke-linecap="round">
-              <circle cx="50" cy="50" r="17" stroke-width="5" stroke-dasharray="78 29" stroke-opacity=".92"></circle>
-              <circle cx="50" cy="50" r="30" stroke-width="5" stroke-dasharray="150 39" stroke-opacity=".8"></circle>
+            <rect width="100" height="100" rx="22.5" fill="#5a5a40"></rect>
+            <g fill="none" stroke="#ecefe5" stroke-width="5" stroke-linecap="round">
+              <circle cx="50" cy="50" r="17" stroke-dasharray="78 29" transform="rotate(-35 50 50)"></circle>
+              <circle cx="50" cy="50" r="30" stroke-dasharray="150 39" transform="rotate(70 50 50)"></circle>
             </g>
-            <circle cx="50" cy="50" r="7" fill="url(#nb-core)"></circle>
-            <circle cx="50" cy="20" r="5.6" fill="url(#nb-node)"></circle>
+            <circle cx="50" cy="50" r="7" fill="#ecefe5"></circle>
+            <circle cx="50" cy="20" r="5.6" fill="#e1b052"></circle>
           </svg>
         </span>
         NeoRouter
@@ -77,7 +46,7 @@
 
       <div class="nav-actions">
         <a class="btn btn-ghost signin" href="/app">Sign in</a>
-        <a class="btn btn-primary" href="/app" data-start>Get started</a>
+        <a class="btn btn-primary" href="https://github.com/NeoLabs-Systems/NeoRouter">GitHub</a>
         <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-nav-toggle>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"></path>
@@ -91,6 +60,7 @@
       <a href="#how">How it works</a>
       <a href="#privacy">Privacy</a>
         <a href="/status">Status</a>
+      <a href="https://github.com/NeoLabs-Systems/NeoRouter">GitHub</a>
       <a class="btn btn-primary signin" href="/app">Sign in</a>
     </div>
   </header>
@@ -236,14 +206,13 @@
           <a class="brand" href="#top">
             <span class="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 100 100">
-                <rect width="100" height="100" rx="22.5" fill="url(#nb-tile)"></rect>
-                <rect width="100" height="100" rx="22.5" fill="url(#nb-shine)"></rect>
-                <g fill="none" stroke="url(#nb-tube)" stroke-linecap="round">
-                  <circle cx="50" cy="50" r="17" stroke-width="5" stroke-dasharray="78 29" stroke-opacity=".92"></circle>
-                  <circle cx="50" cy="50" r="30" stroke-width="5" stroke-dasharray="150 39" stroke-opacity=".8"></circle>
+                <rect width="100" height="100" rx="22.5" fill="#5a5a40"></rect>
+                <g fill="none" stroke="#ecefe5" stroke-width="5" stroke-linecap="round">
+                  <circle cx="50" cy="50" r="17" stroke-dasharray="78 29" transform="rotate(-35 50 50)"></circle>
+                  <circle cx="50" cy="50" r="30" stroke-dasharray="150 39" transform="rotate(70 50 50)"></circle>
                 </g>
-                <circle cx="50" cy="50" r="7" fill="url(#nb-core)"></circle>
-                <circle cx="50" cy="20" r="5.6" fill="url(#nb-node)"></circle>
+                <circle cx="50" cy="50" r="7" fill="#ecefe5"></circle>
+                <circle cx="50" cy="20" r="5.6" fill="#e1b052"></circle>
               </svg>
             </span>
             NeoRouter
@@ -283,7 +252,6 @@
 
       <div class="footer-bar">
         <span>&copy; 2026 NeoRouter</span>
-        <span>A NeoLabs product.</span>
       </div>
     </div>
   </footer>

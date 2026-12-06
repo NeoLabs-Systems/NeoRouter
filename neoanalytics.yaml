@@ -1,0 +1,210 @@
+# NeoRouter's telemetry manifest: the complete list of what a NeoRouter server
+# may report to NeoAnalytics (data.neo.eu.com). The server drops anything that is not
+# declared here before it leaves the machine, and NeoAnalytics rejects it again on
+# arrival. Every value is a fixed word, a yes/no or a coarse range: never a
+# name, an id, a model a person typed, a prompt, a key, an email address or a
+# hostname.
+#
+# Besides these events every NeoLabs app reports the built-in ones: host (OS,
+# architecture and coarse machine bands), install (first start, updates),
+# api_requests (management API requests by the feature groups below),
+# web_views, web_load, client_errors and client_active.
+#
+# Reporting stops with ANALYTICS_ENABLED=false. See docs/analytics.md.
+
+app: neorouter
+name: NeoRouter
+description: Self-hosted AI router with one OpenAI- and Anthropic-compatible API over many providers.
+
+# The /api/v1/<group> segments api_requests counts. Anything else is not counted.
+features:
+  - auth
+  - account
+  - settings
+  - admin
+  - providers
+  - models
+  - model-presets
+  - routing
+  - keys
+  - usage
+  - playground
+  - processing
+  - teams
+  - pools
+  - apps
+  - oauth
+  - mail
+  - discovery
+  - info
+
+events:
+  gateway_requests:
+    kind: counter
+    label: Gateway requests
+    description: One per request through the gateway (/v1), by what was asked for, how the model was chosen and how it ended.
+    props:
+      kind:
+        label: Request kind
+        values: [chat, messages, responses, embeddings, images, speech, transcription, moderation, video, search, weather, live, other]
+      model:
+        label: Model choice
+        values: [auto, auto_free, auto_plan, auto_paid, auto_profile, pool, fixed]
+      outcome:
+        label: Outcome
+        values: [ok, error, no_model, refused, client_closed]
+      stream:
+        label: Streamed
+        type: bool
+
+  request_duration:
+    kind: counter
+    label: Request duration
+    description: How long successful gateway requests took, from arrival to the last byte.
+    props:
+      duration:
+        label: Duration
+        type: band
+      stream:
+        label: Streamed
+        type: bool
+
+  request_attempts:
+    kind: counter
+    label: Attempts per request
+    description: How many models a request tried before it ended. More than one means NeoRouter fell back to another model.
+    props:
+      attempts:
+        label: Attempts
+        values: ["1", "2", "3", "4+"]
+      outcome:
+        label: Outcome
+        values: [ok, error]
+
+  provider_attempts:
+    kind: counter
+    label: Provider attempts
+    description: Every attempt at an upstream provider. The provider is the id of NeoRouter's built-in provider list; custom connections count as custom.
+    props:
+      provider:
+        label: Provider
+        type: slug
+      outcome:
+        label: Outcome
+        values: [ok, failed]
+
+  provider_errors:
+    kind: error
+    label: Provider errors
+    description: Why upstream attempts failed, as the error class NeoRouter's routing reacts to. Never the error text.
+    classes: [auth, rate_limit, quota_exhausted, payment, context_length, bad_request, not_found, server, timeout, network, empty, invalid_output, truncated]
+
+  request_processing:
+    kind: counter
+    label: Request processing
+    description: Gateway requests in which the privacy shield redacted something, a request was kept on private models, or compression saved tokens.
+    props:
+      action:
+        label: Action
+        values: [shield_redacted, kept_private, compressed]
+
+  setup:
+    kind: snapshot
+    label: Setup size
+    description: How big an installation is, as coarse ranges.
+    props:
+      users:
+        label: Accounts
+        type: band
+      teams:
+        label: Teams
+        type: band
+      connections:
+        label: Provider connections
+        type: band
+      providers:
+        label: Distinct providers
+        type: band
+      api_keys:
+        label: Active API keys
+        type: band
+      free_only_keys:
+        label: Free-only API keys
+        type: band
+
+  features_in_use:
+    kind: snapshot
+    label: Features in use
+    description: Which optional features an installation has switched on.
+    props:
+      local_models:
+        label: Local models installed
+        type: bool
+      privacy_filter:
+        label: Privacy filter on
+        type: bool
+      pools:
+        label: Pools
+        type: bool
+      mail:
+        label: Mailboxes
+        type: bool
+      proxies:
+        label: Outbound proxies
+        type: bool
+      routing_profiles:
+        label: Own routing profiles
+        type: bool
+
+  onboarding:
+    kind: lifecycle
+    label: Onboarding
+    description: The first steps of a new installation, each sent once.
+    steps: [admin_created, provider_connected, key_created, first_request]
+
+sections:
+  - title: Installations
+    panels:
+      - {title: Onboarding, event: onboarding, chart: funnel, by: step, wide: true}
+      - {title: Versions, event: host, chart: share, by: version}
+      - {title: Operating systems, event: host, chart: share, by: os}
+      - {title: Accounts per installation, event: setup, chart: bar, by: users}
+      - {title: Provider connections, event: setup, chart: bar, by: connections}
+      - {title: Distinct providers, event: setup, chart: bar, by: providers}
+      - {title: Active API keys, event: setup, chart: bar, by: api_keys}
+      - {title: Free-only API keys, event: setup, chart: bar, by: free_only_keys}
+      - {title: Teams, event: setup, chart: bar, by: teams}
+
+  - title: Gateway
+    panels:
+      - {title: Requests, event: gateway_requests, chart: line, by: kind, wide: true}
+      - {title: Outcomes, event: gateway_requests, chart: share, by: outcome}
+      - {title: Model choice, event: gateway_requests, chart: share, by: model}
+      - {title: Streaming, event: gateway_requests, chart: share, by: stream}
+      - {title: Duration of successful requests, event: request_duration, chart: bar, by: duration}
+      - {title: Attempts per request, event: request_attempts, chart: bar, by: attempts}
+      - {title: Request processing, event: request_processing, chart: bar, by: action}
+
+  - title: Providers
+    panels:
+      - {title: Attempts by provider, event: provider_attempts, chart: bar, by: provider, wide: true}
+      - {title: Provider outcomes, event: provider_attempts, chart: share, by: outcome}
+      - {title: Provider errors, event: provider_errors, chart: bar, by: class}
+
+  - title: Features
+    panels:
+      - {title: Local models installed, event: features_in_use, chart: share, by: local_models}
+      - {title: Privacy filter on, event: features_in_use, chart: share, by: privacy_filter}
+      - {title: Pools, event: features_in_use, chart: share, by: pools}
+      - {title: Mailboxes, event: features_in_use, chart: share, by: mail}
+      - {title: Outbound proxies, event: features_in_use, chart: share, by: proxies}
+      - {title: Own routing profiles, event: features_in_use, chart: share, by: routing_profiles}
+
+  - title: Usage
+    panels:
+      - {title: Management API by feature, event: api_requests, chart: bar, by: feature, wide: true}
+      - {title: API clients, event: api_requests, chart: share, by: client}
+      - {title: Page views, event: web_views, chart: line, by: page}
+      - {title: Active web minutes, event: client_active, chart: line}
+      - {title: Page load time, event: web_load, chart: bar, by: duration}
+      - {title: Client errors, event: client_errors, chart: line, by: client}

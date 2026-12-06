@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoForcePasswordChangeScreen, NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_auth.dart';
-import 'main_boot.dart';
 import 'main_connect.dart';
 import 'main_controller.dart';
+import 'main_qr_approve.dart';
 import 'main_shell.dart';
 import 'main_theme.dart';
 
@@ -54,10 +55,33 @@ class _NeoRouterAppState extends State<NeoRouterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // Signed-in visitors of the landing page are sent here; offer the way back.
+        builder: (context, child) => NeoHomeBanner(
+          ready: !_controller.bootstrapping && _controller.hasUser,
+          child: child!,
+        ),
         home: _controller.bootstrapping
-            ? const BootScreen()
+            ? const Scaffold(body: NeoBootSplash(product: 'NeoRouter'))
             : _controller.hasUser
-                ? (_controller.pendingConnect != null ? ConnectAppScreen(controller: _controller) : NeoRouterShell(controller: _controller))
+                ? (_controller.user!.mustChangePassword
+                    ? NeoForcePasswordChangeScreen(
+                        username: _controller.user!.username,
+                        onSignOut: _controller.logout,
+                        onSubmit: (current, next) async {
+                          try {
+                            await _controller.api.changePassword(current, next);
+                            await _controller.logout();
+                            return null;
+                          } catch (error) {
+                            return '$error';
+                          }
+                        },
+                      )
+                    : _controller.pendingQrApproval != null
+                        ? QrApproveScreen(controller: _controller)
+                        : _controller.pendingConnect != null
+                            ? ConnectAppScreen(controller: _controller)
+                            : NeoRouterShell(controller: _controller))
                 : NeoRouterAuthScreen(controller: _controller),
       ),
     );

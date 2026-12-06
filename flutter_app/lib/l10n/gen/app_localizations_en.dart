@@ -167,8 +167,123 @@ class AppL10nEn extends AppL10n {
   String get forgotPasswordTitle => 'Reset password';
 
   @override
-  String get forgotPasswordBody =>
-      'An administrator can reset it on the server with: neorouter reset-password <user> <new-password>';
+  String get forgotPasswordDescription =>
+      'Enter your username or email. If the account exists, we send it a link to set a new password.';
+
+  @override
+  String get forgotPasswordMissing => 'Enter your username or email.';
+
+  @override
+  String get forgotPasswordSubmit => 'Send link';
+
+  @override
+  String get forgotPasswordSent =>
+      'If the account exists, a reset link is on its way.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get passwordRules =>
+      'At least 12 characters. Avoid your name or email, common words and sequences like 1234.';
+
+  @override
+  String get passkeySignIn => 'Sign in with a passkey';
+
+  @override
+  String get passkeysTitle => 'Passkeys';
+
+  @override
+  String get passkeysHint =>
+      'Sign in with your fingerprint, face or a security key instead of your password.';
+
+  @override
+  String get passkeysUnsupported =>
+      'Adding a passkey needs a browser that supports it, over HTTPS or on localhost.';
+
+  @override
+  String get passkeyAdd => 'Add passkey';
+
+  @override
+  String get passkeyName => 'Name';
+
+  @override
+  String get passkeyRename => 'Rename';
+
+  @override
+  String get passkeyRemoveTitle => 'Delete passkey';
+
+  @override
+  String passkeyRemoveConfirm(String name) {
+    return '“$name” can no longer be used to sign in.';
+  }
+
+  @override
+  String get passkeyNeverUsed => 'Not used yet';
+
+  @override
+  String passkeyLastUsed(String date) {
+    return 'Last used $date';
+  }
+
+  @override
+  String get qrSignIn => 'Sign in with your phone';
+
+  @override
+  String get qrSignInHint =>
+      'Scan with a phone that is signed in to this NeoRouter, then approve there.';
+
+  @override
+  String qrSignInScanned(String device) {
+    return 'Scanned. Confirm on $device.';
+  }
+
+  @override
+  String get qrSignInDeclined => 'The sign-in was declined.';
+
+  @override
+  String get qrSignInNewCode => 'New code';
+
+  @override
+  String get qrShowCode => 'Show the code';
+
+  @override
+  String get qrWaitingForCode => 'Getting a code…';
+
+  @override
+  String qrRefreshesIn(String seconds) {
+    return 'New code in $seconds s';
+  }
+
+  @override
+  String get orUsePassword => 'or use your password';
+
+  @override
+  String get qrApproveTitle => 'Sign in this device?';
+
+  @override
+  String qrApproveWarning(String username) {
+    return 'It gets full access to your account “$username”. Only approve if you started this yourself.';
+  }
+
+  @override
+  String get qrApproveAction => 'Approve';
+
+  @override
+  String get qrApproveDone => 'Approved. The other device is signing in.';
+
+  @override
+  String get qrApproveDeclined => 'Declined. Nothing was signed in.';
+
+  @override
+  String get logoutAll => 'Sign out everywhere';
+
+  @override
+  String get logoutAllHint =>
+      'Ends every session of your account, including this one.';
 
   @override
   String get passwordsDontMatch => 'Passwords do not match.';
@@ -1513,7 +1628,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get passwordHint =>
-      'At least 12 characters. You will be signed out afterwards.';
+      'At least 12 characters, without your name, common words or sequences. You will be signed out afterwards.';
 
   @override
   String get signOutHint => 'Sign out of NeoRouter in this browser.';
@@ -1637,13 +1752,6 @@ class AppL10nEn extends AppL10n {
   String get accountDeleted => 'Your account was deleted.';
 
   @override
-  String get accountConfirmPassword => 'Enter your password to continue.';
-
-  @override
-  String get accountConfirmPasswordCode =>
-      'Enter your password and a code from your authenticator app.';
-
-  @override
   String get accountExported => 'Downloaded.';
 
   @override
@@ -1658,7 +1766,59 @@ class AppL10nEn extends AppL10n {
       'Too many wrong tries. Wait a few minutes and try again.';
 
   @override
-  String get accountWrongCode => 'The code is not valid.';
+  String accountTypeToConfirm(String name) {
+    return 'Type $name to confirm';
+  }
+
+  @override
+  String get accountKeysGroupTitle => 'Saved API keys';
+
+  @override
+  String get sessionsTitle => 'Signed-in devices';
+
+  @override
+  String get sessionsHint =>
+      'Sign a device out if you no longer use it or do not recognise it.';
+
+  @override
+  String get sessionsCurrent => 'This device';
+
+  @override
+  String get sessionsEmpty => 'No signed-in devices.';
+
+  @override
+  String get sessionsUnknownDevice => 'Unknown device';
+
+  @override
+  String sessionsSignedIn(String date) {
+    return 'Signed in $date';
+  }
+
+  @override
+  String get emailChangeTitle => 'Change email';
+
+  @override
+  String emailChangeMessage(String email) {
+    return 'Confirm with your password to use $email.';
+  }
+
+  @override
+  String emailPending(String email) {
+    return '$email is waiting for confirmation. Open the link sent there.';
+  }
+
+  @override
+  String get emailUnconfirmed => 'This address is not confirmed yet.';
+
+  @override
+  String get emailResend => 'Send link again';
+
+  @override
+  String get emailLinkSent => 'Confirmation link sent.';
+
+  @override
+  String get accountWrongCode =>
+      'That code did not work. A code works once, so wait for the next one.';
 
   @override
   String get twoFactorTitle => 'Two-factor authentication';
@@ -5212,6 +5372,134 @@ class AppL10nEn extends AppL10n {
   String get pgGroupOther => 'More';
 
   @override
+  String get pgGroupServices => 'Services';
+
+  @override
+  String get capEmail => 'Email';
+
+  @override
+  String get capEmailHint =>
+      'Read, search and send email from your mailboxes, exactly as the chosen key may.';
+
+  @override
+  String get pgMailNoAccessTitle => 'This key can\'t use email yet';
+
+  @override
+  String get pgMailNoAccessBody =>
+      'Allow it to use a mailbox under Email access in the key\'s settings, then try it here.';
+
+  @override
+  String get pgMailNoMailboxTitle => 'No mailbox for this key';
+
+  @override
+  String get pgMailNoMailboxBody =>
+      'Connect a mailbox, then allow this key to use it.';
+
+  @override
+  String get pgMailKeySettings => 'Key settings';
+
+  @override
+  String get pgMailAsKey => 'As key';
+
+  @override
+  String get pgMailCompose => 'Write';
+
+  @override
+  String get pgMailSearchHint => 'Search mail';
+
+  @override
+  String get pgMailUnreadOnly => 'Unread';
+
+  @override
+  String get pgMailEmptyFolder => 'Nothing here.';
+
+  @override
+  String get pgMailNoResults => 'No email matches your search.';
+
+  @override
+  String get pgMailPickMessage => 'Choose an email to read it.';
+
+  @override
+  String get pgMailLoadMore => 'Show more';
+
+  @override
+  String get pgMailNoSubject => '(no subject)';
+
+  @override
+  String get pgMailTo => 'To';
+
+  @override
+  String get pgMailCc => 'Cc';
+
+  @override
+  String get pgMailSubject => 'Subject';
+
+  @override
+  String get pgMailBody => 'Message';
+
+  @override
+  String get pgMailSend => 'Send';
+
+  @override
+  String get pgMailSent => 'Sent.';
+
+  @override
+  String get pgMailDiscard => 'Discard';
+
+  @override
+  String get pgMailReply => 'Reply';
+
+  @override
+  String get pgMailReplyAll => 'Reply all';
+
+  @override
+  String pgMailReplyTo(String name) {
+    return 'Reply to $name';
+  }
+
+  @override
+  String get pgMailMarkRead => 'Mark as read';
+
+  @override
+  String get pgMailMarkUnread => 'Mark as unread';
+
+  @override
+  String get pgMailFlag => 'Flag';
+
+  @override
+  String get pgMailUnflag => 'Remove flag';
+
+  @override
+  String get pgMailDelete => 'Move to trash';
+
+  @override
+  String get pgMailDeleted => 'Moved to trash.';
+
+  @override
+  String get pgMailBack => 'Back to the list';
+
+  @override
+  String get pgMailToHint => 'name@example.com, several separated by commas';
+
+  @override
+  String get pgMailNeedRecipient => 'Add at least one recipient.';
+
+  @override
+  String get pgMailNeedBody => 'Write a message first.';
+
+  @override
+  String get pgMailTruncated =>
+      'This email is long; only its beginning is shown.';
+
+  @override
+  String pgMailAttachments(String count) {
+    return '$count attachments';
+  }
+
+  @override
+  String get pgMailToday => 'Today';
+
+  @override
   String get pickModel => 'Choose a model';
 
   @override
@@ -6257,4 +6545,371 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get proxyTestFailed => 'Proxy connection failed; it is cooling down.';
+
+  @override
+  String get navMail => 'Email';
+
+  @override
+  String get permMailManage => 'Add and change';
+
+  @override
+  String get mailTitle => 'Email';
+
+  @override
+  String get mailDescription =>
+      'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.';
+
+  @override
+  String get mailAdd => 'Add mailbox';
+
+  @override
+  String get mailEmptyTitle => 'No mailboxes yet';
+
+  @override
+  String get mailEmptyMessage =>
+      'Add a mailbox with its address and an app password. Gmail, Outlook, iCloud and others are set up for you.';
+
+  @override
+  String get mailKeysHint =>
+      'Keys can\'t use a mailbox until you allow it under Email access in the key\'s settings.';
+
+  @override
+  String get mailOpenKeys => 'Open API keys';
+
+  @override
+  String get mailTest => 'Test connection';
+
+  @override
+  String get mailTestOk => 'Receiving and sending both work.';
+
+  @override
+  String get mailRemove => 'Remove mailbox';
+
+  @override
+  String mailRemoveConfirm(String email) {
+    return 'Remove $email? Keys that use it lose access. Nothing in the mailbox itself is deleted.';
+  }
+
+  @override
+  String mailTestReceiveFailed(String error) {
+    return 'Receiving failed: $error';
+  }
+
+  @override
+  String mailTestSendFailed(String error) {
+    return 'Sending failed: $error';
+  }
+
+  @override
+  String get mailStatusOk => 'Connected';
+
+  @override
+  String get mailStatusFailing => 'Not working';
+
+  @override
+  String get mailStatusUnchecked => 'Not checked yet';
+
+  @override
+  String get mailEmailInvalid => 'Enter the mailbox\'s email address.';
+
+  @override
+  String get mailPasswordRequired => 'Enter the password or app password.';
+
+  @override
+  String get mailServersRequired =>
+      'Enter the incoming and outgoing servers under Advanced.';
+
+  @override
+  String mailAdded(String email) {
+    return '$email was added.';
+  }
+
+  @override
+  String get mailFormSubtitle => 'IMAP for reading, SMTP for sending.';
+
+  @override
+  String get mailEmail => 'Email address';
+
+  @override
+  String get mailProvider => 'Provider';
+
+  @override
+  String get mailProviderOther => 'Other (enter servers)';
+
+  @override
+  String get mailPassword => 'Password';
+
+  @override
+  String get mailPasswordKeep => 'Password (leave empty to keep it)';
+
+  @override
+  String mailAppPasswordHint(String provider) {
+    return '$provider needs an app password, not your normal one.';
+  }
+
+  @override
+  String get mailAppPasswordLink => 'How to get one';
+
+  @override
+  String get mailDisplayName => 'Your name';
+
+  @override
+  String get mailDisplayNameHint => 'Shown to people you send mail to.';
+
+  @override
+  String get mailName => 'Name in NeoRouter';
+
+  @override
+  String get mailIncoming => 'Incoming mail (IMAP)';
+
+  @override
+  String get mailOutgoing => 'Outgoing mail (SMTP)';
+
+  @override
+  String get mailUsername => 'Username';
+
+  @override
+  String get mailSmtpUsername => 'Username for sending';
+
+  @override
+  String get mailSmtpUsernameHint => 'Only if it differs from the one above.';
+
+  @override
+  String get mailFoldersHint =>
+      'Folders are found on their own. Set them only if the wrong ones are used.';
+
+  @override
+  String get mailSentFolder => 'Sent';
+
+  @override
+  String get mailDraftsFolder => 'Drafts';
+
+  @override
+  String get mailTrashFolder => 'Trash';
+
+  @override
+  String get mailServer => 'Server';
+
+  @override
+  String get mailPort => 'Port';
+
+  @override
+  String get mailSecurity => 'Security';
+
+  @override
+  String get mailSecurityTls => 'SSL/TLS';
+
+  @override
+  String get mailSecurityStartTls => 'STARTTLS';
+
+  @override
+  String get mailSecurityNone => 'None';
+
+  @override
+  String get mailReceiving => 'Receiving';
+
+  @override
+  String get mailSending => 'Sending';
+
+  @override
+  String mailTestHalfOk(String part) {
+    return '$part works.';
+  }
+
+  @override
+  String mailTestHalfFailed(String part, String error) {
+    return '$part failed: $error';
+  }
+
+  @override
+  String get mailPermRead => 'Read';
+
+  @override
+  String get mailPermSend => 'Send';
+
+  @override
+  String get mailPermOrganize => 'Organize';
+
+  @override
+  String get mailPermDelete => 'Delete';
+
+  @override
+  String get mailKeySection => 'Email access';
+
+  @override
+  String get mailKeyNone => 'None';
+
+  @override
+  String get mailKeyAll => 'All mailboxes';
+
+  @override
+  String get mailKeySome => 'Only some';
+
+  @override
+  String get mailKeyNoneHint => 'This key can\'t reach any mailbox.';
+
+  @override
+  String get mailKeyPermissionsHint =>
+      'Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.';
+
+  @override
+  String get mailKeyNoMailboxes =>
+      'Add a mailbox under Email to let keys read and send mail.';
+
+  @override
+  String get privacyScore => 'Privacy score';
+
+  @override
+  String get privacyUnknown => 'Unknown';
+
+  @override
+  String get privacyBreakdownTitle => 'Privacy classification';
+
+  @override
+  String get privacyGateLocal => 'Runs locally';
+
+  @override
+  String get privacyGateTraining => 'Training on prompts';
+
+  @override
+  String get privacyGateNoTraining => 'Does not train';
+
+  @override
+  String get privacyGateMayTrain => 'May train on prompts';
+
+  @override
+  String get privacyGateRetention => 'Data retention';
+
+  @override
+  String get privacyRetentionZero => 'Zero data retention (ZDR)';
+
+  @override
+  String get privacyRetentionSafety => 'Safety retention only (abuse)';
+
+  @override
+  String get privacyRetentionBounded => 'Bounded retention';
+
+  @override
+  String privacyRetentionDays(String days) {
+    return 'Retained up to $days days';
+  }
+
+  @override
+  String get privacyRetentionUnknown => 'Unknown retention period';
+
+  @override
+  String get privacyGateRoute => 'Routing path';
+
+  @override
+  String get privacyRouteDirect => 'Direct to provider';
+
+  @override
+  String get privacyRouteIntermediary => 'Via aggregator or relay';
+
+  @override
+  String get privacyGateCompliance => 'Compliance';
+
+  @override
+  String get privacyGateSource => 'Source';
+
+  @override
+  String get privacySourceLocal => 'Local runtime';
+
+  @override
+  String get privacySourceManual => 'Manual model override';
+
+  @override
+  String get privacySourceAccountOverride => 'Provider setting';
+
+  @override
+  String get privacySourceOpenRouterZdr => 'OpenRouter ZDR API';
+
+  @override
+  String get privacySourceProviderPolicy => 'Provider policy';
+
+  @override
+  String get privacySourcePool => 'Pool partner';
+
+  @override
+  String get privacySourceUnknown => 'Unverified';
+
+  @override
+  String get privacyModelLabel => 'Privacy model';
+
+  @override
+  String get privacyModelAuto => 'Auto (provider default)';
+
+  @override
+  String get privacyModelLocal => 'Local / Self-hosted (10/10)';
+
+  @override
+  String get privacyModelZdr => 'Zero Data Retention (8–9/10)';
+
+  @override
+  String get privacyModelBounded => 'No training, bounded retention (5–6/10)';
+
+  @override
+  String get privacyModelNoTraining =>
+      'No training, unknown retention (3–4/10)';
+
+  @override
+  String get privacyModelTrains => 'May train on prompts (0/10)';
+
+  @override
+  String get privacyModelUnknown => 'Unknown / Unverified (—)';
+
+  @override
+  String get privacyScoreOverride => 'Privacy score override (0–10)';
+
+  @override
+  String get keyMinPrivacyTitle => 'Minimum privacy score';
+
+  @override
+  String get keyMinPrivacyAny => 'Any (no minimum)';
+
+  @override
+  String keyMinPrivacyBadge(String score) {
+    return 'Privacy ≥ $score/10';
+  }
+
+  @override
+  String get reasonBelowMinPrivacy => 'Below key minimum privacy score';
+
+  @override
+  String get privacyViewPolicy => 'View privacy policy';
+
+  @override
+  String get privacyTapForDetails => 'Tap for breakdown';
+
+  @override
+  String get privacyModelCustomHint =>
+      'Custom endpoints default to Unknown (0/10) until you pick their privacy model.';
+
+  @override
+  String get keyMinPrivacyHintBasic =>
+      'Blocks models that train on prompts or have an unknown policy.';
+
+  @override
+  String get keyMinPrivacyHintNoTrain =>
+      'Blocks training/unknown models and enforces OpenRouter no-data-collection.';
+
+  @override
+  String get keyMinPrivacyHintZdr =>
+      'Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.';
+
+  @override
+  String get keyMinPrivacyHintLocal =>
+      'Allows only local / self-hosted models (10/10).';
+
+  @override
+  String get privacyPerModel => 'Per model';
+
+  @override
+  String get privacySourceProviderApi => 'Provider API';
+
+  @override
+  String get privacySourcePerModel => 'Varies per model';
+
+  @override
+  String get privacyLabelShort => 'Privacy';
 }

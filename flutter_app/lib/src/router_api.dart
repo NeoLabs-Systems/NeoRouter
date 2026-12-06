@@ -1,4 +1,7 @@
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoAccountApi;
+
 import '../discovery/models.dart';
+import 'account_api.dart';
 import 'backend_client.dart';
 import 'capabilities.dart';
 import 'models.dart';
@@ -9,10 +12,29 @@ class RouterApi {
 
   final BackendClient client;
 
+  /// Export, deletion, email change and sessions of the signed-in account.
+  late final NeoAccountApi account = NeoAccountApi(RouterAccountTransport(client), routes: routerAccountRoutes);
+
   static const String _base = '/api/v1';
 
   // ---- auth ---------------------------------------------------------------
-  Future<Map<String, dynamic>> registrationStatus() => client.get('$_base/auth/registration');
+  Future<Map<String, dynamic>> authOptions() => client.get('$_base/auth/options');
+  // Passkeys and security keys.
+  Future<Map<String, dynamic>> passkeyLoginOptions(String account) =>
+      client.post('$_base/auth/webauthn/options', <String, Object>{if (account.isNotEmpty) 'account': account});
+  Future<Map<String, dynamic>> passkeyLogin(String challengeId, Map<String, dynamic> response, [String? code]) =>
+      client.post('$_base/auth/webauthn/verify', <String, Object>{'challengeId': challengeId, 'response': response, if (code != null) 'twoFactorCode': code});
+  Future<List<Map<String, dynamic>>> passkeys() async => _credentials(await client.get('$_base/settings/security-keys'));
+  Future<Map<String, dynamic>> passkeyCreateOptions(String currentPassword) =>
+      client.post('$_base/settings/security-keys/options', <String, Object>{'currentPassword': currentPassword});
+  Future<List<Map<String, dynamic>>> addPasskey(String challengeId, Map<String, dynamic> response, String label) async => _credentials(
+    await client.post('$_base/settings/security-keys', <String, Object>{'challengeId': challengeId, 'response': response, if (label.isNotEmpty) 'label': label}),
+  );
+  Future<List<Map<String, dynamic>>> renamePasskey(int id, String label) async =>
+      _credentials(await client.putJson('$_base/settings/security-keys/$id', <String, Object>{'label': label}));
+  Future<List<Map<String, dynamic>>> removePasskey(int id) async => _credentials(await client.deleteJson('$_base/settings/security-keys/$id'));
+  static List<Map<String, dynamic>> _credentials(Map<String, dynamic> payload) =>
+      (payload['credentials'] as List? ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
   Future<Map<String, dynamic>> login(String account, String password) =>
       client.post('$_base/auth/login', <String, Object>{'account': account, 'password': password});
   Future<Map<String, dynamic>> register(String username, String email, String password) =>
@@ -30,24 +52,22 @@ class RouterApi {
   // Your own account; each asks for the password again and a code when 2FA is on.
   Map<String, Object> _confirmation(String password, String? code) =>
       <String, Object>{'currentPassword': password, if (code != null && code.isNotEmpty) 'code': code};
-  Future<Map<String, dynamic>> exportAccountData(String password, String? code) => client.post('$_base/auth/account/export', _confirmation(password, code));
   Future<Map<String, dynamic>> exportSavedKeys(String password, String code) => client.post('$_base/auth/account/export-keys', _confirmation(password, code));
   /// Adds connections from a key file exported from NeoRouter; returns imported, skipped and failed.
   Future<Map<String, dynamic>> importKeys(Map<String, dynamic> file) => client.post('$_base/providers/accounts/import', file);
-  Future<void> deleteMyAccount(String password, String? code) => client.post('$_base/auth/account/delete', _confirmation(password, code));
   Future<AppUser> me() async => AppUser(Map<String, dynamic>.from((await client.get('$_base/auth/me'))['user'] as Map));
+  /// The account, its second factor and the address waiting for confirmation.
+  Future<Map<String, dynamic>> accountStatus() => client.get('$_base/auth/me');
+  /// Mails the pending address (or the unconfirmed one) its link again.
+  Future<Map<String, dynamic>> resendEmailConfirmation() => client.post('$_base/auth/email/resend');
   Future<void> logout() => client.post('$_base/auth/logout');
+  /// Lets the landing page see that this browser is signed in, so it opens the app.
+  Future<void> rememberBrowserSession() => client.put('$_base/auth/browser-session', const <String, Object>{});
+  Future<void> forgetBrowserSession() => client.delete('$_base/auth/browser-session');
   Future<void> changePassword(String current, String next) =>
       client.put('$_base/auth/password', <String, Object>{'currentPassword': current, 'newPassword': next});
-  Future<AppUser> updateProfile({String? displayName, String? email}) async => AppUser(
-    Map<String, dynamic>.from(
-      (await client.patch('$_base/auth/profile', <String, Object>{
-            if (displayName != null) 'displayName': displayName,
-            if (email != null) 'email': email,
-          }))['user']
-          as Map,
-    ),
-  );
+  Future<AppUser> updateProfile({required String displayName}) async =>
+      AppUser(Map<String, dynamic>.from((await client.patch('$_base/auth/profile', <String, Object>{'displayName': displayName}))['user'] as Map));
   Future<Map<String, dynamic>> info() => client.get('$_base/info');
 
   Future<BenchmarkPageData> benchmarks({String query = '', String capability = 'chat', String source = '', bool free = false, int offset = 0, List<String> compare = const []}) async =>
@@ -102,6 +122,19 @@ class RouterApi {
       CatalogModel(Map<String, dynamic>.from((await client.post('$_base/models/$ref/reset-health'))['model'] as Map));
   Future<void> bulkEnable({String? accountId, required bool enabled, bool onlyFree = false}) =>
       client.post('$_base/models/bulk', <String, Object>{if (accountId != null) 'accountId': accountId, 'enabled': enabled, 'onlyFree': onlyFree});
+
+  // ---- email -----------------------------------------------------------------
+  Future<List<MailPreset>> mailPresets() async => _list(await client.get('$_base/mail/presets'), 'presets', MailPreset.new);
+  Future<List<Mailbox>> mailboxes() async => _list(await client.get('$_base/mail/mailboxes'), 'mailboxes', Mailbox.new);
+  Future<Mailbox> createMailbox(Map<String, Object?> body) async =>
+      Mailbox(Map<String, dynamic>.from((await client.post('$_base/mail/mailboxes', _clean(body)))['mailbox'] as Map));
+  Future<Mailbox> updateMailbox(String id, Map<String, Object?> body) async =>
+      Mailbox(Map<String, dynamic>.from((await client.patch('$_base/mail/mailboxes/$id', _clean(body)))['mailbox'] as Map));
+  Future<void> deleteMailbox(String id) => client.delete('$_base/mail/mailboxes/$id');
+  /// Signs in to a saved mailbox's servers: {"imap": {"ok", "error"}, "smtp": {...}, "ok"}.
+  Future<Map<String, dynamic>> testMailbox(String id) => client.post('$_base/mail/mailboxes/$id/test');
+  /// Tests settings before they are saved; with an id, changes to that mailbox.
+  Future<Map<String, dynamic>> testMailSettings(Map<String, Object?> body) => client.post('$_base/mail/test', _clean(body));
 
   // ---- router keys ----------------------------------------------------------
   Future<List<RouterKey>> keys() async => _list(await client.get('$_base/keys'), 'keys', RouterKey.new);
@@ -201,6 +234,25 @@ class RouterApi {
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
   Future<Map<String, dynamic>> playgroundMedia(String kind, Map<String, Object?> body) => client.post('$_base/playground/media/$kind', _clean(body));
+  // The playground's Email mode: the /v1/mail calls, run as one of the person's keys.
+  String _pgMail(String keyId, String path, [Map<String, String> query = const <String, String>{}]) => Uri(
+    path: '$_base/playground/mail/mailboxes$path',
+    queryParameters: <String, String>{'keyId': keyId, ...query},
+  ).toString();
+  Future<List<Map<String, dynamic>>> pgMailboxes(String keyId) async =>
+      (((await client.get(_pgMail(keyId, '')))['mailboxes'] as List?) ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  Future<List<Map<String, dynamic>>> pgMailFolders(String keyId, String mailboxId) async =>
+      (((await client.get(_pgMail(keyId, '/$mailboxId/folders')))['folders'] as List?) ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  Future<Map<String, dynamic>> pgMailSearch(String keyId, String mailboxId, Map<String, String> query) =>
+      client.get(_pgMail(keyId, '/$mailboxId/messages', query));
+  Future<Map<String, dynamic>> pgMailRead(String keyId, String mailboxId, String messageId) =>
+      client.get(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'));
+  Future<Map<String, dynamic>> pgMailSend(String keyId, String mailboxId, Map<String, Object?> body) => client.post(_pgMail(keyId, '/$mailboxId/send'), body);
+  Future<Map<String, dynamic>> pgMailReply(String keyId, String mailboxId, String messageId, Map<String, Object?> body) =>
+      client.post(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}/reply'), body);
+  Future<Map<String, dynamic>> pgMailUpdate(String keyId, String mailboxId, String messageId, Map<String, Object?> body) =>
+      client.patch(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'), body);
+  Future<void> pgMailDelete(String keyId, String mailboxId, String messageId) => client.delete(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'));
   Future<Map<String, dynamic>> playgroundVideo(String id) => client.get('$_base/playground/videos/$id');
   Future<Map<String, dynamic>> playgroundVideoContent(String id) => client.get('$_base/playground/videos/$id/content');
 
@@ -252,6 +304,31 @@ class RouterApi {
 
   // ---- admin --------------------------------------------------------------------
   Future<List<AppUser>> users() async => _list(await client.get('$_base/admin/users'), 'users', AppUser.new);
+  Future<Map<String, dynamic>> createUser({
+    required String username,
+    required String email,
+    String displayName = '',
+    bool isAdmin = false,
+    String? password,
+    String? teamPreset,
+    List<String>? teamPermissions,
+  }) =>
+      client.post('$_base/admin/users', <String, Object>{
+        'username': username,
+        'email': email,
+        if (displayName.isNotEmpty) 'displayName': displayName,
+        'role': isAdmin ? 'admin' : 'user',
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (teamPreset != null && teamPreset.isNotEmpty) 'teamPreset': teamPreset,
+        if (teamPermissions != null && teamPermissions.isNotEmpty) 'teamPermissions': teamPermissions,
+      });
+  Future<Map<String, dynamic>> resetUserPassword(String id, {String? password, bool? mustChangePassword}) =>
+      client.post('$_base/admin/users/$id/reset-password', <String, Object>{
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (mustChangePassword != null) 'mustChangePassword': mustChangePassword,
+      });
+  Future<Map<String, dynamic>> createLoginLink(String id) => client.post('$_base/admin/users/$id/login-link', const <String, Object>{});
+  Future<Map<String, dynamic>> redeemLoginLink(String token) => client.post('$_base/auth/login-link', <String, Object>{'token': token});
   Future<void> updateUser(String id, {bool? disabled, String? role}) =>
       client.patch('$_base/admin/users/$id', <String, Object>{if (disabled != null) 'disabled': disabled, if (role != null) 'role': role});
   Future<void> deleteUser(String id) => client.delete('$_base/admin/users/$id');

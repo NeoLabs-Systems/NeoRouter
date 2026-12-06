@@ -13,9 +13,12 @@ class AppUser {
   String get id => raw['id'] as String;
   String get username => raw['username'] as String;
   String get email => raw['email'] as String? ?? '';
+  /// False while the address waits for its confirmation link.
+  bool get emailVerified => raw['emailVerified'] != false;
   String get displayName => raw['displayName'] as String? ?? username;
   bool get isAdmin => raw['role'] == 'admin';
   bool get disabled => raw['disabled'] == true;
+  bool get mustChangePassword => raw['mustChangePassword'] == true;
   String get role => raw['role'] as String? ?? 'user';
 
   /// Admin list only: the owner whose team this account is in.
@@ -154,6 +157,31 @@ class ProviderAccount {
   bool get freeTierAll => raw['freeTierAll'] == true;
   int get enabledModelCount => _int(_map(raw['models'])['enabled']) ?? 0;
   TeamUser? get createdBy => TeamUser.from(raw['createdBy']);
+  PrivacyScoreInfo? get privacy => PrivacyScoreInfo.from(raw['privacy']);
+  String get privacyModel => (_map(raw['options'])['privacyModel'] as String?) ?? '';
+}
+
+class PrivacyScoreInfo {
+  PrivacyScoreInfo(this.raw);
+  final Map<String, dynamic> raw;
+
+  static PrivacyScoreInfo? from(Object? value) => value is Map ? PrivacyScoreInfo(Map<String, dynamic>.from(value)) : null;
+
+  int? get score => _int(raw['score']);
+  int get effectiveScore => score ?? 0;
+  String get source => raw['source'] as String? ?? 'unknown';
+  Map<String, dynamic> get gates => _map(raw['gates']);
+  bool get local => gates['local'] == true;
+  bool get perModel => gates['perModel'] == true || source == 'per_model';
+  bool? get noTraining => _bool(gates['noTraining']);
+  String get retention => gates['retention'] as String? ?? 'unknown';
+  int? get retentionDays => _int(gates['retentionDays']);
+  bool get directProvider => gates['directProvider'] == true;
+  List<String> get compliance => _strings(gates['compliance']);
+  String? get jurisdiction => gates['jurisdiction'] as String?;
+  bool get freeTierApplied => gates['freeTierApplied'] == true;
+  String? get policyUrl => gates['policyUrl'] as String?;
+  String? get notes => gates['notes'] as String?;
 }
 
 class CatalogModel {
@@ -195,6 +223,8 @@ class CatalogModel {
   String? get priceSource => raw['priceSource'] as String?;
   double? get intelligence => _double(raw['intelligence']);
   String? get intelligenceSource => raw['intelligenceSource'] as String?;
+  int? get privacyScore => _int(raw['privacyScore']);
+  PrivacyScoreInfo? get privacy => PrivacyScoreInfo.from(raw['privacy']);
   double get reliability => _double(raw['reliability']) ?? 0;
   double get speedScore => _double(raw['speedScore']) ?? 0;
   double get costScore => _double(raw['costScore']) ?? 0;
@@ -237,6 +267,7 @@ class RouterKey {
   String get priority => raw['priority'] as String? ?? 'normal';
   int? get tokenLimit => _int(raw['tokenLimit']);
   double? get maxPricePerMillion => _double(raw['maxPricePerMillion']);
+  int? get minPrivacyScore => _int(raw['minPrivacyScore']);
   /// Whether the key may also use pool partners' free models.
   bool get usesPool => raw['poolAccess'] == 'pool';
   String get tokenPeriod => raw['tokenPeriod'] as String? ?? 'monthly';
@@ -253,6 +284,8 @@ class RouterKey {
   String? get appName => (raw['app'] as Map?)?['name'] as String?;
   String? get appOrigin => (raw['app'] as Map?)?['origin'] as String?;
   bool get isConnectedApp => appName != null;
+  /// Which mailboxes the key may use and how; null when it has no email access.
+  MailAccess? get mailAccess => MailAccess.from(raw['mailAccess']);
 }
 
 /// An app asking for a key ("Connect with NeoRouter").
@@ -536,4 +569,97 @@ class LocalCatalogModel {
   Object? get languages => raw['languages'];
   bool get vision => _map(raw['features'])['vision'] == true;
   bool get tools => _map(raw['features'])['tools'] == true;
+}
+
+
+/// A key's email access: every mailbox with one set of permissions ("all"),
+/// or only the listed mailboxes ("selected").
+class MailAccess {
+  MailAccess({required this.mode, this.permissions = const <String>{}, this.mailboxes = const <String, Set<String>>{}});
+
+  final String mode;
+  final Set<String> permissions;
+  final Map<String, Set<String>> mailboxes;
+
+  static const List<String> allPermissions = <String>['read', 'send', 'organize', 'delete'];
+
+  static MailAccess? from(Object? raw) {
+    if (raw is! Map) return null;
+    final mode = raw['mode'] as String?;
+    if (mode != 'all' && mode != 'selected') return null;
+    return MailAccess(
+      mode: mode!,
+      permissions: <String>{for (final item in (raw['permissions'] as List?) ?? const <Object>[]) '$item'},
+      mailboxes: <String, Set<String>>{
+        for (final item in ((raw['mailboxes'] as List?) ?? const <Object>[]).whereType<Map>())
+          '${item['id']}': <String>{for (final p in (item['permissions'] as List?) ?? const <Object>[]) '$p'},
+      },
+    );
+  }
+
+  Map<String, Object> toJson() => mode == 'all'
+      ? <String, Object>{'mode': mode, 'permissions': <String>[for (final p in allPermissions) if (permissions.contains(p)) p]}
+      : <String, Object>{
+          'mode': mode,
+          'mailboxes': <Map<String, Object>>[
+            for (final entry in mailboxes.entries)
+              if (entry.value.isNotEmpty)
+                <String, Object>{'id': entry.key, 'permissions': <String>[for (final p in allPermissions) if (entry.value.contains(p)) p]},
+          ],
+        };
+}
+
+/// A connected IMAP/SMTP mailbox. The password never comes back.
+class Mailbox {
+  Mailbox(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get id => raw['id'] as String;
+  String get name => raw['name'] as String? ?? emailAddress;
+  String get emailAddress => raw['emailAddress'] as String? ?? '';
+  String get displayName => raw['displayName'] as String? ?? '';
+  String get preset => raw['preset'] as String? ?? 'custom';
+  String get username => raw['username'] as String? ?? '';
+  String get imapHost => raw['imapHost'] as String? ?? '';
+  int get imapPort => (raw['imapPort'] as num?)?.toInt() ?? 993;
+  String get imapSecurity => raw['imapSecurity'] as String? ?? 'tls';
+  String get smtpHost => raw['smtpHost'] as String? ?? '';
+  int get smtpPort => (raw['smtpPort'] as num?)?.toInt() ?? 465;
+  String get smtpSecurity => raw['smtpSecurity'] as String? ?? 'tls';
+  String? get smtpUsername => raw['smtpUsername'] as String?;
+  String? get sentFolder => raw['sentFolder'] as String?;
+  String? get trashFolder => raw['trashFolder'] as String?;
+  String? get draftsFolder => raw['draftsFolder'] as String?;
+  bool get enabled => raw['enabled'] != false;
+  String? get lastCheckedAt => raw['lastCheckedAt'] as String?;
+  String? get lastError => raw['lastError'] as String?;
+}
+
+/// An email provider whose server settings the setup fills in.
+class MailPreset {
+  MailPreset(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get id => raw['id'] as String;
+  String get name => raw['name'] as String;
+  String get imapHost => raw['imapHost'] as String? ?? '';
+  int get imapPort => (raw['imapPort'] as num?)?.toInt() ?? 993;
+  String get imapSecurity => raw['imapSecurity'] as String? ?? 'tls';
+  String get smtpHost => raw['smtpHost'] as String? ?? '';
+  int get smtpPort => (raw['smtpPort'] as num?)?.toInt() ?? 465;
+  String get smtpSecurity => raw['smtpSecurity'] as String? ?? 'tls';
+  List<String> get domains => <String>[for (final item in (raw['domains'] as List?) ?? const <Object>[]) '$item'];
+  String? get appPasswordUrl => raw['appPasswordUrl'] as String?;
+  bool get isCustom => id == 'custom';
+
+  /// The preset an address's domain belongs to, or null.
+  static MailPreset? forAddress(List<MailPreset> presets, String address) {
+    final at = address.lastIndexOf('@');
+    if (at < 0) return null;
+    final domain = address.substring(at + 1).toLowerCase().trim();
+    for (final preset in presets) {
+      if (preset.domains.contains(domain)) return preset;
+    }
+    return null;
+  }
 }

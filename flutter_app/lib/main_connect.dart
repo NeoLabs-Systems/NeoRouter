@@ -42,6 +42,7 @@ class _ConnectAppScreenState extends State<ConnectAppScreen> {
   bool _plan = true;
   bool _paid = false;
   String _period = 'monthly';
+  int? _minPrivacy;
   DateTime? _expiresAt;
 
   NeoRouterController get _controller => widget.controller;
@@ -122,6 +123,7 @@ class _ConnectAppScreenState extends State<ConnectAppScreen> {
                 'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
                 'tokenPeriod': _tokenPeriod,
                 'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+                'minPrivacyScore': _minPrivacy,
               }
             : null,
       );
@@ -276,6 +278,8 @@ class _ConnectAppScreenState extends State<ConnectAppScreen> {
           tokens: _tokens,
           tokenPeriod: _tokenPeriod,
           maxPrice: _maxPrice,
+          minPrivacy: _minPrivacy,
+          onMinPrivacy: (value) => setState(() => _minPrivacy = value),
           onFree: (value) => setState(() => _free = value),
           onPlan: (value) => setState(() => _plan = value),
           onPaid: (value) => setState(() => _paid = value),

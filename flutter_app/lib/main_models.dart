@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
+import 'main_privacy.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -52,6 +53,7 @@ String routingReasonLabel(AppL10n t, String? reason) {
     'not_available' => t.reasonNotAvailable,
     'payment_required' => t.reasonPayment,
     'no_free_quota' => t.reasonNoFreeQuota,
+    'below_min_privacy' => t.reasonBelowMinPrivacy,
     _ => value.replaceAll('_', ' '),
   };
 }
@@ -530,12 +532,20 @@ class _ModelRow extends StatelessWidget {
               ),
             ),
             if (wide && routable) ...<Widget>[
+              if (model.privacy != null) ...<Widget>[
+                PrivacyMeter(privacy: model.privacy!, title: model.name),
+                const SizedBox(width: 18),
+              ],
               ScoreMeter(label: t.intelligence, value: model.intelligence),
               const SizedBox(width: 18),
               ScoreMeter(label: t.speed, value: model.speedScore),
               const SizedBox(width: 18),
               ScoreMeter(label: t.reliability, value: model.reliability),
               const SizedBox(width: 20),
+            ] else if (model.privacy != null) ...<Widget>[
+              const SizedBox(width: 10),
+              PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true),
+              const SizedBox(width: 8),
             ],
             Switch(value: model.enabled, onChanged: onToggle),
           ],
@@ -564,9 +574,10 @@ class _ModelDialogState extends State<_ModelDialog> {
   late final TextEditingController _priceIn = TextEditingController(text: '${widget.model.overrides['priceIn'] ?? ''}');
   late final TextEditingController _priceOut = TextEditingController(text: '${widget.model.overrides['priceOut'] ?? ''}');
   late final TextEditingController _intelligence = TextEditingController(text: '${widget.model.overrides['intelligence'] ?? ''}');
+  late final TextEditingController _privacyScore = TextEditingController(text: '${widget.model.overrides['privacyScore'] ?? ''}');
   late final TextEditingController _unitPrice = TextEditingController(text: '${widget.model.overrides['unitPrice'] ?? ''}');
   late String _unit = '${widget.model.overrides['priceUnit'] ?? widget.model.priceUnit ?? defaultUnitFor(widget.model.capability)}';
-  bool _advanced = false;
+  late bool _advanced = widget.model.overrides['privacyScore'] != null;
   String? _error;
 
   @override
@@ -574,11 +585,13 @@ class _ModelDialogState extends State<_ModelDialog> {
     _priceIn.dispose();
     _priceOut.dispose();
     _intelligence.dispose();
+    _privacyScore.dispose();
     _unitPrice.dispose();
     super.dispose();
   }
 
   double? _number(TextEditingController controller) => double.tryParse(controller.text.trim().replaceAll(',', '.'));
+  int? _intNumber(TextEditingController controller) => int.tryParse(controller.text.trim());
 
   Future<void> _save() async {
     try {
@@ -589,6 +602,7 @@ class _ModelDialogState extends State<_ModelDialog> {
           'priceIn': _number(_priceIn),
           'priceOut': _number(_priceOut),
           'intelligence': _number(_intelligence),
+          'privacyScore': _intNumber(_privacyScore),
           if (kUnitPricedKinds.contains(widget.model.capability)) ...<String, Object?>{
             'unitPrice': _number(_unitPrice),
             'priceUnit': _number(_unitPrice) == null ? null : _unit,
@@ -609,17 +623,29 @@ class _ModelDialogState extends State<_ModelDialog> {
     final facts = <(String, String)>[
       (t.price, modelPriceLabel(t, model)),
       (t.factWhyFree, freeReasonLabel(t, model.freeReason)),
+      if (model.privacy != null) (t.privacyScore, privacySummaryLine(t, model.privacy!)),
       if (model.contextWindow != null) (t.factContext, t.contextWindow(formatCount(model.contextWindow!))),
       (t.factMeasured, model.samples == 0 ? t.notMeasured : t.measured(formatMs(model.latencyMs), model.tps?.toStringAsFixed(0) ?? '—', '${model.samples}')),
       if (model.intelligenceSource != null) (t.intelligence, t.intelligenceSource(model.intelligenceSource!)),
     ];
     return AlertDialog(
-      title: Column(
+      title: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(model.name),
-          const SizedBox(height: 4),
-          SelectableText(model.id, style: GoogleFonts.geistMono(fontSize: 12.5, color: palette.textMuted)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(model.name),
+                const SizedBox(height: 4),
+                SelectableText(model.id, style: GoogleFonts.geistMono(fontSize: 12.5, color: palette.textMuted)),
+              ],
+            ),
+          ),
+          if (model.privacy != null) ...<Widget>[
+            const SizedBox(width: 10),
+            PrivacyScoreBadge(privacy: model.privacy, title: model.name),
+          ],
         ],
       ),
       content: SizedBox(
@@ -717,9 +743,23 @@ class _ModelDialogState extends State<_ModelDialog> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.sm),
-                TextField(
-                  controller: _intelligence,
-                  decoration: InputDecoration(labelText: t.intelligenceOverride, hintText: model.intelligence?.toStringAsFixed(2)),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        controller: _intelligence,
+                        decoration: InputDecoration(labelText: t.intelligenceOverride, hintText: model.intelligence?.toStringAsFixed(2)),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: TextField(
+                        controller: _privacyScore,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(labelText: t.privacyScoreOverride, hintText: model.privacyScore?.toString() ?? '—'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Align(

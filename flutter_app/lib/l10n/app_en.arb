@@ -52,7 +52,75 @@
   "toLogin": "Already have an account? Sign in",
   "forgotPassword": "Forgot password?",
   "forgotPasswordTitle": "Reset password",
-  "forgotPasswordBody": "An administrator can reset it on the server with: neorouter reset-password <user> <new-password>",
+  "forgotPasswordDescription": "Enter your username or email. If the account exists, we send it a link to set a new password.",
+  "forgotPasswordMissing": "Enter your username or email.",
+  "forgotPasswordSubmit": "Send link",
+  "forgotPasswordSent": "If the account exists, a reset link is on its way.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "passwordRules": "At least 12 characters. Avoid your name or email, common words and sequences like 1234.",
+  "passkeySignIn": "Sign in with a passkey",
+  "passkeysTitle": "Passkeys",
+  "passkeysHint": "Sign in with your fingerprint, face or a security key instead of your password.",
+  "passkeysUnsupported": "Adding a passkey needs a browser that supports it, over HTTPS or on localhost.",
+  "passkeyAdd": "Add passkey",
+  "passkeyName": "Name",
+  "passkeyRename": "Rename",
+  "passkeyRemoveTitle": "Delete passkey",
+  "passkeyRemoveConfirm": "“{name}” can no longer be used to sign in.",
+  "@passkeyRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passkeyNeverUsed": "Not used yet",
+  "passkeyLastUsed": "Last used {date}",
+  "@passkeyLastUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "qrSignIn": "Sign in with your phone",
+  "qrSignInHint": "Scan with a phone that is signed in to this NeoRouter, then approve there.",
+  "qrSignInScanned": "Scanned. Confirm on {device}.",
+  "@qrSignInScanned": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "qrSignInDeclined": "The sign-in was declined.",
+  "qrSignInNewCode": "New code",
+  "qrShowCode": "Show the code",
+  "qrWaitingForCode": "Getting a code…",
+  "qrRefreshesIn": "New code in {seconds} s",
+  "@qrRefreshesIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "orUsePassword": "or use your password",
+  "qrApproveTitle": "Sign in this device?",
+  "qrApproveWarning": "It gets full access to your account “{username}”. Only approve if you started this yourself.",
+  "@qrApproveWarning": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "qrApproveAction": "Approve",
+  "qrApproveDone": "Approved. The other device is signing in.",
+  "qrApproveDeclined": "Declined. Nothing was signed in.",
+  "logoutAll": "Sign out everywhere",
+  "logoutAllHint": "Ends every session of your account, including this one.",
   "passwordsDontMatch": "Passwords do not match.",
   "passwordTooShort": "Use a password with at least 12 characters.",
   "registrationClosed": "Registration is closed. Ask an administrator to open it.",
@@ -862,7 +930,7 @@
   "themeLabel": "Theme",
   "themeHint": "Follows your device unless you pick one.",
   "languageHint": "Only the dashboard. The gateway is language-neutral.",
-  "passwordHint": "At least 12 characters. You will be signed out afterwards.",
+  "passwordHint": "At least 12 characters, without your name, common words or sequences. You will be signed out afterwards.",
   "signOutHint": "Sign out of NeoRouter in this browser.",
   "appearance": "Appearance",
   "themeSystem": "System",
@@ -923,13 +991,53 @@
   "accountDelete": "Delete account",
   "accountDeleteConfirm": "Everything in this account is deleted for good. Export your data first if you want to keep it.",
   "accountDeleted": "Your account was deleted.",
-  "accountConfirmPassword": "Enter your password to continue.",
-  "accountConfirmPasswordCode": "Enter your password and a code from your authenticator app.",
   "accountExported": "Downloaded.",
   "accountLastAdmin": "You are the only admin. Make someone else an admin first.",
   "accountWrongPassword": "The password is not correct.",
   "accountTooManyTries": "Too many wrong tries. Wait a few minutes and try again.",
-  "accountWrongCode": "The code is not valid.",
+  "accountTypeToConfirm": "Type {name} to confirm",
+  "@accountTypeToConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountKeysGroupTitle": "Saved API keys",
+  "sessionsTitle": "Signed-in devices",
+  "sessionsHint": "Sign a device out if you no longer use it or do not recognise it.",
+  "sessionsCurrent": "This device",
+  "sessionsEmpty": "No signed-in devices.",
+  "sessionsUnknownDevice": "Unknown device",
+  "sessionsSignedIn": "Signed in {date}",
+  "@sessionsSignedIn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "emailChangeTitle": "Change email",
+  "emailChangeMessage": "Confirm with your password to use {email}.",
+  "@emailChangeMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailPending": "{email} is waiting for confirmation. Open the link sent there.",
+  "@emailPending": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailUnconfirmed": "This address is not confirmed yet.",
+  "emailResend": "Send link again",
+  "emailLinkSent": "Confirmation link sent.",
+  "accountWrongCode": "That code did not work. A code works once, so wait for the next one.",
   "twoFactorTitle": "Two-factor authentication",
   "twoFactorOn": "2FA on",
   "twoFactorOff": "2FA off",
@@ -3303,6 +3411,60 @@
   "pgGroupListen": "Listen",
   "pgGroupLookup": "Look up",
   "pgGroupOther": "More",
+  "pgGroupServices": "Services",
+  "capEmail": "Email",
+  "capEmailHint": "Read, search and send email from your mailboxes, exactly as the chosen key may.",
+  "pgMailNoAccessTitle": "This key can't use email yet",
+  "pgMailNoAccessBody": "Allow it to use a mailbox under Email access in the key's settings, then try it here.",
+  "pgMailNoMailboxTitle": "No mailbox for this key",
+  "pgMailNoMailboxBody": "Connect a mailbox, then allow this key to use it.",
+  "pgMailKeySettings": "Key settings",
+  "pgMailAsKey": "As key",
+  "pgMailCompose": "Write",
+  "pgMailSearchHint": "Search mail",
+  "pgMailUnreadOnly": "Unread",
+  "pgMailEmptyFolder": "Nothing here.",
+  "pgMailNoResults": "No email matches your search.",
+  "pgMailPickMessage": "Choose an email to read it.",
+  "pgMailLoadMore": "Show more",
+  "pgMailNoSubject": "(no subject)",
+  "pgMailTo": "To",
+  "pgMailCc": "Cc",
+  "pgMailSubject": "Subject",
+  "pgMailBody": "Message",
+  "pgMailSend": "Send",
+  "pgMailSent": "Sent.",
+  "pgMailDiscard": "Discard",
+  "pgMailReply": "Reply",
+  "pgMailReplyAll": "Reply all",
+  "pgMailReplyTo": "Reply to {name}",
+  "@pgMailReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pgMailMarkRead": "Mark as read",
+  "pgMailMarkUnread": "Mark as unread",
+  "pgMailFlag": "Flag",
+  "pgMailUnflag": "Remove flag",
+  "pgMailDelete": "Move to trash",
+  "pgMailDeleted": "Moved to trash.",
+  "pgMailBack": "Back to the list",
+  "pgMailToHint": "name@example.com, several separated by commas",
+  "pgMailNeedRecipient": "Add at least one recipient.",
+  "pgMailNeedBody": "Write a message first.",
+  "pgMailTruncated": "This email is long; only its beginning is shown.",
+  "pgMailAttachments": "{count} attachments",
+  "@pgMailAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pgMailToday": "Today",
   "pickModel": "Choose a model",
   "mascotIdle": "Ready for requests",
   "mascotAsleep": "Resting: no requests for a while",
@@ -3961,5 +4123,183 @@
   },
   "proxyTest": "Test connection",
   "proxyTestOk": "Proxy connection succeeded.",
-  "proxyTestFailed": "Proxy connection failed; it is cooling down."
+  "proxyTestFailed": "Proxy connection failed; it is cooling down.",
+  "navMail": "Email",
+  "permMailManage": "Add and change",
+  "mailTitle": "Email",
+  "mailDescription": "Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.",
+  "mailAdd": "Add mailbox",
+  "mailEmptyTitle": "No mailboxes yet",
+  "mailEmptyMessage": "Add a mailbox with its address and an app password. Gmail, Outlook, iCloud and others are set up for you.",
+  "mailKeysHint": "Keys can't use a mailbox until you allow it under Email access in the key's settings.",
+  "mailOpenKeys": "Open API keys",
+  "mailTest": "Test connection",
+  "mailTestOk": "Receiving and sending both work.",
+  "mailRemove": "Remove mailbox",
+  "mailRemoveConfirm": "Remove {email}? Keys that use it lose access. Nothing in the mailbox itself is deleted.",
+  "@mailRemoveConfirm": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "mailTestReceiveFailed": "Receiving failed: {error}",
+  "@mailTestReceiveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mailTestSendFailed": "Sending failed: {error}",
+  "@mailTestSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mailStatusOk": "Connected",
+  "mailStatusFailing": "Not working",
+  "mailStatusUnchecked": "Not checked yet",
+  "mailEmailInvalid": "Enter the mailbox's email address.",
+  "mailPasswordRequired": "Enter the password or app password.",
+  "mailServersRequired": "Enter the incoming and outgoing servers under Advanced.",
+  "mailAdded": "{email} was added.",
+  "@mailAdded": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "mailFormSubtitle": "IMAP for reading, SMTP for sending.",
+  "mailEmail": "Email address",
+  "mailProvider": "Provider",
+  "mailProviderOther": "Other (enter servers)",
+  "mailPassword": "Password",
+  "mailPasswordKeep": "Password (leave empty to keep it)",
+  "mailAppPasswordHint": "{provider} needs an app password, not your normal one.",
+  "@mailAppPasswordHint": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "mailAppPasswordLink": "How to get one",
+  "mailDisplayName": "Your name",
+  "mailDisplayNameHint": "Shown to people you send mail to.",
+  "mailName": "Name in NeoRouter",
+  "mailIncoming": "Incoming mail (IMAP)",
+  "mailOutgoing": "Outgoing mail (SMTP)",
+  "mailUsername": "Username",
+  "mailSmtpUsername": "Username for sending",
+  "mailSmtpUsernameHint": "Only if it differs from the one above.",
+  "mailFoldersHint": "Folders are found on their own. Set them only if the wrong ones are used.",
+  "mailSentFolder": "Sent",
+  "mailDraftsFolder": "Drafts",
+  "mailTrashFolder": "Trash",
+  "mailServer": "Server",
+  "mailPort": "Port",
+  "mailSecurity": "Security",
+  "mailSecurityTls": "SSL/TLS",
+  "mailSecurityStartTls": "STARTTLS",
+  "mailSecurityNone": "None",
+  "mailReceiving": "Receiving",
+  "mailSending": "Sending",
+  "mailTestHalfOk": "{part} works.",
+  "@mailTestHalfOk": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "mailTestHalfFailed": "{part} failed: {error}",
+  "@mailTestHalfFailed": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mailPermRead": "Read",
+  "mailPermSend": "Send",
+  "mailPermOrganize": "Organize",
+  "mailPermDelete": "Delete",
+  "mailKeySection": "Email access",
+  "mailKeyNone": "None",
+  "mailKeyAll": "All mailboxes",
+  "mailKeySome": "Only some",
+  "mailKeyNoneHint": "This key can't reach any mailbox.",
+  "mailKeyPermissionsHint": "Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.",
+  "mailKeyNoMailboxes": "Add a mailbox under Email to let keys read and send mail.",
+  "privacyScore": "Privacy score",
+  "privacyUnknown": "Unknown",
+  "privacyBreakdownTitle": "Privacy classification",
+  "privacyGateLocal": "Runs locally",
+  "privacyGateTraining": "Training on prompts",
+  "privacyGateNoTraining": "Does not train",
+  "privacyGateMayTrain": "May train on prompts",
+  "privacyGateRetention": "Data retention",
+  "privacyRetentionZero": "Zero data retention (ZDR)",
+  "privacyRetentionSafety": "Safety retention only (abuse)",
+  "privacyRetentionBounded": "Bounded retention",
+  "privacyRetentionDays": "Retained up to {days} days",
+  "@privacyRetentionDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyRetentionUnknown": "Unknown retention period",
+  "privacyGateRoute": "Routing path",
+  "privacyRouteDirect": "Direct to provider",
+  "privacyRouteIntermediary": "Via aggregator or relay",
+  "privacyGateCompliance": "Compliance",
+  "privacyGateSource": "Source",
+  "privacySourceLocal": "Local runtime",
+  "privacySourceManual": "Manual model override",
+  "privacySourceAccountOverride": "Provider setting",
+  "privacySourceOpenRouterZdr": "OpenRouter ZDR API",
+  "privacySourceProviderPolicy": "Provider policy",
+  "privacySourcePool": "Pool partner",
+  "privacySourceUnknown": "Unverified",
+  "privacyModelLabel": "Privacy model",
+  "privacyModelAuto": "Auto (provider default)",
+  "privacyModelLocal": "Local / Self-hosted (10/10)",
+  "privacyModelZdr": "Zero Data Retention (8–9/10)",
+  "privacyModelBounded": "No training, bounded retention (5–6/10)",
+  "privacyModelNoTraining": "No training, unknown retention (3–4/10)",
+  "privacyModelTrains": "May train on prompts (0/10)",
+  "privacyModelUnknown": "Unknown / Unverified (—)",
+  "privacyScoreOverride": "Privacy score override (0–10)",
+  "keyMinPrivacyTitle": "Minimum privacy score",
+  "keyMinPrivacyAny": "Any (no minimum)",
+  "keyMinPrivacyBadge": "Privacy ≥ {score}/10",
+  "@keyMinPrivacyBadge": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonBelowMinPrivacy": "Below key minimum privacy score",
+  "privacyViewPolicy": "View privacy policy",
+  "privacyTapForDetails": "Tap for breakdown",
+  "privacyModelCustomHint": "Custom endpoints default to Unknown (0/10) until you pick their privacy model.",
+  "keyMinPrivacyHintBasic": "Blocks models that train on prompts or have an unknown policy.",
+  "keyMinPrivacyHintNoTrain": "Blocks training/unknown models and enforces OpenRouter no-data-collection.",
+  "keyMinPrivacyHintZdr": "Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.",
+  "keyMinPrivacyHintLocal": "Allows only local / self-hosted models (10/10).",
+  "privacyPerModel": "Per model",
+  "privacySourceProviderApi": "Provider API",
+  "privacySourcePerModel": "Varies per model",
+  "privacyLabelShort": "Privacy"
 }

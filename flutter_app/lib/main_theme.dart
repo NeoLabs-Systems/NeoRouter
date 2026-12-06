@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoLabsPalette, darkPalette, lightPalette, paletteFor, paletteOf;
 
 import 'main_spacing.dart';
 
@@ -65,60 +67,68 @@ class NeoRouterPalette {
   final Gradient panelGradient;
 }
 
-// NeoAgent's tokens (deep olive by night, paper by day, NeoLabs gold), with
-// the extra hues removed.
-const NeoRouterPalette _darkPalette = NeoRouterPalette(
-  scaffold: Color(0xFF0E1511),
-  surface: Color(0xFF141C17),
-  surfaceRaised: Color(0xFF1B241E),
-  surfaceMuted: Color(0xFF19211C),
-  border: Color(0x14E0F0E0),
-  borderStrong: Color(0x22E0F0E0),
-  text: Color(0xFFECEFE5),
-  textSoft: Color(0xFFA9B2A2),
-  textMuted: Color(0xFF768070),
-  accent: Color(0xFFE1B052),
-  accentStrong: Color(0xFFEAC27A),
-  accentSoft: Color(0x1FE1B052),
-  onAccent: Color(0xFF14110A),
-  secondary: Color(0xFF6E7A6A),
-  success: Color(0xFF7DBF86),
-  warning: Color(0xFFD7A84E),
-  error: Color(0xFFE08A79),
-  info: Color(0xFF6E7A6A),
-  pool: Color(0xFF86B8C8),
-  shadow: Color(0x33000000),
-  glassFill: Color(0xFF141C17),
-  glassBorder: Color(0x22E0F0E0),
-  backgroundGradient: LinearGradient(colors: <Color>[Color(0xFF0E1511), Color(0xFF0E1511)]),
-  panelGradient: LinearGradient(colors: <Color>[Color(0xFF141C17), Color(0xFF141C17)]),
+// Derived from canonical neolabs_flutter darkPalette / lightPalette so all
+// four NeoLabs apps share identical olive/paper/gold surface and ink tokens.
+final NeoRouterPalette _darkPalette = NeoRouterPalette(
+  scaffold: darkPalette.bgPrimary,
+  surface: darkPalette.bgSecondary,
+  surfaceRaised: darkPalette.bgTertiary,
+  surfaceMuted: darkPalette.bgCard,
+  border: darkPalette.border,
+  borderStrong: darkPalette.borderLight,
+  text: darkPalette.textPrimary,
+  textSoft: darkPalette.textSecondary,
+  textMuted: darkPalette.textMuted,
+  accent: darkPalette.accent,
+  accentStrong: darkPalette.accentHover,
+  accentSoft: darkPalette.accentMuted,
+  onAccent: darkPalette.onAccent,
+  secondary: darkPalette.accentAlt,
+  success: darkPalette.success,
+  warning: darkPalette.warning,
+  error: darkPalette.danger,
+  info: darkPalette.info,
+  pool: const Color(0xFF86B8C8),
+  shadow: darkPalette.shadow,
+  glassFill: darkPalette.bgSecondary,
+  glassBorder: darkPalette.borderLight,
+  backgroundGradient: LinearGradient(
+    colors: <Color>[darkPalette.bgPrimary, darkPalette.bgPrimary],
+  ),
+  panelGradient: LinearGradient(
+    colors: <Color>[darkPalette.bgSecondary, darkPalette.bgSecondary],
+  ),
 );
 
-const NeoRouterPalette _lightPalette = NeoRouterPalette(
-  scaffold: Color(0xFFF6F4EE),
-  surface: Color(0xFFFFFFFF),
-  surfaceRaised: Color(0xFFF1EEE6),
-  surfaceMuted: Color(0xFFF3F1EA),
-  border: Color(0x141C2117),
-  borderStrong: Color(0x241C2117),
-  text: Color(0xFF1C2117),
-  textSoft: Color(0xFF545B4B),
-  textMuted: Color(0xFF858B7B),
-  accent: Color(0xFFB07D2B),
-  accentStrong: Color(0xFF8A5F1C),
-  accentSoft: Color(0x1AB07D2B),
-  onAccent: Color(0xFFFFFFFF),
-  secondary: Color(0xFFA6AB9C),
-  success: Color(0xFF4F8A55),
-  warning: Color(0xFFA9741C),
-  error: Color(0xFFB4483C),
-  info: Color(0xFFA6AB9C),
-  pool: Color(0xFF3F7A8C),
-  shadow: Color(0x141C2117),
-  glassFill: Color(0xFFFFFFFF),
-  glassBorder: Color(0x241C2117),
-  backgroundGradient: LinearGradient(colors: <Color>[Color(0xFFF6F4EE), Color(0xFFF6F4EE)]),
-  panelGradient: LinearGradient(colors: <Color>[Color(0xFFFFFFFF), Color(0xFFFFFFFF)]),
+final NeoRouterPalette _lightPalette = NeoRouterPalette(
+  scaffold: lightPalette.bgPrimary,
+  surface: lightPalette.bgCard,
+  surfaceRaised: lightPalette.bgTertiary,
+  surfaceMuted: lightPalette.bgSecondary,
+  border: lightPalette.border,
+  borderStrong: lightPalette.borderLight,
+  text: lightPalette.textPrimary,
+  textSoft: lightPalette.textSecondary,
+  textMuted: lightPalette.textMuted,
+  accent: lightPalette.accent,
+  accentStrong: lightPalette.accentHover,
+  accentSoft: lightPalette.accentMuted,
+  onAccent: lightPalette.onAccent,
+  secondary: lightPalette.accentAlt,
+  success: lightPalette.success,
+  warning: lightPalette.warning,
+  error: lightPalette.danger,
+  info: lightPalette.info,
+  pool: const Color(0xFF3F7A8C),
+  shadow: lightPalette.shadow,
+  glassFill: lightPalette.bgCard,
+  glassBorder: lightPalette.borderLight,
+  backgroundGradient: LinearGradient(
+    colors: <Color>[lightPalette.bgPrimary, lightPalette.bgPrimary],
+  ),
+  panelGradient: LinearGradient(
+    colors: <Color>[lightPalette.bgCard, lightPalette.bgCard],
+  ),
 );
 
 NeoRouterPalette neoRouterPaletteFor(Brightness brightness) =>
@@ -126,6 +136,13 @@ NeoRouterPalette neoRouterPaletteFor(Brightness brightness) =>
 
 NeoRouterPalette neoRouterPaletteOf(BuildContext context) =>
     neoRouterPaletteFor(Theme.of(context).brightness);
+
+/// The canonical shared neolabs_flutter palette for [brightness].
+NeoLabsPalette neoLabsPaletteFor(Brightness brightness) =>
+    paletteFor(brightness);
+
+/// The library palette for the ambient theme brightness.
+NeoLabsPalette neoLabsPaletteOf(BuildContext context) => paletteOf(context);
 
 /// Small label over a group of fields: muted, not colored.
 TextStyle sectionEyebrowStyle(NeoRouterPalette palette) => TextStyle(

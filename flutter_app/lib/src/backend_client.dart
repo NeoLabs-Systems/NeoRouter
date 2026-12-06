@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoDownload;
 
 class ApiException implements Exception {
   ApiException(this.message, {this.code, this.status});
@@ -15,7 +16,11 @@ class ApiException implements Exception {
 }
 
 class BackendClient {
-  BackendClient({String? baseUrl}) : _baseUrl = _normalize(baseUrl ?? defaultBaseUrl);
+  BackendClient({String? baseUrl, http.Client? httpClient})
+    : _baseUrl = _normalize(baseUrl ?? defaultBaseUrl),
+      _http = httpClient ?? http.Client();
+
+  final http.Client _http;
 
   static const String configuredBaseUrl = String.fromEnvironment('NEOROUTER_API_BASE');
 
@@ -83,6 +88,8 @@ class BackendClient {
       if (json) 'Content-Type': 'application/json',
       if (_token != null) 'Authorization': 'Bearer $_token',
       if (_space != null) 'X-NeoRouter-Space': _space!,
+      // Lets the server's statistics tell the web app from the native apps.
+      'X-NeoLabs-Client': kIsWeb ? 'web' : 'native',
     };
   }
 
@@ -91,26 +98,37 @@ class BackendClient {
     String path, {
     Object? body,
     bool decode = true,
+    Duration? timeout,
   }) async {
+    final response = await _request(method, path, body: body, timeout: timeout);
+    if (!decode || response.body.isEmpty || response.statusCode == 204) {
+      return response.bodyBytes;
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  /// Sends a request and throws [ApiException] for an error answer.
+  Future<http.Response> _request(String method, String path, {Object? body, Duration? timeout}) async {
     final uri = _uri(path);
     final encoded = body == null || body is List<int> ? null : jsonEncode(body);
     final headers = _headers(json: encoded != null);
     late final http.Response response;
     switch (method) {
       case 'GET':
-        response = await http.get(uri, headers: headers);
+        response = await _http.get(uri, headers: headers);
       case 'POST':
-        response = body is List<int>
-            ? await http.post(uri, headers: _headers(json: false)..['Content-Type'] = 'application/octet-stream', body: body)
-            : await http.post(uri, headers: headers, body: encoded);
+        final request = body is List<int>
+            ? _http.post(uri, headers: _headers(json: false)..['Content-Type'] = 'application/octet-stream', body: body)
+            : _http.post(uri, headers: headers, body: encoded);
+        response = await (timeout == null ? request : request.timeout(timeout));
       case 'PUT':
         response = body is List<int>
-            ? await http.put(uri, headers: _headers(json: false)..['Content-Type'] = 'application/octet-stream', body: body)
-            : await http.put(uri, headers: headers, body: encoded);
+            ? await _http.put(uri, headers: _headers(json: false)..['Content-Type'] = 'application/octet-stream', body: body)
+            : await _http.put(uri, headers: headers, body: encoded);
       case 'PATCH':
-        response = await http.patch(uri, headers: headers, body: encoded);
+        response = await _http.patch(uri, headers: headers, body: encoded);
       case 'DELETE':
-        response = await http.delete(uri, headers: headers, body: encoded);
+        response = await _http.delete(uri, headers: headers, body: encoded);
       default:
         throw ArgumentError.value(method, 'method');
     }
@@ -126,14 +144,28 @@ class BackendClient {
         status: response.statusCode,
       );
     }
-    if (!decode || response.body.isEmpty || response.statusCode == 204) {
-      return response.bodyBytes;
-    }
-    return jsonDecode(utf8.decode(response.bodyBytes));
+    return response;
   }
 
-  Future<Map<String, dynamic>> post(String path, [Object? body]) async {
-    return Map<String, dynamic>.from(await _send('POST', path, body: body) as Map);
+  /// A file the server answers with, named by its Content-Disposition.
+  Future<NeoDownload> download(String method, String path, {Object? body, required String fallbackName}) async {
+    final response = await _request(method, path, body: body);
+    return NeoDownload(
+      bytes: response.bodyBytes,
+      filename: NeoDownload.filenameFrom(response.headers['content-disposition'], fallbackName),
+      mimeType: response.headers['content-type']?.split(';').first.trim() ?? 'application/octet-stream',
+    );
+  }
+
+  Future<Map<String, dynamic>> post(String path, [Object? body]) async => _object(await _send('POST', path, body: body));
+
+  /// A POST the server may hold open, given up after [timeout].
+  Future<Map<String, dynamic>> postHeld(String path, Object body, Duration timeout) async =>
+      _object(await _send('POST', path, body: body, timeout: timeout));
+
+  static Map<String, dynamic> _object(dynamic result) {
+    // A 204 answer carries no body.
+    return result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
   }
 
   Future<Map<String, dynamic>> get(String path) async {

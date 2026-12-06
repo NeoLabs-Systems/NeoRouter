@@ -409,11 +409,209 @@ abstract class AppL10n {
   /// **'Reset password'**
   String get forgotPasswordTitle;
 
-  /// No description provided for @forgotPasswordBody.
+  /// No description provided for @forgotPasswordDescription.
   ///
   /// In en, this message translates to:
-  /// **'An administrator can reset it on the server with: neorouter reset-password <user> <new-password>'**
-  String get forgotPasswordBody;
+  /// **'Enter your username or email. If the account exists, we send it a link to set a new password.'**
+  String get forgotPasswordDescription;
+
+  /// No description provided for @forgotPasswordMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username or email.'**
+  String get forgotPasswordMissing;
+
+  /// No description provided for @forgotPasswordSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get forgotPasswordSubmit;
+
+  /// No description provided for @forgotPasswordSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If the account exists, a reset link is on its way.'**
+  String get forgotPasswordSent;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @passwordRules.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters. Avoid your name or email, common words and sequences like 1234.'**
+  String get passwordRules;
+
+  /// No description provided for @passkeySignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a passkey'**
+  String get passkeySignIn;
+
+  /// No description provided for @passkeysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys'**
+  String get passkeysTitle;
+
+  /// No description provided for @passkeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your fingerprint, face or a security key instead of your password.'**
+  String get passkeysHint;
+
+  /// No description provided for @passkeysUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a passkey needs a browser that supports it, over HTTPS or on localhost.'**
+  String get passkeysUnsupported;
+
+  /// No description provided for @passkeyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add passkey'**
+  String get passkeyAdd;
+
+  /// No description provided for @passkeyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get passkeyName;
+
+  /// No description provided for @passkeyRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get passkeyRename;
+
+  /// No description provided for @passkeyRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete passkey'**
+  String get passkeyRemoveTitle;
+
+  /// No description provided for @passkeyRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” can no longer be used to sign in.'**
+  String passkeyRemoveConfirm(String name);
+
+  /// No description provided for @passkeyNeverUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used yet'**
+  String get passkeyNeverUsed;
+
+  /// No description provided for @passkeyLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {date}'**
+  String passkeyLastUsed(String date);
+
+  /// No description provided for @qrSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your phone'**
+  String get qrSignIn;
+
+  /// No description provided for @qrSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with a phone that is signed in to this NeoRouter, then approve there.'**
+  String get qrSignInHint;
+
+  /// No description provided for @qrSignInScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned. Confirm on {device}.'**
+  String qrSignInScanned(String device);
+
+  /// No description provided for @qrSignInDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was declined.'**
+  String get qrSignInDeclined;
+
+  /// No description provided for @qrSignInNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get qrSignInNewCode;
+
+  /// No description provided for @qrShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the code'**
+  String get qrShowCode;
+
+  /// No description provided for @qrWaitingForCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting a code…'**
+  String get qrWaitingForCode;
+
+  /// No description provided for @qrRefreshesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'New code in {seconds} s'**
+  String qrRefreshesIn(String seconds);
+
+  /// No description provided for @orUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your password'**
+  String get orUsePassword;
+
+  /// No description provided for @qrApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in this device?'**
+  String get qrApproveTitle;
+
+  /// No description provided for @qrApproveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets full access to your account “{username}”. Only approve if you started this yourself.'**
+  String qrApproveWarning(String username);
+
+  /// No description provided for @qrApproveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get qrApproveAction;
+
+  /// No description provided for @qrApproveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. The other device is signing in.'**
+  String get qrApproveDone;
+
+  /// No description provided for @qrApproveDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. Nothing was signed in.'**
+  String get qrApproveDeclined;
+
+  /// No description provided for @logoutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get logoutAll;
+
+  /// No description provided for @logoutAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends every session of your account, including this one.'**
+  String get logoutAllHint;
 
   /// No description provided for @passwordsDontMatch.
   ///
@@ -2752,7 +2950,7 @@ abstract class AppL10n {
   /// No description provided for @passwordHint.
   ///
   /// In en, this message translates to:
-  /// **'At least 12 characters. You will be signed out afterwards.'**
+  /// **'At least 12 characters, without your name, common words or sequences. You will be signed out afterwards.'**
   String get passwordHint;
 
   /// No description provided for @signOutHint.
@@ -2971,18 +3169,6 @@ abstract class AppL10n {
   /// **'Your account was deleted.'**
   String get accountDeleted;
 
-  /// No description provided for @accountConfirmPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password to continue.'**
-  String get accountConfirmPassword;
-
-  /// No description provided for @accountConfirmPasswordCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password and a code from your authenticator app.'**
-  String get accountConfirmPasswordCode;
-
   /// No description provided for @accountExported.
   ///
   /// In en, this message translates to:
@@ -3007,10 +3193,94 @@ abstract class AppL10n {
   /// **'Too many wrong tries. Wait a few minutes and try again.'**
   String get accountTooManyTries;
 
+  /// No description provided for @accountTypeToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String accountTypeToConfirm(String name);
+
+  /// No description provided for @accountKeysGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved API keys'**
+  String get accountKeysGroupTitle;
+
+  /// No description provided for @sessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get sessionsTitle;
+
+  /// No description provided for @sessionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign a device out if you no longer use it or do not recognise it.'**
+  String get sessionsHint;
+
+  /// No description provided for @sessionsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get sessionsCurrent;
+
+  /// No description provided for @sessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No signed-in devices.'**
+  String get sessionsEmpty;
+
+  /// No description provided for @sessionsUnknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get sessionsUnknownDevice;
+
+  /// No description provided for @sessionsSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in {date}'**
+  String sessionsSignedIn(String date);
+
+  /// No description provided for @emailChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get emailChangeTitle;
+
+  /// No description provided for @emailChangeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with your password to use {email}.'**
+  String emailChangeMessage(String email);
+
+  /// No description provided for @emailPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is waiting for confirmation. Open the link sent there.'**
+  String emailPending(String email);
+
+  /// No description provided for @emailUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is not confirmed yet.'**
+  String get emailUnconfirmed;
+
+  /// No description provided for @emailResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link again'**
+  String get emailResend;
+
+  /// No description provided for @emailLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation link sent.'**
+  String get emailLinkSent;
+
   /// No description provided for @accountWrongCode.
   ///
   /// In en, this message translates to:
-  /// **'The code is not valid.'**
+  /// **'That code did not work. A code works once, so wait for the next one.'**
   String get accountWrongCode;
 
   /// No description provided for @twoFactorTitle.
@@ -9097,6 +9367,246 @@ abstract class AppL10n {
   /// **'More'**
   String get pgGroupOther;
 
+  /// No description provided for @pgGroupServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get pgGroupServices;
+
+  /// No description provided for @capEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get capEmail;
+
+  /// No description provided for @capEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read, search and send email from your mailboxes, exactly as the chosen key may.'**
+  String get capEmailHint;
+
+  /// No description provided for @pgMailNoAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t use email yet'**
+  String get pgMailNoAccessTitle;
+
+  /// No description provided for @pgMailNoAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it to use a mailbox under Email access in the key\'s settings, then try it here.'**
+  String get pgMailNoAccessBody;
+
+  /// No description provided for @pgMailNoMailboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No mailbox for this key'**
+  String get pgMailNoMailboxTitle;
+
+  /// No description provided for @pgMailNoMailboxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a mailbox, then allow this key to use it.'**
+  String get pgMailNoMailboxBody;
+
+  /// No description provided for @pgMailKeySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Key settings'**
+  String get pgMailKeySettings;
+
+  /// No description provided for @pgMailAsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'As key'**
+  String get pgMailAsKey;
+
+  /// No description provided for @pgMailCompose.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get pgMailCompose;
+
+  /// No description provided for @pgMailSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search mail'**
+  String get pgMailSearchHint;
+
+  /// No description provided for @pgMailUnreadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get pgMailUnreadOnly;
+
+  /// No description provided for @pgMailEmptyFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get pgMailEmptyFolder;
+
+  /// No description provided for @pgMailNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No email matches your search.'**
+  String get pgMailNoResults;
+
+  /// No description provided for @pgMailPickMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an email to read it.'**
+  String get pgMailPickMessage;
+
+  /// No description provided for @pgMailLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get pgMailLoadMore;
+
+  /// No description provided for @pgMailNoSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get pgMailNoSubject;
+
+  /// No description provided for @pgMailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get pgMailTo;
+
+  /// No description provided for @pgMailCc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc'**
+  String get pgMailCc;
+
+  /// No description provided for @pgMailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get pgMailSubject;
+
+  /// No description provided for @pgMailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get pgMailBody;
+
+  /// No description provided for @pgMailSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get pgMailSend;
+
+  /// No description provided for @pgMailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent.'**
+  String get pgMailSent;
+
+  /// No description provided for @pgMailDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get pgMailDiscard;
+
+  /// No description provided for @pgMailReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get pgMailReply;
+
+  /// No description provided for @pgMailReplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply all'**
+  String get pgMailReplyAll;
+
+  /// No description provided for @pgMailReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {name}'**
+  String pgMailReplyTo(String name);
+
+  /// No description provided for @pgMailMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get pgMailMarkRead;
+
+  /// No description provided for @pgMailMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get pgMailMarkUnread;
+
+  /// No description provided for @pgMailFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get pgMailFlag;
+
+  /// No description provided for @pgMailUnflag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove flag'**
+  String get pgMailUnflag;
+
+  /// No description provided for @pgMailDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to trash'**
+  String get pgMailDelete;
+
+  /// No description provided for @pgMailDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to trash.'**
+  String get pgMailDeleted;
+
+  /// No description provided for @pgMailBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list'**
+  String get pgMailBack;
+
+  /// No description provided for @pgMailToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com, several separated by commas'**
+  String get pgMailToHint;
+
+  /// No description provided for @pgMailNeedRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one recipient.'**
+  String get pgMailNeedRecipient;
+
+  /// No description provided for @pgMailNeedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message first.'**
+  String get pgMailNeedBody;
+
+  /// No description provided for @pgMailTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is long; only its beginning is shown.'**
+  String get pgMailTruncated;
+
+  /// No description provided for @pgMailAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attachments'**
+  String pgMailAttachments(String count);
+
+  /// No description provided for @pgMailToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get pgMailToday;
+
   /// No description provided for @pickModel.
   ///
   /// In en, this message translates to:
@@ -10890,6 +11400,678 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Proxy connection failed; it is cooling down.'**
   String get proxyTestFailed;
+
+  /// No description provided for @navMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get navMail;
+
+  /// No description provided for @permMailManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and change'**
+  String get permMailManage;
+
+  /// No description provided for @mailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get mailTitle;
+
+  /// No description provided for @mailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.'**
+  String get mailDescription;
+
+  /// No description provided for @mailAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add mailbox'**
+  String get mailAdd;
+
+  /// No description provided for @mailEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No mailboxes yet'**
+  String get mailEmptyTitle;
+
+  /// No description provided for @mailEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mailbox with its address and an app password. Gmail, Outlook, iCloud and others are set up for you.'**
+  String get mailEmptyMessage;
+
+  /// No description provided for @mailKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys can\'t use a mailbox until you allow it under Email access in the key\'s settings.'**
+  String get mailKeysHint;
+
+  /// No description provided for @mailOpenKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Open API keys'**
+  String get mailOpenKeys;
+
+  /// No description provided for @mailTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get mailTest;
+
+  /// No description provided for @mailTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving and sending both work.'**
+  String get mailTestOk;
+
+  /// No description provided for @mailRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mailbox'**
+  String get mailRemove;
+
+  /// No description provided for @mailRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {email}? Keys that use it lose access. Nothing in the mailbox itself is deleted.'**
+  String mailRemoveConfirm(String email);
+
+  /// No description provided for @mailTestReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving failed: {error}'**
+  String mailTestReceiveFailed(String error);
+
+  /// No description provided for @mailTestSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending failed: {error}'**
+  String mailTestSendFailed(String error);
+
+  /// No description provided for @mailStatusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get mailStatusOk;
+
+  /// No description provided for @mailStatusFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working'**
+  String get mailStatusFailing;
+
+  /// No description provided for @mailStatusUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get mailStatusUnchecked;
+
+  /// No description provided for @mailEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the mailbox\'s email address.'**
+  String get mailEmailInvalid;
+
+  /// No description provided for @mailPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password or app password.'**
+  String get mailPasswordRequired;
+
+  /// No description provided for @mailServersRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the incoming and outgoing servers under Advanced.'**
+  String get mailServersRequired;
+
+  /// No description provided for @mailAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} was added.'**
+  String mailAdded(String email);
+
+  /// No description provided for @mailFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAP for reading, SMTP for sending.'**
+  String get mailFormSubtitle;
+
+  /// No description provided for @mailEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get mailEmail;
+
+  /// No description provided for @mailProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get mailProvider;
+
+  /// No description provided for @mailProviderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other (enter servers)'**
+  String get mailProviderOther;
+
+  /// No description provided for @mailPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailPassword;
+
+  /// No description provided for @mailPasswordKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Password (leave empty to keep it)'**
+  String get mailPasswordKeep;
+
+  /// No description provided for @mailAppPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} needs an app password, not your normal one.'**
+  String mailAppPasswordHint(String provider);
+
+  /// No description provided for @mailAppPasswordLink.
+  ///
+  /// In en, this message translates to:
+  /// **'How to get one'**
+  String get mailAppPasswordLink;
+
+  /// No description provided for @mailDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get mailDisplayName;
+
+  /// No description provided for @mailDisplayNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to people you send mail to.'**
+  String get mailDisplayNameHint;
+
+  /// No description provided for @mailName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name in NeoRouter'**
+  String get mailName;
+
+  /// No description provided for @mailIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming mail (IMAP)'**
+  String get mailIncoming;
+
+  /// No description provided for @mailOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing mail (SMTP)'**
+  String get mailOutgoing;
+
+  /// No description provided for @mailUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailUsername;
+
+  /// No description provided for @mailSmtpUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username for sending'**
+  String get mailSmtpUsername;
+
+  /// No description provided for @mailSmtpUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if it differs from the one above.'**
+  String get mailSmtpUsernameHint;
+
+  /// No description provided for @mailFoldersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders are found on their own. Set them only if the wrong ones are used.'**
+  String get mailFoldersHint;
+
+  /// No description provided for @mailSentFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mailSentFolder;
+
+  /// No description provided for @mailDraftsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get mailDraftsFolder;
+
+  /// No description provided for @mailTrashFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get mailTrashFolder;
+
+  /// No description provided for @mailServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mailServer;
+
+  /// No description provided for @mailPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailPort;
+
+  /// No description provided for @mailSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get mailSecurity;
+
+  /// No description provided for @mailSecurityTls.
+  ///
+  /// In en, this message translates to:
+  /// **'SSL/TLS'**
+  String get mailSecurityTls;
+
+  /// No description provided for @mailSecurityStartTls.
+  ///
+  /// In en, this message translates to:
+  /// **'STARTTLS'**
+  String get mailSecurityStartTls;
+
+  /// No description provided for @mailSecurityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mailSecurityNone;
+
+  /// No description provided for @mailReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get mailReceiving;
+
+  /// No description provided for @mailSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get mailSending;
+
+  /// No description provided for @mailTestHalfOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{part} works.'**
+  String mailTestHalfOk(String part);
+
+  /// No description provided for @mailTestHalfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{part} failed: {error}'**
+  String mailTestHalfFailed(String part, String error);
+
+  /// No description provided for @mailPermRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get mailPermRead;
+
+  /// No description provided for @mailPermSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get mailPermSend;
+
+  /// No description provided for @mailPermOrganize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize'**
+  String get mailPermOrganize;
+
+  /// No description provided for @mailPermDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mailPermDelete;
+
+  /// No description provided for @mailKeySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Email access'**
+  String get mailKeySection;
+
+  /// No description provided for @mailKeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mailKeyNone;
+
+  /// No description provided for @mailKeyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All mailboxes'**
+  String get mailKeyAll;
+
+  /// No description provided for @mailKeySome.
+  ///
+  /// In en, this message translates to:
+  /// **'Only some'**
+  String get mailKeySome;
+
+  /// No description provided for @mailKeyNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t reach any mailbox.'**
+  String get mailKeyNoneHint;
+
+  /// No description provided for @mailKeyPermissionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read lists, searches and opens mail. Send sends and replies. Organize marks, moves and saves drafts. Delete moves mail to Trash or removes it.'**
+  String get mailKeyPermissionsHint;
+
+  /// No description provided for @mailKeyNoMailboxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mailbox under Email to let keys read and send mail.'**
+  String get mailKeyNoMailboxes;
+
+  /// No description provided for @privacyScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy score'**
+  String get privacyScore;
+
+  /// No description provided for @privacyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get privacyUnknown;
+
+  /// No description provided for @privacyBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy classification'**
+  String get privacyBreakdownTitle;
+
+  /// No description provided for @privacyGateLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs locally'**
+  String get privacyGateLocal;
+
+  /// No description provided for @privacyGateTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training on prompts'**
+  String get privacyGateTraining;
+
+  /// No description provided for @privacyGateNoTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not train'**
+  String get privacyGateNoTraining;
+
+  /// No description provided for @privacyGateMayTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'May train on prompts'**
+  String get privacyGateMayTrain;
+
+  /// No description provided for @privacyGateRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Data retention'**
+  String get privacyGateRetention;
+
+  /// No description provided for @privacyRetentionZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero data retention (ZDR)'**
+  String get privacyRetentionZero;
+
+  /// No description provided for @privacyRetentionSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety retention only (abuse)'**
+  String get privacyRetentionSafety;
+
+  /// No description provided for @privacyRetentionBounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bounded retention'**
+  String get privacyRetentionBounded;
+
+  /// No description provided for @privacyRetentionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Retained up to {days} days'**
+  String privacyRetentionDays(String days);
+
+  /// No description provided for @privacyRetentionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown retention period'**
+  String get privacyRetentionUnknown;
+
+  /// No description provided for @privacyGateRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing path'**
+  String get privacyGateRoute;
+
+  /// No description provided for @privacyRouteDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct to provider'**
+  String get privacyRouteDirect;
+
+  /// No description provided for @privacyRouteIntermediary.
+  ///
+  /// In en, this message translates to:
+  /// **'Via aggregator or relay'**
+  String get privacyRouteIntermediary;
+
+  /// No description provided for @privacyGateCompliance.
+  ///
+  /// In en, this message translates to:
+  /// **'Compliance'**
+  String get privacyGateCompliance;
+
+  /// No description provided for @privacyGateSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get privacyGateSource;
+
+  /// No description provided for @privacySourceLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local runtime'**
+  String get privacySourceLocal;
+
+  /// No description provided for @privacySourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual model override'**
+  String get privacySourceManual;
+
+  /// No description provided for @privacySourceAccountOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider setting'**
+  String get privacySourceAccountOverride;
+
+  /// No description provided for @privacySourceOpenRouterZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter ZDR API'**
+  String get privacySourceOpenRouterZdr;
+
+  /// No description provided for @privacySourceProviderPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider policy'**
+  String get privacySourceProviderPolicy;
+
+  /// No description provided for @privacySourcePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool partner'**
+  String get privacySourcePool;
+
+  /// No description provided for @privacySourceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get privacySourceUnknown;
+
+  /// No description provided for @privacyModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy model'**
+  String get privacyModelLabel;
+
+  /// No description provided for @privacyModelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (provider default)'**
+  String get privacyModelAuto;
+
+  /// No description provided for @privacyModelLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local / Self-hosted (10/10)'**
+  String get privacyModelLocal;
+
+  /// No description provided for @privacyModelZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Data Retention (8–9/10)'**
+  String get privacyModelZdr;
+
+  /// No description provided for @privacyModelBounded.
+  ///
+  /// In en, this message translates to:
+  /// **'No training, bounded retention (5–6/10)'**
+  String get privacyModelBounded;
+
+  /// No description provided for @privacyModelNoTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'No training, unknown retention (3–4/10)'**
+  String get privacyModelNoTraining;
+
+  /// No description provided for @privacyModelTrains.
+  ///
+  /// In en, this message translates to:
+  /// **'May train on prompts (0/10)'**
+  String get privacyModelTrains;
+
+  /// No description provided for @privacyModelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown / Unverified (—)'**
+  String get privacyModelUnknown;
+
+  /// No description provided for @privacyScoreOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy score override (0–10)'**
+  String get privacyScoreOverride;
+
+  /// No description provided for @keyMinPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum privacy score'**
+  String get keyMinPrivacyTitle;
+
+  /// No description provided for @keyMinPrivacyAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any (no minimum)'**
+  String get keyMinPrivacyAny;
+
+  /// No description provided for @keyMinPrivacyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy ≥ {score}/10'**
+  String keyMinPrivacyBadge(String score);
+
+  /// No description provided for @reasonBelowMinPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Below key minimum privacy score'**
+  String get reasonBelowMinPrivacy;
+
+  /// No description provided for @privacyViewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'View privacy policy'**
+  String get privacyViewPolicy;
+
+  /// No description provided for @privacyTapForDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for breakdown'**
+  String get privacyTapForDetails;
+
+  /// No description provided for @privacyModelCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom endpoints default to Unknown (0/10) until you pick their privacy model.'**
+  String get privacyModelCustomHint;
+
+  /// No description provided for @keyMinPrivacyHintBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks models that train on prompts or have an unknown policy.'**
+  String get keyMinPrivacyHintBasic;
+
+  /// No description provided for @keyMinPrivacyHintNoTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks training/unknown models and enforces OpenRouter no-data-collection.'**
+  String get keyMinPrivacyHintNoTrain;
+
+  /// No description provided for @keyMinPrivacyHintZdr.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Zero Data Retention (ZDR) or equivalent. Enforces OpenRouter ZDR.'**
+  String get keyMinPrivacyHintZdr;
+
+  /// No description provided for @keyMinPrivacyHintLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows only local / self-hosted models (10/10).'**
+  String get keyMinPrivacyHintLocal;
+
+  /// No description provided for @privacyPerModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Per model'**
+  String get privacyPerModel;
+
+  /// No description provided for @privacySourceProviderApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider API'**
+  String get privacySourceProviderApi;
+
+  /// No description provided for @privacySourcePerModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Varies per model'**
+  String get privacySourcePerModel;
+
+  /// No description provided for @privacyLabelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacyLabelShort;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

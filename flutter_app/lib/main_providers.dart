@@ -10,6 +10,7 @@ import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_dashboard.dart';
 import 'main_pool.dart';
+import 'main_privacy.dart';
 import 'main_shared.dart';
 import 'main_slot_plans.dart';
 import 'provider_traffic_limits.dart';
@@ -471,6 +472,11 @@ class _ProviderGroupState extends State<_ProviderGroup> {
                   ),
                 ),
               ),
+              if (first.privacy != null) ...<Widget>[
+                const SizedBox(width: 10),
+                PrivacyScoreBadge(privacy: first.privacy, title: first.providerName, compact: true),
+                const SizedBox(width: 8),
+              ],
               _ProviderRowControls(
                 status: status,
                 tone: tone,
@@ -600,6 +606,11 @@ class _AccountRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (account.privacy != null) ...<Widget>[
+              const SizedBox(width: 10),
+              PrivacyScoreBadge(privacy: account.privacy, title: account.label, compact: true),
+              const SizedBox(width: 8),
+            ],
             _ProviderRowControls(
               status: statusText,
               tone: tone,
@@ -974,19 +985,21 @@ class _ProviderFormState extends State<_ProviderForm> {
   late String _slotPlan = (_savedOptions['slotPlan'] as String?) ?? (widget.definition.billing['flatRate'] as Map?)?['defaultPlan'] as String? ?? '';
   late String _billing = widget.account?.billingMode ?? widget.definition.defaultBillingMode;
   late String _classification = widget.account?.classification ?? 'auto';
+  late String _privacyModel = widget.account?.privacyModel ?? '';
   bool _saving = false;
   bool _probing = false;
   bool _connecting = false;
   // ChatGPT device sign-in in progress: the code to show and the poll timer.
   Map<String, dynamic>? _deviceLogin;
   Timer? _devicePoll;
-  // Open when editing a connection whose free/paid setting was changed, so it is not hidden.
-  late bool _advanced = (widget.account?.classification ?? 'auto') != 'auto';
+  // Open when editing a connection whose free/paid or privacy override was changed, so it is not hidden.
+  late bool _advanced = (widget.account?.classification ?? 'auto') != 'auto' || (_privacyModel.isNotEmpty && widget.definition.category != 'custom');
   Map<String, dynamic>? _probe;
   String? _error;
 
   bool get _editing => widget.account != null;
   bool get _custom => widget.definition.editableBaseUrl;
+  bool get _isCustomProvider => widget.definition.category == 'custom';
 
   @override
   void dispose() {
@@ -1072,6 +1085,7 @@ class _ProviderFormState extends State<_ProviderForm> {
         if (entry.value.text.trim().isNotEmpty) entry.key: entry.value.text.trim(),
     };
     if (_slotPlan.isNotEmpty) options['slotPlan'] = _slotPlan;
+    if (_privacyModel.isNotEmpty) options['privacyModel'] = _privacyModel;
     if (_custom) {
       final manual = _manualModels.text.split(RegExp(r'[\n,]')).map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
       if (manual.isNotEmpty) options['manualModels'] = manual;
@@ -1320,6 +1334,14 @@ class _ProviderFormState extends State<_ProviderForm> {
               decoration: InputDecoration(labelText: t.baseUrl, hintText: 'https://…/v1'),
             ),
           ],
+          if (_isCustomProvider) ...<Widget>[
+            gap,
+            PrivacyModelDropdown(
+              value: _privacyModel,
+              isCustom: true,
+              onChanged: (value) => setState(() => _privacyModel = value),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Text(
             t.billingMode,
@@ -1373,6 +1395,13 @@ class _ProviderFormState extends State<_ProviderForm> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: t.slugLabel, helperText: t.slugHint(_slug.text.isEmpty ? '…' : _slug.text)),
             ),
+            if (!_isCustomProvider && definition.category != 'pool') ...<Widget>[
+              gap,
+              PrivacyModelDropdown(
+                value: _privacyModel,
+                onChanged: (value) => setState(() => _privacyModel = value),
+              ),
+            ],
             if (_custom) ...<Widget>[
               gap,
               TextField(
