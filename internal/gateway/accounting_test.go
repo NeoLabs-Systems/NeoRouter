@@ -220,7 +220,7 @@ func TestQueueWindows(t *testing.T) {
 	}
 	now := time.Now()
 	waitUntil, busyUntil := f.service.queueWindows(plan, key, now, now.Add(time.Hour))
-	if busyUntil.Sub(now) != 5*time.Minute {
+	if busyUntil.Sub(now) != 2*time.Minute {
 		t.Fatalf("busy wait = %v", busyUntil.Sub(now))
 	}
 	if !waitUntil.Equal(busyUntil) {

@@ -211,6 +211,34 @@ func TestCodexStreamErrorEvent(t *testing.T) {
 	}
 }
 
+func TestCodexStreamUsageLimitExhaustsWithoutOpeningStream(t *testing.T) {
+	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		chatSSE(w, []string{`{"type":"response.failed","response":{"error":{"type":"usage_limit_reached","message":"The usage limit has been reached","resets_in_seconds":3600}}}`}, false)
+	})
+	adapter := codexAdapterFor(t, upstream.url(), &fakeCodexSignIn{access: "a", accountID: "acct-1"})
+	var chunks int
+	var failure error
+	for chunk, err := range adapter.Stream(context.Background(), chatRequest(t, `{"messages":[]}`), providers.Call{ModelID: "gpt-test"}) {
+		if err != nil {
+			failure = err
+			break
+		}
+		if len(chunk) > 0 {
+			chunks++
+		}
+	}
+	if chunks != 0 {
+		t.Fatalf("emitted %d chunks before stream error; fallback would be blocked", chunks)
+	}
+	if providers.KindOf(failure) != providers.KindQuotaExhausted {
+		t.Fatalf("kind = %q, want %q (%v)", providers.KindOf(failure), providers.KindQuotaExhausted, failure)
+	}
+	pe := failure.(*providers.ProviderError)
+	if !pe.RetryAfterKnown || pe.RetryAfter != time.Hour {
+		t.Fatalf("retryAfter = %v (known=%v), want 1h", pe.RetryAfter, pe.RetryAfterKnown)
+	}
+}
+
 func TestCodexListsModelsItMayUse(t *testing.T) {
 	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
 		if r.URL.Path != "/backend-api/codex/models" {

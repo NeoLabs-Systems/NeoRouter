@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
+	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 )
 
 func TestChatWaitsForBusyModelInsteadOfRefusing(t *testing.T) {
@@ -55,5 +56,62 @@ func TestChatWaitsForBusyModelInsteadOfRefusing(t *testing.T) {
 	}
 	if got := attempts.Load(); got != 2 {
 		t.Fatalf("attempts = %d, want 2", got)
+	}
+}
+
+func TestPlanUsageLimitSkipsAccountAndFallsBack(t *testing.T) {
+	f := newFixture(t, nil)
+	codexAcc := f.account("codex", "paid")
+	f.model("codex", "gpt-5.2-codex", func(entry *routing.Entry) {
+		entry.IsFree, entry.IsPlan, entry.IsFlatRate = false, true, false
+	})
+	otherAcc := f.account("other", "paid")
+	f.model("other", "fallback-model", func(entry *routing.Entry) {
+		entry.IsFree = false
+	})
+
+	var codexCalls atomic.Int32
+	f.adapters[codexAcc].chat = func(_ context.Context, _ *Obj, _ providers.Call) (*providers.ChatResult, error) {
+		codexCalls.Add(1)
+		return nil, providers.ClassifyHTTP(http.StatusTooManyRequests, map[string]any{
+			"error": map[string]any{
+				"type":              "usage_limit_reached",
+				"message":           "The usage limit has been reached",
+				"resets_in_seconds": 7200,
+			},
+		}, nil)
+	}
+	var otherCalls atomic.Int32
+	f.adapters[otherAcc].chat = func(_ context.Context, _ *Obj, call providers.Call) (*providers.ChatResult, error) {
+		otherCalls.Add(1)
+		return &providers.ChatResult{
+			Body: []byte(marshal(newObjOf(
+				"id", "chatcmpl-fallback",
+				"object", "chat.completion",
+				"created", 1,
+				"model", call.ModelID,
+				"choices", []any{newObjOf("index", 0, "message", newObjOf("role", "assistant", "content", "answered by fallback"), "finish_reason", "stop")},
+				"usage", newObjOf("prompt_tokens", 5, "completion_tokens", 3, "total_tokens", 8),
+			))),
+		}, nil
+	}
+
+	secret, _ := f.key(nil)
+	for i := range 2 {
+		response := f.chat(secret, newObjOf(
+			"model", "auto",
+			"messages", []any{newObjOf("role", "user", "content", "hi")},
+		))
+		if response.Code != http.StatusOK {
+			t.Fatalf("req %d: status = %d: %s", i+1, response.Code, response.Body.String())
+		}
+	}
+	// Codex should only be attempted once across both requests: once its plan
+	// usage limit is hit, neither its second model nor the next request retries it.
+	if got := codexCalls.Load(); got != 1 {
+		t.Fatalf("codex calls = %d, want 1", got)
+	}
+	if got := otherCalls.Load(); got != 2 {
+		t.Fatalf("fallback calls = %d, want 2", got)
 	}
 }

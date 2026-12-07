@@ -37,7 +37,7 @@ type Routing struct {
 	TopK                  int           // NEOROUTER_ROUTING_TOP_K (5, 1..50)
 	Hedging               bool          // NEOROUTER_ROUTING_HEDGING (true)
 	MaxParallel           int           // NEOROUTER_ROUTING_MAX_PARALLEL (3, 1..8)
-	QueueWait             time.Duration // NEOROUTER_ROUTING_QUEUE_WAIT_MS (300000, min 0)
+	QueueWait             time.Duration // NEOROUTER_ROUTING_QUEUE_WAIT_MS (90000, min 0)
 	HedgeUnmeasured       time.Duration // NEOROUTER_ROUTING_HEDGE_UNMEASURED_MS (10000, min 100)
 }
 
@@ -206,7 +206,7 @@ func Load(getenv func(string) string, userHome, cwd string) (Config, error) {
 		TopK:                  int(r.integer("NEOROUTER_ROUTING_TOP_K", 5, 1, 50)),
 		Hedging:               r.boolean("NEOROUTER_ROUTING_HEDGING", true),
 		MaxParallel:           int(r.integer("NEOROUTER_ROUTING_MAX_PARALLEL", 3, 1, 8)),
-		QueueWait:             r.ms("NEOROUTER_ROUTING_QUEUE_WAIT_MS", 300_000*time.Millisecond, 0, maxSafeInteger),
+		QueueWait:             r.ms("NEOROUTER_ROUTING_QUEUE_WAIT_MS", 90_000*time.Millisecond, 0, maxSafeInteger),
 		HedgeUnmeasured:       r.ms("NEOROUTER_ROUTING_HEDGE_UNMEASURED_MS", 10_000*time.Millisecond, 100, maxSafeInteger),
 	}
 	c.Sync = Sync{

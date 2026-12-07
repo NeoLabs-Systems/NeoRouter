@@ -102,7 +102,7 @@ func TestRoutingAndSyncDefaults(t *testing.T) {
 	if r.CacheAffinityTTL != 30*time.Minute || r.CacheAffinitySessions != 10000 || r.CacheLearningWindow != 168*time.Hour {
 		t.Fatalf("cache affinity = %+v", r)
 	}
-	if r.CacheAffinityScale != 1024 || r.CacheAffinityMaxBonus != 0.2 || !r.Hedging || r.QueueWait != 300*time.Second || r.HedgeUnmeasured != 10*time.Second {
+	if r.CacheAffinityScale != 1024 || r.CacheAffinityMaxBonus != 0.2 || !r.Hedging || r.QueueWait != 90*time.Second || r.HedgeUnmeasured != 10*time.Second {
 		t.Fatalf("routing extras = %+v", r)
 	}
 	s := cfg.Sync
