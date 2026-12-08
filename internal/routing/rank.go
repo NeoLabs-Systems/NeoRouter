@@ -22,6 +22,10 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 		now = time.Now()
 	}
 	ctx := p.Context()
+	var forecast *requestForecast
+	if p.capability == capabilityChat && p.Profile.Constraints.Adaptive && p.InputTokens > 0 {
+		forecast = p.svc.forecastRequest(p, now)
+	}
 	slotPriority := false
 	if p.parsed.Auto {
 		for _, entry := range p.Entries {
@@ -51,6 +55,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			Now:         now,
 			Task:        p.Task,
 			Need:        p.Need,
+			Forecast:    forecast,
 		})
 		ranked = append(ranked, &Candidate{Entry: entry, Details: &details, Quota: quotaState})
 	}
@@ -180,9 +185,12 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 	}
 	kinds := p.Profile.Constraints.Kinds
 	p.svc.spreadAcrossAccounts(scored, now)
-	// Account spreading normalizes sibling scores; apply pacing afterward so an
-	// account with little sustainable allowance keeps its penalty.
+	// Account spreading normalizes sibling scores; apply privacy and pacing
+	// afterward so their candidate-specific adjustments are not lost.
 	for _, item := range scored {
+		if privacy := item.Details.Factors.Privacy; privacy != nil {
+			item.Score *= *privacy
+		}
 		if p.smoothing {
 			factor := p.svc.SmoothingFactor(item.Entry, SmoothingContext{UserID: p.UserID, InputTokens: p.InputTokens, MaxOutput: p.Request.MaxTokens, Priority: p.Key.Priority, Now: now})
 			item.Score *= factor

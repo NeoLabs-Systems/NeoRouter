@@ -270,3 +270,8 @@ probe and uses the tightest window: a mild preference while there is room
 (the allowance does not roll over), held back below 15 %, and once used up
 either skipped (`plan_used_up`) or billed like any paid model. Plan accounts
 are probed every 5 minutes and when they are added.
+
+## Adaptive routing development
+
+See [Adaptive routing V2](routing-adaptive-v2.md) for request-specific scoring,
+limitations and the staged evaluation plan.

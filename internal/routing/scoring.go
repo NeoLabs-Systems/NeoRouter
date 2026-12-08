@@ -257,6 +257,7 @@ type scoreOptions struct {
 	Now         time.Time
 	Task        *task.Result
 	Need        *float64
+	Forecast    *requestForecast
 }
 
 // score is scoring.score: one model's score, with the features and factors that
@@ -295,6 +296,14 @@ func (s *Service) score(entry *Entry, opts scoreOptions) ScoreDetails {
 		Speed:        SpeedOf(entry, snapshot),
 		Reliability:  learnedReliability,
 		Cost:         s.costOf(entry, now),
+	}
+	if opts.Forecast != nil {
+		if speed, ok := predictedSpeed(snapshot, opts.Forecast); ok {
+			features.Speed = speed
+		}
+		if cost, ok := predictedCost(entry, opts.Forecast); ok {
+			features.Cost = cost
+		}
 	}
 	base := 0.0
 	if totalWeight != 0 {
