@@ -151,6 +151,8 @@ func (d *deps) handler() http.Handler {
 	inner := http.NewServeMux()
 	d.mountHealth(inner)
 	d.mountManagement(inner)
+	// The assistant's tools call the management API as the signed-in user.
+	d.Assistant.SetAPI(inner)
 	// Signed-in visitors of / go straight to the web app.
 	inner.Handle("/", landing.RedirectSignedIn(d.Auth.SignedIn, d.telemetryPages(httpserver.Static(httpserver.StaticOptions{
 		WebDir:     func() string { return cfgFn().WebDir },

@@ -17,6 +17,8 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
 	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/apps"
+	"github.com/NeoLabs-Systems/neorouter/internal/assistant"
+	assistanttools "github.com/NeoLabs-Systems/neorouter/internal/assistant/tools"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
@@ -75,6 +77,7 @@ type services struct {
 	Apps        *apps.Service
 	OAuth       *oauth.Service
 	Scheduler   *scheduler.Service
+	Assistant   *assistant.Service
 }
 
 // deps carries what buildEverything needs while it runs.
@@ -482,6 +485,15 @@ func (d *deps) build(ctx context.Context) error {
 		HTTP:     d.httpClient,
 		Guard:    oauthGuard(),
 		Now:      d.now,
+	})
+
+	// ---- the in-app assistant ---------------------------------------------
+	d.Assistant = assistant.New(assistant.Options{
+		DB:       d.db,
+		Keys:     keys,
+		Complete: gatewaySvc.Complete,
+		Tools:    assistanttools.Register,
+		Log:      d.log,
 	})
 
 	// ---- the account data auth's account routes serve ---------------------

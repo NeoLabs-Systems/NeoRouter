@@ -6979,4 +6979,127 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get privacyLabelShort => 'Datenschutz';
+
+  @override
+  String get assistTitle => 'Assistent';
+
+  @override
+  String get assistSubtitle => '/ neorouter';
+
+  @override
+  String get assistMorning => 'Guten Morgen';
+
+  @override
+  String get assistAfternoon => 'Guten Tag';
+
+  @override
+  String get assistEvening => 'Guten Abend';
+
+  @override
+  String get assistIntro =>
+      'Fragen Sie zu NeoRouter oder Ihrer Einrichtung. Ich kann auch Dinge für Sie einrichten: Jede Änderung wartet auf Ihr OK.';
+
+  @override
+  String get assistPlaceholder =>
+      'Fragen Sie oder sagen Sie, was ich einrichten soll …';
+
+  @override
+  String get assistStatus => 'auto:smart · Änderungen brauchen Ihr OK';
+
+  @override
+  String get assistSendHint => '↵ zum Senden';
+
+  @override
+  String get assistOpen => 'Assistent';
+
+  @override
+  String get assistNewChat => 'Neuer Chat';
+
+  @override
+  String get assistThinking => 'Denkt nach …';
+
+  @override
+  String assistSteps(String count) {
+    return '$count Schritte';
+  }
+
+  @override
+  String get assistWaiting => 'Wartet auf Ihr OK:';
+
+  @override
+  String get assistAllow => 'Einmal erlauben';
+
+  @override
+  String get assistNotNow => 'Jetzt nicht';
+
+  @override
+  String get assistCopied => 'Kopiert';
+
+  @override
+  String get assistFailed =>
+      'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get assistMessage => 'Nachricht';
+
+  @override
+  String get assistSend => 'Senden';
+
+  @override
+  String get assistShownOnce =>
+      'Nur einmal angezeigt und nicht mehr sichtbar. Erstellen Sie einen neuen Key, falls er verloren ist.';
+
+  @override
+  String get assistStepDone => 'Fertig';
+
+  @override
+  String get assistStepRunning => 'Läuft';
+
+  @override
+  String get assistStepFailed => 'Fehlgeschlagen';
+
+  @override
+  String get assistStepNeedsOk => 'Braucht OK';
+
+  @override
+  String get assistApproved => 'Erlaubt';
+
+  @override
+  String get assistDeclined => 'Abgelehnt';
+
+  @override
+  String get assistStopped => 'Angehalten.';
+
+  @override
+  String get assistLimit =>
+      'Das waren zu viele Schritte. Fragen Sie in kleineren Teilen erneut.';
+
+  @override
+  String get keyAssistant => 'Vom Assistenten genutzt';
+
+  @override
+  String get assistStartProvider => 'Welche Anbieter sollte ich hinzufügen?';
+
+  @override
+  String get assistStartProviderHint =>
+      'Kostenlos, privat oder schnell: passend zu Ihrem Bestand';
+
+  @override
+  String get assistStartKey => 'Einen Key für eine App erstellen';
+
+  @override
+  String get assistStartKeyHint => 'Cursor, Open WebUI, eigene Skripte';
+
+  @override
+  String get assistStartBest =>
+      'Welche Modelle funktionieren für mich am besten?';
+
+  @override
+  String get assistStartBestHint => 'Aus Ihren eigenen Nutzungsdaten';
+
+  @override
+  String get assistStartFailed => 'Warum sind Anfragen fehlgeschlagen?';
+
+  @override
+  String get assistStartFailedHint => 'Fehler nach Ursache gruppiert';
 }

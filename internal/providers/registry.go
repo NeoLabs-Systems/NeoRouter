@@ -238,6 +238,9 @@ type PublicDefinition struct {
 	Fields          []Field       `json:"fields"`
 	Connect         *string       `json:"connect"`
 	Billing         PublicBilling `json:"billing"`
+	// Privacy is the provider's score before anything is connected: its
+	// curated policy for the default billing mode, or per_model.
+	Privacy PrivacyScore `json:"privacy"`
 }
 
 // PublicBilling is the billing part of a public definition.
@@ -295,6 +298,7 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 		Fields:          def.Fields,
 		Connect:         optionalString(def.Connect),
 		Billing:         billing,
+		Privacy:         EvaluateAccountPrivacy(def, string(def.Billing.DefaultMode), ""),
 	}
 }
 

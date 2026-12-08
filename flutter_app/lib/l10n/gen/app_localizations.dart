@@ -12078,6 +12078,234 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Privacy'**
   String get privacyLabelShort;
+
+  /// No description provided for @assistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistTitle;
+
+  /// No description provided for @assistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/ neorouter'**
+  String get assistSubtitle;
+
+  /// No description provided for @assistMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get assistMorning;
+
+  /// No description provided for @assistAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get assistAfternoon;
+
+  /// No description provided for @assistEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get assistEvening;
+
+  /// No description provided for @assistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.'**
+  String get assistIntro;
+
+  /// No description provided for @assistPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask or tell me what to set up…'**
+  String get assistPlaceholder;
+
+  /// No description provided for @assistStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'auto:smart · changes need your OK'**
+  String get assistStatus;
+
+  /// No description provided for @assistSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'↵ to send'**
+  String get assistSendHint;
+
+  /// No description provided for @assistOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistOpen;
+
+  /// No description provided for @assistNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get assistNewChat;
+
+  /// No description provided for @assistThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get assistThinking;
+
+  /// No description provided for @assistSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} steps'**
+  String assistSteps(String count);
+
+  /// No description provided for @assistWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your OK:'**
+  String get assistWaiting;
+
+  /// No description provided for @assistAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow once'**
+  String get assistAllow;
+
+  /// No description provided for @assistNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get assistNotNow;
+
+  /// No description provided for @assistCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get assistCopied;
+
+  /// No description provided for @assistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get assistFailed;
+
+  /// No description provided for @assistMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get assistMessage;
+
+  /// No description provided for @assistSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistSend;
+
+  /// No description provided for @assistShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown once and no longer visible. Create a new key if you lost it.'**
+  String get assistShownOnce;
+
+  /// No description provided for @assistStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get assistStepDone;
+
+  /// No description provided for @assistStepRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get assistStepRunning;
+
+  /// No description provided for @assistStepFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get assistStepFailed;
+
+  /// No description provided for @assistStepNeedsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs OK'**
+  String get assistStepNeedsOk;
+
+  /// No description provided for @assistApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get assistApproved;
+
+  /// No description provided for @assistDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get assistDeclined;
+
+  /// No description provided for @assistStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped.'**
+  String get assistStopped;
+
+  /// No description provided for @assistLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'That took too many steps. Ask again in smaller parts.'**
+  String get assistLimit;
+
+  /// No description provided for @keyAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the assistant'**
+  String get keyAssistant;
+
+  /// No description provided for @assistStartProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Which providers should I add?'**
+  String get assistStartProvider;
+
+  /// No description provided for @assistStartProviderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free, private or fast: based on what you have'**
+  String get assistStartProviderHint;
+
+  /// No description provided for @assistStartKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a key for an app'**
+  String get assistStartKey;
+
+  /// No description provided for @assistStartKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor, Open WebUI, your scripts'**
+  String get assistStartKeyHint;
+
+  /// No description provided for @assistStartBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Which models work best for me?'**
+  String get assistStartBest;
+
+  /// No description provided for @assistStartBestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From your own usage data'**
+  String get assistStartBestHint;
+
+  /// No description provided for @assistStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Why did requests fail?'**
+  String get assistStartFailed;
+
+  /// No description provided for @assistStartFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors grouped by cause'**
+  String get assistStartFailedHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

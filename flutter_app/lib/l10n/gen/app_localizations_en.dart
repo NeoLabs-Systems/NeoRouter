@@ -6914,4 +6914,124 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get privacyLabelShort => 'Privacy';
+
+  @override
+  String get assistTitle => 'Assistant';
+
+  @override
+  String get assistSubtitle => '/ neorouter';
+
+  @override
+  String get assistMorning => 'Good morning';
+
+  @override
+  String get assistAfternoon => 'Good afternoon';
+
+  @override
+  String get assistEvening => 'Good evening';
+
+  @override
+  String get assistIntro =>
+      'Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.';
+
+  @override
+  String get assistPlaceholder => 'Ask or tell me what to set up…';
+
+  @override
+  String get assistStatus => 'auto:smart · changes need your OK';
+
+  @override
+  String get assistSendHint => '↵ to send';
+
+  @override
+  String get assistOpen => 'Assistant';
+
+  @override
+  String get assistNewChat => 'New chat';
+
+  @override
+  String get assistThinking => 'Thinking…';
+
+  @override
+  String assistSteps(String count) {
+    return '$count steps';
+  }
+
+  @override
+  String get assistWaiting => 'Waiting for your OK:';
+
+  @override
+  String get assistAllow => 'Allow once';
+
+  @override
+  String get assistNotNow => 'Not now';
+
+  @override
+  String get assistCopied => 'Copied';
+
+  @override
+  String get assistFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get assistMessage => 'Message';
+
+  @override
+  String get assistSend => 'Send';
+
+  @override
+  String get assistShownOnce =>
+      'Shown once and no longer visible. Create a new key if you lost it.';
+
+  @override
+  String get assistStepDone => 'Done';
+
+  @override
+  String get assistStepRunning => 'Running';
+
+  @override
+  String get assistStepFailed => 'Failed';
+
+  @override
+  String get assistStepNeedsOk => 'Needs OK';
+
+  @override
+  String get assistApproved => 'Approved';
+
+  @override
+  String get assistDeclined => 'Declined';
+
+  @override
+  String get assistStopped => 'Stopped.';
+
+  @override
+  String get assistLimit =>
+      'That took too many steps. Ask again in smaller parts.';
+
+  @override
+  String get keyAssistant => 'Used by the assistant';
+
+  @override
+  String get assistStartProvider => 'Which providers should I add?';
+
+  @override
+  String get assistStartProviderHint =>
+      'Free, private or fast: based on what you have';
+
+  @override
+  String get assistStartKey => 'Make a key for an app';
+
+  @override
+  String get assistStartKeyHint => 'Cursor, Open WebUI, your scripts';
+
+  @override
+  String get assistStartBest => 'Which models work best for me?';
+
+  @override
+  String get assistStartBestHint => 'From your own usage data';
+
+  @override
+  String get assistStartFailed => 'Why did requests fail?';
+
+  @override
+  String get assistStartFailedHint => 'Errors grouped by cause';
 }

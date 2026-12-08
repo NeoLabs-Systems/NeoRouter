@@ -132,6 +132,9 @@ type Row struct {
 	PeerLinkID      *string
 	RoutingGroup    *string
 	MailAccessJSON  *string
+	// SystemRole names a key the server keeps for itself, such as
+	// SystemAssistant; such a key can be changed but not revoked or deleted.
+	SystemRole *string
 	// UserDisabled is set by Authenticate: the owner's account is disabled.
 	UserDisabled *string
 }
@@ -140,19 +143,19 @@ const rowColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.mode, k.bud
 	k.rpm_limit, k.concurrent_limit, k.allowed_models_json, k.profile, k.expires_at, k.revoked_at,
 	k.last_used_at, k.created_at, k.created_by_user_id, k.allow_free, k.allow_plan, k.app_name,
 	k.app_origin, k.app_scopes_json, k.token_limit, k.token_period, k.priority, k.max_price_per_million,
-	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.mail_access_json`
+	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.mail_access_json, k.system_role`
 
 // scanRow reads rowColumns, plus the owner's disabled_at when extra is set.
 func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var row Row
 	var budget, maxPrice sql.NullFloat64
 	var rpm, concurrent, tokenLimit, minPrivacy sql.NullInt64
-	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, mailAccess sql.NullString
+	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, mailAccess, systemRole sql.NullString
 	dest := []any{&row.ID, &row.UserID, &row.Name, &row.Prefix, &row.KeyHash, &row.Mode, &budget, &row.BudgetPeriod,
 		&rpm, &concurrent, &row.AllowedModels, &row.Profile, &expires, &revoked,
 		&lastUsed, &row.CreatedAt, &createdBy, &row.AllowFree, &row.AllowPlan, &appName,
 		&appOrigin, &appScopes, &tokenLimit, &row.TokenPeriod, &row.Priority, &maxPrice,
-		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &mailAccess}
+		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &mailAccess, &systemRole}
 	dest = append(dest, extra...)
 	if err := scan(dest...); err != nil {
 		return nil, err
@@ -173,6 +176,7 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	row.PeerLinkID = nullString(peerLink)
 	row.RoutingGroup = nullString(routingGroup)
 	row.MailAccessJSON = nullString(mailAccess)
+	row.SystemRole = nullString(systemRole)
 	return &row, nil
 }
 
@@ -580,6 +584,9 @@ func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
 		return nil, err
 	}
 	userID := space.OwnerID
+	if row.SystemRole != nil && in.ExpiresAt.Value != nil {
+		return nil, errSystemKeyExpiry
+	}
 	if in.ExpiresAt.Set {
 		if err := AssertExpiry(in.ExpiresAt.Value, row.ExpiresAt, k.Now()); err != nil {
 			return nil, err
@@ -666,6 +673,18 @@ func assertMayChange(space Space, row *Row) error {
 	return errNotKeyOwner
 }
 
+// errSystemKey refuses revoking or deleting a key the server keeps for itself.
+var errSystemKey = httpserver.New(http.StatusConflict, "SYSTEM_KEY",
+	"NeoRouter uses this key itself. You can change its settings, but not revoke or delete it.")
+
+// assertRemovable refuses a key the server keeps for itself.
+func assertRemovable(row *Row) error {
+	if row.SystemRole != nil {
+		return errSystemKey
+	}
+	return nil
+}
+
 // Revoke marks a key revoked; changing anything else never unrevokes it.
 func (k *Keys) Revoke(space Space, id string) (*PublicKey, error) {
 	row, err := k.Row(space.OwnerID, id)
@@ -673,6 +692,9 @@ func (k *Keys) Revoke(space Space, id string) (*PublicKey, error) {
 		return nil, err
 	}
 	if err := assertMayChange(space, row); err != nil {
+		return nil, err
+	}
+	if err := assertRemovable(row); err != nil {
 		return nil, err
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(),
@@ -689,6 +711,9 @@ func (k *Keys) Remove(space Space, id string) error {
 		return err
 	}
 	if err := assertMayChange(space, row); err != nil {
+		return err
+	}
+	if err := assertRemovable(row); err != nil {
 		return err
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(), `DELETE FROM router_keys WHERE id = ?`, id); err != nil {

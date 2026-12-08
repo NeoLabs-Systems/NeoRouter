@@ -4298,5 +4298,50 @@
   "privacyPerModel": "Per model",
   "privacySourceProviderApi": "Provider API",
   "privacySourcePerModel": "Varies per model",
-  "privacyLabelShort": "Privacy"
+  "privacyLabelShort": "Privacy",
+  "assistTitle": "Assistant",
+  "assistSubtitle": "/ neorouter",
+  "assistMorning": "Good morning",
+  "assistAfternoon": "Good afternoon",
+  "assistEvening": "Good evening",
+  "assistIntro": "Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.",
+  "assistPlaceholder": "Ask or tell me what to set up…",
+  "assistStatus": "auto:smart · changes need your OK",
+  "assistSendHint": "↵ to send",
+  "assistOpen": "Assistant",
+  "assistNewChat": "New chat",
+  "assistThinking": "Thinking…",
+  "assistSteps": "{count} steps",
+  "@assistSteps": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "assistWaiting": "Waiting for your OK:",
+  "assistAllow": "Allow once",
+  "assistNotNow": "Not now",
+  "assistCopied": "Copied",
+  "assistFailed": "Something went wrong. Please try again.",
+  "assistMessage": "Message",
+  "assistSend": "Send",
+  "assistShownOnce": "Shown once and no longer visible. Create a new key if you lost it.",
+  "assistStepDone": "Done",
+  "assistStepRunning": "Running",
+  "assistStepFailed": "Failed",
+  "assistStepNeedsOk": "Needs OK",
+  "assistApproved": "Approved",
+  "assistDeclined": "Declined",
+  "assistStopped": "Stopped.",
+  "assistLimit": "That took too many steps. Ask again in smaller parts.",
+  "keyAssistant": "Used by the assistant",
+  "assistStartProvider": "Which providers should I add?",
+  "assistStartProviderHint": "Free, private or fast: based on what you have",
+  "assistStartKey": "Make a key for an app",
+  "assistStartKeyHint": "Cursor, Open WebUI, your scripts",
+  "assistStartBest": "Which models work best for me?",
+  "assistStartBestHint": "From your own usage data",
+  "assistStartFailed": "Why did requests fail?",
+  "assistStartFailedHint": "Errors grouped by cause"
 }

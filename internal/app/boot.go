@@ -83,6 +83,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	// needs the session and the space, so it mounts here, not at the root.
 	mux.Handle("POST /api/v1/playground/chat", httpserver.Gzip(d.gatewayMux))
 	d.Processing.Routes(mux)
+	d.Assistant.Routes(mux)
 	d.mountAdmin(mux)
 	// Anything else under /api/v1 is the management 404, not the mux's own text
 	// answer.

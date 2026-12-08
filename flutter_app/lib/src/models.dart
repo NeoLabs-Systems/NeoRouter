@@ -284,6 +284,8 @@ class RouterKey {
   String? get appName => (raw['app'] as Map?)?['name'] as String?;
   String? get appOrigin => (raw['app'] as Map?)?['origin'] as String?;
   bool get isConnectedApp => appName != null;
+  /// NeoRouter keeps this key for itself (the assistant): it cannot be revoked or deleted.
+  bool get isSystem => raw['system'] != null;
   /// Which mailboxes the key may use and how; null when it has no email access.
   MailAccess? get mailAccess => MailAccess.from(raw['mailAccess']);
 }
