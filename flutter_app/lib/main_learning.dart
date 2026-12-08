@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
+import 'main_learning_insights.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
@@ -74,6 +75,11 @@ class _LearnedViewState extends State<LearnedView> {
     final cells = ((data['cells'] as List?) ?? const <Object>[]).cast<Map>();
     final fastest = ((data['fastest'] as List?) ?? const <Object>[]).cast<Map>();
     final facts = ((data['discoveries'] as List?) ?? const <Object>[]).cast<Map>();
+    final measured = ((data['measured'] as List?) ?? const <Object>[]).cast<Map>();
+    final demand = (data['demand'] as Map?) ?? const <String, Object?>{};
+    final week = ((demand['week'] as List?) ?? const <Object>[]).map(_num).toList();
+    final halfLife = _num((data['memory'] as Map?)?['outcomeHalfLifeHours']);
+    final streamed = measured.any((row) => row['ttftMs'] is num && row['streamTps'] is num);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -98,6 +104,14 @@ class _LearnedViewState extends State<LearnedView> {
                 : null,
             child: _Curve(curve: curve),
           ),
+        ],
+        if (streamed) ...<Widget>[
+          const SizedBox(height: 28),
+          LearnedRace(measured: measured, demand: demand),
+        ],
+        if (week.length == 168) ...<Widget>[
+          const SizedBox(height: 28),
+          LearnedRhythm(week: week),
         ],
         if (cells.isNotEmpty) ...<Widget>[
           const SizedBox(height: 28),
@@ -133,6 +147,14 @@ class _LearnedViewState extends State<LearnedView> {
               );
             },
           ),
+        ],
+        if (measured.any((row) => _num(row['lastAt']) > 0)) ...<Widget>[
+          const SizedBox(height: 28),
+          LearnedMemory(measured: measured, halfLifeHours: halfLife),
+        ],
+        if (measured.isNotEmpty || week.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 28),
+          LearnedAdvanced(data: data),
         ],
       ],
     );

@@ -1627,6 +1627,167 @@
     }
   },
   "learnedFoundTitle": "Found out on its own",
+  "learnedRhythmTitle": "Your weekly rhythm",
+  "learnedRhythmHelp": "When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.",
+  "learnedRhythmPeak": "Busiest: {when}",
+  "@learnedRhythmPeak": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRhythmCell": "{when}: {share} of your requests",
+  "@learnedRhythmCell": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRhythmQuiet": "Quiet",
+  "learnedRhythmBusy": "Busy",
+  "learnedRhythmNow": "Now",
+  "learnedRaceTitle": "How long an answer takes",
+  "learnedRaceHelp": "A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.",
+  "learnedRaceTypical": "Typical",
+  "learnedRaceTokens": "About {tokens} tokens of answer",
+  "@learnedRaceTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRaceGuess": "Too little history yet, so this uses a general answer length.",
+  "learnedRaceReplay": "Replay",
+  "learnedRaceFirstWord": "Waiting for the first word",
+  "learnedRaceWriting": "Writing",
+  "learnedRaceDetail": "{first} until the first word, then {tps} tokens a second · {sure} sure",
+  "@learnedRaceDetail": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "tps": {
+        "type": "String"
+      },
+      "sure": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRaceEmpty": "Streamed answers teach it how fast each model writes. Nothing measured yet.",
+  "learnedMemoryTitle": "How it forgets",
+  "learnedMemoryHelp": "Recent answers count most. After {hours} hours an answer counts half, so a model that failed yesterday can earn its way back.",
+  "@learnedMemoryHelp": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedMemoryAge": "Since its last answer",
+  "learnedMemoryWeight": "Still counts",
+  "learnedMemoryDot": "{name}: last answer {ago}, counts {weight}",
+  "@learnedMemoryDot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedMemoryHours": "{hours} h",
+  "@learnedMemoryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedAdvancedTitle": "Advanced",
+  "learnedAdvancedHint": "The raw numbers behind the charts",
+  "learnedSpeedMapTitle": "Speed map",
+  "learnedSpeedMapHelp": "Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.",
+  "learnedSpeedMapX": "Time to first token",
+  "learnedSpeedMapY": "Tokens per second",
+  "learnedForecastTitle": "Expected answer length",
+  "learnedForecastHelp": "Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.",
+  "learnedForecastAny": "Any kind",
+  "learnedForecastUpTo": "≤ {tokens}",
+  "@learnedForecastUpTo": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedForecastPrompt": "Prompt tokens",
+  "learnedForecastFooter": "{samples} weighted answers · {sure} confident",
+  "@learnedForecastFooter": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      },
+      "sure": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedForecastCell": "{tokens} tokens from {samples} weighted answers",
+  "@learnedForecastCell": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      },
+      "samples": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedTableTitle": "Per model",
+  "learnedColModel": "Model",
+  "learnedColWorked": "Worked",
+  "learnedColAnswers": "Answers",
+  "learnedColLatency": "Latency",
+  "learnedColFirst": "First token",
+  "learnedColTps": "Tokens/s",
+  "learnedColSure": "Confidence",
+  "learnedColLast": "Last seen",
+  "learnedTableHint": "Answers are weighted: older ones count less.",
+  "learnedSettingsTitle": "Memory",
+  "learnedSetOutcome": "An answer counts half after",
+  "learnedSetPenalty": "A short outage fades by half after",
+  "learnedSetWindow": "Rhythm and answer lengths come from the last",
+  "learnedSetDemandHalf": "Older requests count half after",
+  "learnedSetPrior": "Answers before its own numbers outweigh the general guess",
+  "learnedSetMin": "Answers before it forecasts at all",
+  "learnedSetBlend": "Weight of your rhythm against an even week",
+  "learnedMinutes": "{minutes} min",
+  "@learnedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedDays": "{days} days",
+  "@learnedDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "learnedLimitRpm": "{name} allows {value} requests a minute",
   "@learnedLimitRpm": {
     "placeholders": {

@@ -44,6 +44,14 @@ type Snapshot struct {
 	Failures  float64
 	LatencyMS *float64
 	TPS       *float64
+	// The streaming measurement completion forecasts use.
+	StreamTTFTMs     *float64
+	StreamTPS        *float64
+	StreamSamples    float64
+	StreamConfidence float64
+	StreamAt         int64
+	LastSuccessAt    *int64
+	LastFailureAt    *int64
 }
 
 // Parts are the parts of a model's worth routing weighs up.
@@ -95,6 +103,10 @@ type Routing interface {
 	WorthParts(entry CatalogEntry, task string, now time.Time) Parts
 	// Worth folds those parts with the balanced profile's weights.
 	Worth(parts Parts) float64
+	// Demand is what routing learned about a person's demand (JSON-ready).
+	Demand(userID string, now time.Time) any
+	// Memory is how fast routing forgets and how much evidence it wants (JSON-ready).
+	Memory() any
 }
 
 const (
@@ -103,6 +115,8 @@ const (
 	factsShown = 12
 	// untriedModels is how many measured models are listed even without traffic.
 	untriedModels = 60
+	// measuredShown is how many measured models the advanced view lists.
+	measuredShown = 40
 	// noEvidenceReliability is where a model without much evidence starts.
 	noEvidenceReliability = 0.85
 )
@@ -158,6 +172,16 @@ type MeasuredModel struct {
 	LatencyMS   *float64 `json:"latencyMs"`
 	TPS         *float64 `json:"tps"`
 	Reliability *float64 `json:"reliability"`
+	// Decayed outcome counts over every copy of the model.
+	Successes float64 `json:"successes"`
+	Failures  float64 `json:"failures"`
+	// Streaming measurement of the copy with the most trustworthy one.
+	TTFTMs        *float64 `json:"ttftMs"`
+	StreamTPS     *float64 `json:"streamTps"`
+	StreamSamples float64  `json:"streamSamples"`
+	Confidence    float64  `json:"confidence"`
+	// LastAt is when it last answered or failed (ms), 0 when unknown.
+	LastAt int64 `json:"lastAt"`
 }
 
 // LimitFact is a limit read out of an error message.
@@ -202,6 +226,10 @@ type Learning struct {
 	Cells        []Cell          `json:"cells"`
 	Fastest      []MeasuredModel `json:"fastest"`
 	Discoveries  []any           `json:"discoveries"`
+	// Measured is every measured model, most evidence first (advanced view).
+	Measured []MeasuredModel `json:"measured"`
+	Demand   any             `json:"demand"`
+	Memory   any             `json:"memory"`
 }
 
 // LearningOf is what routing learned from this person's traffic.
@@ -245,6 +273,11 @@ func (s *Service) LearningOf(userID string, now time.Time) (*Learning, error) {
 		Cells:        cells,
 		Fastest:      []MeasuredModel{},
 		Discoveries:  discoveries,
+		Measured:     []MeasuredModel{},
+	}
+	if s.Routing != nil {
+		learning.Demand = s.Routing.Demand(userID, now)
+		learning.Memory = s.Routing.Memory()
 	}
 	for _, weight := range taskWeight {
 		learning.Answers += weight
@@ -256,6 +289,12 @@ func (s *Service) LearningOf(userID string, now time.Time) (*Learning, error) {
 			fast = append(fast, model)
 		}
 	}
+	all := append([]MeasuredModel{}, measured...)
+	sort.SliceStable(all, func(i, j int) bool { return all[i].Samples > all[j].Samples })
+	if len(all) > measuredShown {
+		all = all[:measuredShown]
+	}
+	learning.Measured = all
 	sort.SliceStable(fast, func(i, j int) bool { return *fast[i].LatencyMS < *fast[j].LatencyMS })
 	if len(fast) > 5 {
 		fast = fast[:5]
@@ -663,6 +702,17 @@ func (s *Service) measuredModels(userID string, now time.Time) ([]MeasuredModel,
 			rounded := math.Round(*seen.TPS)
 			model.TPS = &rounded
 		}
+		if seen.StreamTTFTMs != nil && seen.StreamTPS != nil && (model.TTFTMs == nil || seen.StreamConfidence > model.Confidence) {
+			ttft, tps := math.Round(*seen.StreamTTFTMs), math.Round(*seen.StreamTPS*10)/10
+			model.TTFTMs, model.StreamTPS = &ttft, &tps
+			model.Confidence = math.Round(seen.StreamConfidence*100) / 100
+		}
+		model.StreamSamples = math.Round((model.StreamSamples+seen.StreamSamples)*100) / 100
+		for _, at := range []*int64{seen.LastSuccessAt, seen.LastFailureAt} {
+			if at != nil && *at > model.LastAt {
+				model.LastAt = *at
+			}
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("usage: read measured models: %w", err)
@@ -670,6 +720,8 @@ func (s *Service) measuredModels(userID string, now time.Time) ([]MeasuredModel,
 	out := make([]MeasuredModel, 0, len(order))
 	for _, canonical := range order {
 		model := *byCanonical[canonical]
+		model.Successes = math.Round(sums[canonical].Successes*100) / 100
+		model.Failures = math.Round(sums[canonical].Failures*100) / 100
 		total := sums[canonical].Successes + sums[canonical].Failures
 		if total > 0 {
 			reliability := sums[canonical].Successes / total

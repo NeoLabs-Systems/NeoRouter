@@ -4789,6 +4789,342 @@ abstract class AppL10n {
   /// **'Found out on its own'**
   String get learnedFoundTitle;
 
+  /// No description provided for @learnedRhythmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly rhythm'**
+  String get learnedRhythmTitle;
+
+  /// No description provided for @learnedRhythmHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.'**
+  String get learnedRhythmHelp;
+
+  /// No description provided for @learnedRhythmPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest: {when}'**
+  String learnedRhythmPeak(String when);
+
+  /// No description provided for @learnedRhythmCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{when}: {share} of your requests'**
+  String learnedRhythmCell(String when, String share);
+
+  /// No description provided for @learnedRhythmQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get learnedRhythmQuiet;
+
+  /// No description provided for @learnedRhythmBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get learnedRhythmBusy;
+
+  /// No description provided for @learnedRhythmNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get learnedRhythmNow;
+
+  /// No description provided for @learnedRaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long an answer takes'**
+  String get learnedRaceTitle;
+
+  /// No description provided for @learnedRaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.'**
+  String get learnedRaceHelp;
+
+  /// No description provided for @learnedRaceTypical.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical'**
+  String get learnedRaceTypical;
+
+  /// No description provided for @learnedRaceTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'About {tokens} tokens of answer'**
+  String learnedRaceTokens(String tokens);
+
+  /// No description provided for @learnedRaceGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Too little history yet, so this uses a general answer length.'**
+  String get learnedRaceGuess;
+
+  /// No description provided for @learnedRaceReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get learnedRaceReplay;
+
+  /// No description provided for @learnedRaceFirstWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the first word'**
+  String get learnedRaceFirstWord;
+
+  /// No description provided for @learnedRaceWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get learnedRaceWriting;
+
+  /// No description provided for @learnedRaceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} until the first word, then {tps} tokens a second · {sure} sure'**
+  String learnedRaceDetail(String first, String tps, String sure);
+
+  /// No description provided for @learnedRaceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamed answers teach it how fast each model writes. Nothing measured yet.'**
+  String get learnedRaceEmpty;
+
+  /// No description provided for @learnedMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it forgets'**
+  String get learnedMemoryTitle;
+
+  /// No description provided for @learnedMemoryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent answers count most. After {hours} hours an answer counts half, so a model that failed yesterday can earn its way back.'**
+  String learnedMemoryHelp(String hours);
+
+  /// No description provided for @learnedMemoryAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Since its last answer'**
+  String get learnedMemoryAge;
+
+  /// No description provided for @learnedMemoryWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Still counts'**
+  String get learnedMemoryWeight;
+
+  /// No description provided for @learnedMemoryDot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: last answer {ago}, counts {weight}'**
+  String learnedMemoryDot(String name, String ago, String weight);
+
+  /// No description provided for @learnedMemoryHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String learnedMemoryHours(String hours);
+
+  /// No description provided for @learnedAdvancedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get learnedAdvancedTitle;
+
+  /// No description provided for @learnedAdvancedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The raw numbers behind the charts'**
+  String get learnedAdvancedHint;
+
+  /// No description provided for @learnedSpeedMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed map'**
+  String get learnedSpeedMapTitle;
+
+  /// No description provided for @learnedSpeedMapHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.'**
+  String get learnedSpeedMapHelp;
+
+  /// No description provided for @learnedSpeedMapX.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to first token'**
+  String get learnedSpeedMapX;
+
+  /// No description provided for @learnedSpeedMapY.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens per second'**
+  String get learnedSpeedMapY;
+
+  /// No description provided for @learnedForecastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected answer length'**
+  String get learnedForecastTitle;
+
+  /// No description provided for @learnedForecastHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.'**
+  String get learnedForecastHelp;
+
+  /// No description provided for @learnedForecastAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any kind'**
+  String get learnedForecastAny;
+
+  /// No description provided for @learnedForecastUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'≤ {tokens}'**
+  String learnedForecastUpTo(String tokens);
+
+  /// No description provided for @learnedForecastPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt tokens'**
+  String get learnedForecastPrompt;
+
+  /// No description provided for @learnedForecastFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} weighted answers · {sure} confident'**
+  String learnedForecastFooter(String samples, String sure);
+
+  /// No description provided for @learnedForecastCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens from {samples} weighted answers'**
+  String learnedForecastCell(String tokens, String samples);
+
+  /// No description provided for @learnedTableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Per model'**
+  String get learnedTableTitle;
+
+  /// No description provided for @learnedColModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get learnedColModel;
+
+  /// No description provided for @learnedColWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked'**
+  String get learnedColWorked;
+
+  /// No description provided for @learnedColAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get learnedColAnswers;
+
+  /// No description provided for @learnedColLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get learnedColLatency;
+
+  /// No description provided for @learnedColFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First token'**
+  String get learnedColFirst;
+
+  /// No description provided for @learnedColTps.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens/s'**
+  String get learnedColTps;
+
+  /// No description provided for @learnedColSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get learnedColSure;
+
+  /// No description provided for @learnedColLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get learnedColLast;
+
+  /// No description provided for @learnedTableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers are weighted: older ones count less.'**
+  String get learnedTableHint;
+
+  /// No description provided for @learnedSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get learnedSettingsTitle;
+
+  /// No description provided for @learnedSetOutcome.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer counts half after'**
+  String get learnedSetOutcome;
+
+  /// No description provided for @learnedSetPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'A short outage fades by half after'**
+  String get learnedSetPenalty;
+
+  /// No description provided for @learnedSetWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythm and answer lengths come from the last'**
+  String get learnedSetWindow;
+
+  /// No description provided for @learnedSetDemandHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Older requests count half after'**
+  String get learnedSetDemandHalf;
+
+  /// No description provided for @learnedSetPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers before its own numbers outweigh the general guess'**
+  String get learnedSetPrior;
+
+  /// No description provided for @learnedSetMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers before it forecasts at all'**
+  String get learnedSetMin;
+
+  /// No description provided for @learnedSetBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of your rhythm against an even week'**
+  String get learnedSetBlend;
+
+  /// No description provided for @learnedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String learnedMinutes(String minutes);
+
+  /// No description provided for @learnedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String learnedDays(String days);
+
   /// No description provided for @learnedLimitRpm.
   ///
   /// In en, this message translates to:

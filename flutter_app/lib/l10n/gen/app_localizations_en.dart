@@ -2699,6 +2699,205 @@ class AppL10nEn extends AppL10n {
   String get learnedFoundTitle => 'Found out on its own';
 
   @override
+  String get learnedRhythmTitle => 'Your weekly rhythm';
+
+  @override
+  String get learnedRhythmHelp =>
+      'When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.';
+
+  @override
+  String learnedRhythmPeak(String when) {
+    return 'Busiest: $when';
+  }
+
+  @override
+  String learnedRhythmCell(String when, String share) {
+    return '$when: $share of your requests';
+  }
+
+  @override
+  String get learnedRhythmQuiet => 'Quiet';
+
+  @override
+  String get learnedRhythmBusy => 'Busy';
+
+  @override
+  String get learnedRhythmNow => 'Now';
+
+  @override
+  String get learnedRaceTitle => 'How long an answer takes';
+
+  @override
+  String get learnedRaceHelp =>
+      'A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.';
+
+  @override
+  String get learnedRaceTypical => 'Typical';
+
+  @override
+  String learnedRaceTokens(String tokens) {
+    return 'About $tokens tokens of answer';
+  }
+
+  @override
+  String get learnedRaceGuess =>
+      'Too little history yet, so this uses a general answer length.';
+
+  @override
+  String get learnedRaceReplay => 'Replay';
+
+  @override
+  String get learnedRaceFirstWord => 'Waiting for the first word';
+
+  @override
+  String get learnedRaceWriting => 'Writing';
+
+  @override
+  String learnedRaceDetail(String first, String tps, String sure) {
+    return '$first until the first word, then $tps tokens a second · $sure sure';
+  }
+
+  @override
+  String get learnedRaceEmpty =>
+      'Streamed answers teach it how fast each model writes. Nothing measured yet.';
+
+  @override
+  String get learnedMemoryTitle => 'How it forgets';
+
+  @override
+  String learnedMemoryHelp(String hours) {
+    return 'Recent answers count most. After $hours hours an answer counts half, so a model that failed yesterday can earn its way back.';
+  }
+
+  @override
+  String get learnedMemoryAge => 'Since its last answer';
+
+  @override
+  String get learnedMemoryWeight => 'Still counts';
+
+  @override
+  String learnedMemoryDot(String name, String ago, String weight) {
+    return '$name: last answer $ago, counts $weight';
+  }
+
+  @override
+  String learnedMemoryHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get learnedAdvancedTitle => 'Advanced';
+
+  @override
+  String get learnedAdvancedHint => 'The raw numbers behind the charts';
+
+  @override
+  String get learnedSpeedMapTitle => 'Speed map';
+
+  @override
+  String get learnedSpeedMapHelp =>
+      'Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.';
+
+  @override
+  String get learnedSpeedMapX => 'Time to first token';
+
+  @override
+  String get learnedSpeedMapY => 'Tokens per second';
+
+  @override
+  String get learnedForecastTitle => 'Expected answer length';
+
+  @override
+  String get learnedForecastHelp =>
+      'Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.';
+
+  @override
+  String get learnedForecastAny => 'Any kind';
+
+  @override
+  String learnedForecastUpTo(String tokens) {
+    return '≤ $tokens';
+  }
+
+  @override
+  String get learnedForecastPrompt => 'Prompt tokens';
+
+  @override
+  String learnedForecastFooter(String samples, String sure) {
+    return '$samples weighted answers · $sure confident';
+  }
+
+  @override
+  String learnedForecastCell(String tokens, String samples) {
+    return '$tokens tokens from $samples weighted answers';
+  }
+
+  @override
+  String get learnedTableTitle => 'Per model';
+
+  @override
+  String get learnedColModel => 'Model';
+
+  @override
+  String get learnedColWorked => 'Worked';
+
+  @override
+  String get learnedColAnswers => 'Answers';
+
+  @override
+  String get learnedColLatency => 'Latency';
+
+  @override
+  String get learnedColFirst => 'First token';
+
+  @override
+  String get learnedColTps => 'Tokens/s';
+
+  @override
+  String get learnedColSure => 'Confidence';
+
+  @override
+  String get learnedColLast => 'Last seen';
+
+  @override
+  String get learnedTableHint => 'Answers are weighted: older ones count less.';
+
+  @override
+  String get learnedSettingsTitle => 'Memory';
+
+  @override
+  String get learnedSetOutcome => 'An answer counts half after';
+
+  @override
+  String get learnedSetPenalty => 'A short outage fades by half after';
+
+  @override
+  String get learnedSetWindow => 'Rhythm and answer lengths come from the last';
+
+  @override
+  String get learnedSetDemandHalf => 'Older requests count half after';
+
+  @override
+  String get learnedSetPrior =>
+      'Answers before its own numbers outweigh the general guess';
+
+  @override
+  String get learnedSetMin => 'Answers before it forecasts at all';
+
+  @override
+  String get learnedSetBlend => 'Weight of your rhythm against an even week';
+
+  @override
+  String learnedMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String learnedDays(String days) {
+    return '$days days';
+  }
+
+  @override
   String learnedLimitRpm(String name, String value) {
     return '$name allows $value requests a minute';
   }
