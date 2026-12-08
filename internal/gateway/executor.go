@@ -297,6 +297,7 @@ type attemptResult struct {
 // the wait for the first answer; a committed stream has no total limit.
 func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Adapter, canonical *Obj, stream bool, timeout time.Duration, sessionID string, minPrivacy *int) (*attemptResult, error) {
 	started := time.Now()
+	hasTools := len(getList(canonical, "tools")) > 0
 	mustCallTool := toolCallRequired(canonical)
 	request := json.RawMessage(marshal(canonical))
 	call := providers.Call{ModelID: entry.ModelID, SessionID: sessionID, Timeout: timeout, MinPrivacyScore: minPrivacy}
@@ -322,6 +323,9 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		}
 		if InvalidToolCalls(getList(message, "tool_calls")) {
 			return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned malformed tool-call arguments.", providers.ErrorOptions{Headers: result.Headers})
+		}
+		if hasTools && len(getList(message, "tool_calls")) == 0 && IsProviderToolError(getString(message, "content")) {
+			return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: result.Headers})
 		}
 		if mustCallTool && len(getList(message, "tool_calls")) == 0 {
 			return nil, missingToolCall()
@@ -362,6 +366,15 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 			ttft := millis(time.Since(started))
 			ttftMs = &ttft
 		}
+		if hasTools && len(accumulator.ToolCalls) == 0 {
+			if IsProviderToolError(accumulator.Content) {
+				reader.close()
+				return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: headers})
+			}
+			if MayBeProviderToolError(accumulator.Content) {
+				continue
+			}
+		}
 		if accumulator.HasAnswer() && (!mustCallTool || len(accumulator.ToolCalls) > 0) {
 			break
 		}
@@ -369,6 +382,10 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 	if !accumulator.HasAnswer() {
 		reader.close()
 		return nil, noAnswer(accumulator.FinishReason)
+	}
+	if hasTools && len(accumulator.ToolCalls) == 0 && IsProviderToolError(accumulator.Content) {
+		reader.close()
+		return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: headers})
 	}
 	if mustCallTool && len(accumulator.ToolCalls) == 0 {
 		reader.close()

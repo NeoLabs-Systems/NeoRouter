@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -113,5 +114,58 @@ func TestPlanUsageLimitSkipsAccountAndFallsBack(t *testing.T) {
 	}
 	if got := otherCalls.Load(); got != 2 {
 		t.Fatalf("fallback calls = %d, want 2", got)
+	}
+}
+
+func TestLeakedProviderToolErrorFallsBackToAnotherModel(t *testing.T) {
+	f := newFixture(t, nil)
+	yes := true
+	badAcc := f.account("bad", "paid")
+	f.model("bad", "bad-model", func(entry *routing.Entry) {
+		entry.IsFree = false
+		entry.Tools = &yes
+	})
+	goodAcc := f.account("good", "paid")
+	f.model("good", "good-model", func(entry *routing.Entry) {
+		entry.IsFree = false
+		entry.Tools = &yes
+	})
+
+	f.adapters[badAcc].chat = func(_ context.Context, _ *Obj, call providers.Call) (*providers.ChatResult, error) {
+		return &providers.ChatResult{
+			Body: []byte(marshal(newObjOf(
+				"id", "chatcmpl-bad",
+				"object", "chat.completion",
+				"created", 1,
+				"model", call.ModelID,
+				"choices", []any{newObjOf("index", 0, "message", newObjOf("role", "assistant", "content", "⚠️ Could not execute tool(s):\n\"include_all_day\": expected boolean, got string \"false\""), "finish_reason", "stop")},
+				"usage", newObjOf("prompt_tokens", 5, "completion_tokens", 12, "total_tokens", 17),
+			))),
+		}, nil
+	}
+	f.adapters[goodAcc].chat = func(_ context.Context, _ *Obj, call providers.Call) (*providers.ChatResult, error) {
+		return &providers.ChatResult{
+			Body: []byte(marshal(newObjOf(
+				"id", "chatcmpl-good",
+				"object", "chat.completion",
+				"created", 1,
+				"model", call.ModelID,
+				"choices", []any{newObjOf("index", 0, "message", newObjOf("role", "assistant", "content", "clean answer"), "finish_reason", "stop")},
+				"usage", newObjOf("prompt_tokens", 5, "completion_tokens", 2, "total_tokens", 7),
+			))),
+		}, nil
+	}
+
+	secret, _ := f.key(nil)
+	response := f.chat(secret, newObjOf(
+		"model", "auto",
+		"messages", []any{newObjOf("role", "user", "content", "check calendar")},
+		"tools", []any{newObjOf("type", "function", "function", newObjOf("name", "calendar_list", "parameters", newObjOf("type", "object")))},
+	))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(response.Body.String(), "clean answer") {
+		t.Fatalf("body = %s, want fallback answer", response.Body.String())
 	}
 }
