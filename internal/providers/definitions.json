@@ -1371,7 +1371,8 @@
     ],
     "media": {
       "speech": "https://{model}.endpoints.kepler.ai.cloud.ovh.net/api/v1/tts/text_to_audio",
-      "transcribe": "/audio/transcriptions"
+      "transcribe": "/audio/transcriptions",
+      "generateImage": "/images/generations"
     },
     "live": [],
     "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
@@ -4817,7 +4818,9 @@
     "capabilities": [
       "chat"
     ],
-    "media": {},
+    "media": {
+      "generateImage": "/images/generations"
+    },
     "live": [],
     "baseUrl": "https://apihub.agnes-ai.com/v1",
     "editableBaseUrl": false,
