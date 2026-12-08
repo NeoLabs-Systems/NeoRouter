@@ -1655,7 +1655,15 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {
+      "reasoningEfforts": [
+        "low",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "reasoningEffortFallback": "high"
+    }
   },
   {
     "id": "ollama",
