@@ -89,6 +89,43 @@ func noAnswer(finishReason string) *providers.ProviderError {
 	return providers.NewError(providers.KindEmpty, "The provider returned no answer.", providers.ErrorOptions{})
 }
 
+// notJSON is the failure of a model that was asked for JSON and answered with
+// something else.
+func notJSON(headers http.Header) *providers.ProviderError {
+	return providers.NewError(providers.KindInvalidOutput, "The model was asked for JSON and answered with something else.", providers.ErrorOptions{Headers: headers})
+}
+
+// LooksLikeJSON reports whether an answer is a JSON value, also when the model
+// wrapped it in a code fence or a sentence, as clients commonly unwrap those.
+func LooksLikeJSON(content string) bool {
+	text := strings.TrimSpace(content)
+	if text == "" {
+		return false
+	}
+	if json.Valid([]byte(text)) {
+		return true
+	}
+	if strings.HasPrefix(text, "```") {
+		if newline := strings.IndexByte(text, '\n'); newline >= 0 {
+			inner := text[newline+1:]
+			if end := strings.LastIndex(inner, "```"); end >= 0 {
+				inner = inner[:end]
+			}
+			if json.Valid([]byte(strings.TrimSpace(inner))) {
+				return true
+			}
+		}
+	}
+	for _, pair := range [][2]byte{{'{', '}'}, {'[', ']'}} {
+		start := strings.IndexByte(text, pair[0])
+		end := strings.LastIndexByte(text, pair[1])
+		if start >= 0 && end > start && json.Valid([]byte(text[start:end+1])) {
+			return true
+		}
+	}
+	return false
+}
+
 // hasAnswer is hasAnswer: only an answer or a tool call is output. Reasoning
 // alone gives the client nothing.
 func hasAnswer(message *Obj) bool {
@@ -301,6 +338,7 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 	started := time.Now()
 	hasTools := len(getList(canonical, "tools")) > 0
 	mustCallTool := toolCallRequired(canonical)
+	wantsJSON := Requirements(canonical).JSON
 	request := json.RawMessage(marshal(canonical))
 	call := providers.Call{ModelID: entry.ModelID, SessionID: sessionID, Timeout: timeout, MinPrivacyScore: minPrivacy}
 	if !stream {
@@ -331,6 +369,9 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		}
 		if mustCallTool && len(getList(message, "tool_calls")) == 0 {
 			return nil, missingToolCall()
+		}
+		if wantsJSON && len(getList(message, "tool_calls")) == 0 && getString(choice, "finish_reason") != "length" && !LooksLikeJSON(TextOf(getValue(message, "content"))) {
+			return nil, notJSON(result.Headers)
 		}
 		return &attemptResult{response: response, headers: result.Headers, latencyMs: millis(time.Since(started)), started: started}, nil
 	}
@@ -392,6 +433,27 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 	if mustCallTool && len(accumulator.ToolCalls) == 0 {
 		reader.close()
 		return nil, missingToolCall()
+	}
+	if wantsJSON && len(accumulator.ToolCalls) == 0 {
+		// A JSON answer is read by a program, which can do nothing with half of
+		// one, so it is read whole before it is committed: a model that answers
+		// with prose or nothing usable is replaced like one that failed.
+		for {
+			chunk, err := reader.next(nil, "")
+			if err != nil {
+				reader.close()
+				return nil, restartable(err)
+			}
+			if chunk == nil {
+				break
+			}
+			accumulator.Push(chunk)
+			buffered = append(buffered, chunk)
+		}
+		if accumulator.FinishReason != "length" && !LooksLikeJSON(accumulator.Content) {
+			reader.close()
+			return nil, notJSON(headers)
+		}
 	}
 	return &attemptResult{
 		headers:     headers,
