@@ -247,3 +247,16 @@ func TestResponsesStreamItemHasNoOutput(t *testing.T) {
 	}
 	t.Fatal("no output_item.added event")
 }
+
+func TestPartnerFailureKeepsReasonCodesOnly(t *testing.T) {
+	got := partnerReason(map[string]int{"quota_rpd": 11, "kept_for_owner": 2, "not_shared": 0}, 0)
+	if got != "Partner request: quota_rpd 11, kept_for_owner 2." {
+		t.Fatalf("reason = %q", got)
+	}
+	if got := partnerReason(nil, 3); got != "Partner request: 3 attempt(s) failed." {
+		t.Fatalf("attempts = %q", got)
+	}
+	if got := partnerReason(nil, 0); got != "Partner request: no shared model matched." {
+		t.Fatalf("empty = %q", got)
+	}
+}

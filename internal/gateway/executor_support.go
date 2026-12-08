@@ -237,10 +237,13 @@ func truncateText(text string, n int) string {
 
 // usageFields is what one request's usage row records about its outcome.
 type usageFields struct {
-	status            string
-	httpStatus        int
-	errorCode         string
-	errorMessage      string
+	status       string
+	httpStatus   int
+	errorCode    string
+	errorMessage string
+	// partnerReason replaces errorMessage on a pool partner's request: reason
+	// codes and counts only, never provider text or connection names.
+	partnerReason     string
 	modelRef          *int64
 	modelLabel        string
 	accountID         string
@@ -281,7 +284,7 @@ func (s *Service) finisher(run *executeRun, requestID, requestedModel string, st
 			return
 		}
 		if run.peer {
-			fields.errorMessage = ""
+			fields.errorMessage = fields.partnerReason
 		}
 		steps := *trail
 		asAny := make([]any, 0, len(steps))

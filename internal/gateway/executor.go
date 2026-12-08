@@ -7,9 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"math/rand"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -467,6 +469,35 @@ func (s *Service) Execute(w http.ResponseWriter, r *http.Request, key *Key, dial
 		}
 		s.WriteError(w, r, dialect, key, run.requestedModel, err)
 	}
+}
+
+// partnerReason is what the owner's log keeps about a pool partner's failed
+// request: the rejection codes with their counts, largest first, and how many
+// attempts were made. Codes name no connection, so they are safe to keep.
+func partnerReason(rejected map[string]int, attempts int) string {
+	reasons := make([]string, 0, len(rejected))
+	for reason, count := range rejected {
+		if count > 0 {
+			reasons = append(reasons, reason)
+		}
+	}
+	sort.Slice(reasons, func(i, j int) bool {
+		if rejected[reasons[i]] != rejected[reasons[j]] {
+			return rejected[reasons[i]] > rejected[reasons[j]]
+		}
+		return reasons[i] < reasons[j]
+	})
+	parts := make([]string, 0, len(reasons)+1)
+	if attempts > 0 {
+		parts = append(parts, fmt.Sprintf("%d attempt(s) failed", attempts))
+	}
+	for _, reason := range reasons {
+		parts = append(parts, fmt.Sprintf("%s %d", reason, rejected[reason]))
+	}
+	if len(parts) == 0 {
+		return "Partner request: no shared model matched."
+	}
+	return "Partner request: " + strings.Join(parts, ", ") + "."
 }
 
 // peerSafeError is what a partner learns when its request fails here: a code, a
@@ -1121,7 +1152,7 @@ finished:
 		}
 		message = "All " + jsString(float64(len(trail))) + " attempt(s) failed. Last error: " + last
 	}
-	finish(usageFields{status: "error", httpStatus: status, errorCode: code, errorMessage: message})
+	finish(usageFields{status: "error", httpStatus: status, errorCode: code, errorMessage: message, partnerReason: partnerReason(rejected, len(trail))})
 	s.opts.Routing.RecordAnswered(key.UserID(), false)
 	if headersSent {
 		controller := http.NewResponseController(res)
