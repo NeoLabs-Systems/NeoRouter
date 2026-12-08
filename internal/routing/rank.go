@@ -22,6 +22,8 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 		now = time.Now()
 	}
 	ctx := p.Context()
+	var forecast *requestForecast
+	forecastPending := p.capability == capabilityChat && p.Profile.Constraints.Adaptive && p.InputTokens > 0
 	slotPriority := false
 	if p.parsed.Auto {
 		for _, entry := range p.Entries {
@@ -42,6 +44,10 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			}
 			continue
 		}
+		if forecastPending {
+			forecast = p.svc.forecastRequest(p, now)
+			forecastPending = false
+		}
 		quotaState := p.svc.quotaEvaluate(entry, p.InputTokens, now)
 		details := p.svc.score(entry, scoreOptions{
 			Weights:     p.Weights,
@@ -51,6 +57,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			Now:         now,
 			Task:        p.Task,
 			Need:        p.Need,
+			Forecast:    forecast,
 		})
 		ranked = append(ranked, &Candidate{Entry: entry, Details: &details, Quota: quotaState})
 	}
@@ -179,10 +186,13 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 		item.Details.Features = features
 	}
 	kinds := p.Profile.Constraints.Kinds
-	p.svc.spreadAcrossAccounts(scored, now)
-	// Account spreading normalizes sibling scores; apply pacing afterward so an
-	// account with little sustainable allowance keeps its penalty.
+	p.svc.spreadAcrossAccounts(scored, now, forecast)
+	// Account spreading normalizes sibling scores; apply privacy and pacing
+	// afterward so their candidate-specific adjustments are not lost.
 	for _, item := range scored {
+		if privacy := item.Details.Factors.Privacy; privacy != nil {
+			item.Score *= *privacy
+		}
 		if p.smoothing {
 			factor := p.svc.SmoothingFactor(item.Entry, SmoothingContext{UserID: p.UserID, InputTokens: p.InputTokens, MaxOutput: p.Request.MaxTokens, Priority: p.Key.Priority, Now: now})
 			item.Score *= factor
@@ -290,13 +300,17 @@ func (s *Service) freeCapacity(entry *Entry, now time.Time) float64 {
 // spreadAcrossAccounts keeps copies of one model on several accounts from
 // hammering the same one: the score is normalized against the healthiest copy,
 // weighted by allowance left and free capacity.
-func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time) {
+func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time, forecast *requestForecast) {
 	var order []string
 	groups := map[string][]*Candidate{}
 	for _, item := range scored {
 		price := "null"
 		if blended := BlendedPrice(item.Entry); blended != nil {
 			price = fmt.Sprintf("%v", *blended)
+		}
+		// Equal blended prices can conceal different input/output rates.
+		if forecast != nil && !item.Entry.IsFree && !item.Entry.IsPlan && item.Entry.PriceIn != nil && item.Entry.PriceOut != nil {
+			price = fmt.Sprintf("%v/%v", *item.Entry.PriceIn, *item.Entry.PriceOut)
 		}
 		copyKey := item.Entry.CanonicalID + "|" + ModelKind(item.Entry) + "|" + price
 		if _, ok := groups[copyKey]; !ok {
@@ -336,7 +350,13 @@ func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time) {
 			if healthiest == 0 {
 				healthiest = 1
 			}
-			item.Score = top * (penalty / healthiest) * factor
+			normalized := top * (penalty / healthiest)
+			if forecast != nil {
+				// Keep measured differences as evidence grows; retain the old
+				// sibling normalization when the forecast is uncertain.
+				normalized = blendPrediction(normalized, item.Score, forecast.confidence)
+			}
+			item.Score = normalized * factor
 			sibling := factor
 			item.Details.Factors.Sibling = &sibling
 		}

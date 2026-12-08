@@ -77,26 +77,15 @@ type profileShape struct {
 	prefix []float64
 }
 
-type demandProfile struct {
-	requests profileShape
-	tokens   profileShape
-	output   map[string]struct {
-		sum    float64
-		weight float64
-	}
-	meanOutput float64
-}
-
 type smoother struct {
 	svc *Service
 
 	mu        sync.Mutex
 	readiness map[string]cacheEntry[Readiness]
-	profiles  map[string]cacheEntry[*demandProfile]
 }
 
 func newSmoother(svc *Service) *smoother {
-	return &smoother{svc: svc, readiness: map[string]cacheEntry[Readiness]{}, profiles: map[string]cacheEntry[*demandProfile]{}}
+	return &smoother{svc: svc, readiness: map[string]cacheEntry[Readiness]{}}
 }
 
 // paceable: only free and plan models have an allowance to spread; paid ones
@@ -209,70 +198,6 @@ func (s *Service) SmoothingReadiness(userID string, now time.Time) Readiness {
 	return value
 }
 
-// demandProfileFor learns request and token demand in UTC hour-of-week bins.
-// Recent successful work counts more; retries and provider errors do not teach
-// a false peak. UTC keeps the profile stable across server moves.
-func (s *Service) demandProfileFor(userID string, now time.Time) *demandProfile {
-	s.smoother.mu.Lock()
-	defer s.smoother.mu.Unlock()
-	if hit, ok := s.smoother.profiles[userID]; ok {
-		if now.UnixMilli() >= hit.at && now.UnixMilli()-hit.at < policyCacheMs {
-			return hit.value
-		}
-	}
-	value := s.computeDemandProfile(userID, now)
-	s.smoother.profiles[userID] = cacheEntry[*demandProfile]{at: now.UnixMilli(), value: value}
-	return value
-}
-
-func (s *Service) computeDemandProfile(userID string, now time.Time) *demandProfile {
-	requests := make([]float64, 168)
-	tokens := make([]float64, 168)
-	output := map[string]struct {
-		sum    float64
-		weight float64
-	}{}
-	totalWeight, totalOutput := 0.0, 0.0
-	if s.opts.DB != nil {
-		nowMs := now.UnixMilli()
-		rows, err := s.opts.DB.R.Query(`SELECT created_at, model_ref, account_id, input_tokens, output_tokens FROM requests
-			WHERE user_id = ? AND created_at >= ? AND created_at <= ? AND status = 'success'`, userID, nowMs-policyHistoryMs, nowMs)
-		if err == nil {
-			for rows.Next() {
-				var createdAt int64
-				var modelRef *int64
-				var accountID *string
-				var inputTokens, outputTokens float64
-				if err := rows.Scan(&createdAt, &modelRef, &accountID, &inputTokens, &outputTokens); err != nil {
-					continue
-				}
-				at := time.UnixMilli(createdAt).UTC()
-				bin := int(at.Weekday())*24 + at.Hour()
-				weight := math.Pow(0.5, float64(nowMs-createdAt)/float64(policyHistoryHalfLifeMs))
-				requests[bin] += weight
-				tokens[bin] += weight * (inputTokens + outputTokens)
-				totalWeight += weight
-				totalOutput += weight * outputTokens
-				for _, key := range []string{modelKey(modelRef), accountKey(accountID)} {
-					if key == "" {
-						continue
-					}
-					value := output[key]
-					value.sum += weight * outputTokens
-					value.weight += weight
-					output[key] = value
-				}
-			}
-			rows.Close()
-		}
-	}
-	meanOutput := 0.0
-	if totalWeight != 0 {
-		meanOutput = totalOutput / totalWeight
-	}
-	return &demandProfile{requests: newProfileShape(requests), tokens: newProfileShape(tokens), output: output, meanOutput: meanOutput}
-}
-
 func modelKey(ref *int64) string {
 	if ref == nil {
 		return ""
@@ -331,11 +256,7 @@ func massOf(shape profileShape, start, end int64) float64 {
 }
 
 func expectedOutput(profile *demandProfile, scope string, maxOutput *int) float64 {
-	learned := profile.output[scope]
-	count := learned.weight
-	output := learned.sum / maxf(1, count)
-	confidence := count / (count + policyOutputPriorSamples)
-	estimate := output*confidence + profile.meanOutput*(1-confidence)
+	estimate := profile.output[scope].blend(profile.total.mean())
 	if maxOutput != nil && *maxOutput > 0 {
 		return minf(float64(*maxOutput), estimate)
 	}
@@ -508,7 +429,7 @@ func (s *Service) SmoothingNextAt(entry *Entry, ctx SmoothingContext) *int64 {
 // ResetSmoothingForTests forgets the caches.
 func (s *Service) resetSmoothing() {
 	s.smoother.mu.Lock()
-	defer s.smoother.mu.Unlock()
 	s.smoother.readiness = map[string]cacheEntry[Readiness]{}
-	s.smoother.profiles = map[string]cacheEntry[*demandProfile]{}
+	s.smoother.mu.Unlock()
+	s.demand.reset()
 }
