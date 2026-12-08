@@ -99,7 +99,7 @@ func (k *Keys) update(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
 	}
-	key, err := k.Update(space.OwnerID, r.PathValue("id"), in)
+	key, err := k.Update(space, r.PathValue("id"), in)
 	if err != nil {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
@@ -113,7 +113,7 @@ func (k *Keys) revoke(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
 	}
-	key, err := k.Revoke(space.OwnerID, r.PathValue("id"))
+	key, err := k.Revoke(space, r.PathValue("id"))
 	if err != nil {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
@@ -127,7 +127,7 @@ func (k *Keys) remove(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
 	}
-	if err := k.Remove(space.OwnerID, r.PathValue("id")); err != nil {
+	if err := k.Remove(space, r.PathValue("id")); err != nil {
 		httpserver.WriteError(w, r, k.Log, err)
 		return
 	}

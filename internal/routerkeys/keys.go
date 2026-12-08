@@ -571,11 +571,15 @@ func (k *Keys) List(userID string) ([]PublicKey, error) {
 }
 
 // Update applies a patch and returns the key.
-func (k *Keys) Update(userID, id string, in Input) (*PublicKey, error) {
-	row, err := k.Row(userID, id)
+func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
+	row, err := k.Row(space.OwnerID, id)
 	if err != nil {
 		return nil, err
 	}
+	if err := assertMayChange(space, row); err != nil {
+		return nil, err
+	}
+	userID := space.OwnerID
 	if in.ExpiresAt.Set {
 		if err := AssertExpiry(in.ExpiresAt.Value, row.ExpiresAt, k.Now()); err != nil {
 			return nil, err
@@ -644,21 +648,47 @@ func (k *Keys) Update(userID, id string, in Input) (*PublicKey, error) {
 	return k.Get(userID, id)
 }
 
+// errNotKeyOwner refuses a team member changing a key someone else made.
+var errNotKeyOwner = httpserver.New(http.StatusForbidden, "PERMISSION_DENIED",
+	"You can only change, revoke or delete keys you created yourself.")
+
+// assertMayChange answers whether this space may change the key: the space owner
+// may change any key in their space, a team member only the keys they created
+// themselves. The keys.* rights are granted per space, so without this a member
+// granted keys.edit or keys.delete could change or destroy the owner's keys.
+func assertMayChange(space Space, row *Row) error {
+	if space.ActorID == space.OwnerID {
+		return nil
+	}
+	if row.CreatedByUserID != nil && *row.CreatedByUserID == space.ActorID {
+		return nil
+	}
+	return errNotKeyOwner
+}
+
 // Revoke marks a key revoked; changing anything else never unrevokes it.
-func (k *Keys) Revoke(userID, id string) (*PublicKey, error) {
-	if _, err := k.Row(userID, id); err != nil {
+func (k *Keys) Revoke(space Space, id string) (*PublicKey, error) {
+	row, err := k.Row(space.OwnerID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := assertMayChange(space, row); err != nil {
 		return nil, err
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(),
 		`UPDATE router_keys SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, id); err != nil {
 		return nil, fmt.Errorf("routerkeys: revoke key: %w", err)
 	}
-	return k.Get(userID, id)
+	return k.Get(space.OwnerID, id)
 }
 
 // Remove deletes a key.
-func (k *Keys) Remove(userID, id string) error {
-	if _, err := k.Row(userID, id); err != nil {
+func (k *Keys) Remove(space Space, id string) error {
+	row, err := k.Row(space.OwnerID, id)
+	if err != nil {
+		return err
+	}
+	if err := assertMayChange(space, row); err != nil {
 		return err
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(), `DELETE FROM router_keys WHERE id = ?`, id); err != nil {
