@@ -24,8 +24,15 @@ func (w *weightedOutput) add(output, weight float64) {
 	w.weight += weight
 }
 
+func (w weightedOutput) mean() float64 {
+	if w.weight <= 0 {
+		return 0
+	}
+	return w.sum / w.weight
+}
+
 func (w weightedOutput) blend(prior float64) float64 {
-	return (w.sum + prior*predictionPriorSamples) / (w.weight + predictionPriorSamples)
+	return (w.sum + prior*policyOutputPriorSamples) / (w.weight + policyOutputPriorSamples)
 }
 
 type outputBucket struct {
@@ -75,7 +82,7 @@ func (p *outputProfile) forecast(taskName string, input int, maxOutput *int) *re
 		return nil
 	}
 	size := bits.Len(uint(input))
-	output := p.sizes[size].blend(p.all.sum / p.all.weight)
+	output := p.sizes[size].blend(p.all.mean())
 	if taskName != "" {
 		output = p.tasks[taskName].blend(output)
 		output = p.groups[outputBucket{task: taskName, size: size}].blend(output)
@@ -89,7 +96,7 @@ func (p *outputProfile) forecast(taskName string, input int, maxOutput *int) *re
 	return &requestForecast{
 		inputTokens:  input,
 		outputTokens: math.Max(1, output),
-		confidence:   p.all.weight / (p.all.weight + predictionPriorSamples),
+		confidence:   p.all.weight / (p.all.weight + policyOutputPriorSamples),
 	}
 }
 
@@ -117,43 +124,20 @@ func predictedSpeed(snapshot StatsRow, forecast *requestForecast) (float64, bool
 	return 1 - scaled, ok
 }
 
-// predictedCost uses the same price scale as the legacy feature, with the
-// estimated token mix. For this shared workload, ranking by blended unit
-// price is equivalent to ranking by total estimated token cost. Do not mix
-// in cache discounts here: the existing affinity bonus already covers them.
-func predictedCost(entry *Entry, forecast *requestForecast) (float64, bool) {
-	if forecast == nil || forecast.inputTokens <= 0 || !positiveFinite(forecast.outputTokens) ||
-		entry.IsFree || entry.IsPlan || entry.IsFlatRate || entry.UnitPrice != nil ||
-		entry.PriceIn == nil || entry.PriceOut == nil ||
-		!nonnegativeFinite(*entry.PriceIn) || !nonnegativeFinite(*entry.PriceOut) {
-		return 0, false
-	}
-	input := float64(forecast.inputTokens)
-	output := forecast.outputTokens
-	share := input / (input + output)
-	price := share*(*entry.PriceIn) + (1-share)*(*entry.PriceOut)
-	if price == 0 {
-		return 1, true
-	}
-	scaled, ok := logScale(price, priceRange[0], priceRange[1])
-	return 1 - scaled, ok
-}
-
 // Fresh measurements and sufficient evidence gradually replace legacy
 // features. Stale or sparse observations must not dominate a routing decision.
 // The legacy score remains the fallback; hard filters, budget reservations,
 // source tiers, and user profile weights are never modified here.
-func applyForecast(features *Features, entry *Entry, snapshot StatsRow, forecast *requestForecast, now time.Time) {
+func speedFor(entry *Entry, snapshot StatsRow, forecast *requestForecast, now time.Time) float64 {
+	base := SpeedOf(entry, snapshot)
 	if speed, ok := predictedSpeed(snapshot, forecast); ok && snapshot.LastSuccessAt != nil && snapshot.Samples > 0 {
 		age := now.Sub(time.UnixMilli(*snapshot.LastSuccessAt))
 		if age >= 0 {
-			freshness := math.Exp2(-float64(age) / float64(predictionSpeedHalfLife))
+			freshness := math.Exp2(-float64(age) / float64((time.Duration(outcomeHalfLifeMs) * time.Millisecond)))
 			samples := float64(snapshot.Samples)
-			confidence := forecast.confidence * freshness * samples / (samples + predictionPriorSamples)
-			features.Speed = blendPrediction(features.Speed, speed, confidence)
+			confidence := forecast.confidence * freshness * samples / (samples + policyOutputPriorSamples)
+			return blendPrediction(base, speed, confidence)
 		}
 	}
-	if cost, ok := predictedCost(entry, forecast); ok {
-		features.Cost = blendPrediction(features.Cost, cost, forecast.confidence)
-	}
+	return base
 }

@@ -5,8 +5,6 @@ import (
 	"math"
 	"testing"
 	"time"
-
-	"github.com/NeoLabs-Systems/neorouter/internal/config"
 )
 
 func TestForecastUsesTaskAndInputSize(t *testing.T) {
@@ -82,6 +80,8 @@ func TestPredictedSpeedChangesWithOutputLength(t *testing.T) {
 }
 
 func TestPredictedCostChangesWithTokenMix(t *testing.T) {
+	f := newFixture(t)
+	now := testNow()
 	cheapInput := &Entry{PriceIn: floatPtr(1), PriceOut: floatPtr(10)}
 	cheapOutput := &Entry{PriceIn: floatPtr(5), PriceOut: floatPtr(1)}
 	for _, tc := range []struct {
@@ -92,30 +92,41 @@ func TestPredictedCostChangesWithTokenMix(t *testing.T) {
 		{2000, 20, true},
 		{20, 2000, false},
 	} {
-		f := &requestForecast{inputTokens: tc.input, outputTokens: tc.output}
-		a, aOK := predictedCost(cheapInput, f)
-		b, bOK := predictedCost(cheapOutput, f)
-		if !aOK || !bOK || (a > b) != tc.first {
-			t.Fatalf("token mix %+v: cost scores %v/%v, valid %v/%v", tc, a, b, aOK, bOK)
+		forecast := &requestForecast{inputTokens: tc.input, outputTokens: tc.output, confidence: 1}
+		a := f.svc.costFor(cheapInput, now, forecast)
+		b := f.svc.costFor(cheapOutput, now, forecast)
+		if (a > b) != tc.first {
+			t.Fatalf("token mix %+v: cost scores %v/%v", tc, a, b)
 		}
 	}
-	f := &requestForecast{inputTokens: 100, outputTokens: 10}
+	forecast := &requestForecast{inputTokens: 100, outputTokens: 10, confidence: 1}
 	for _, entry := range []*Entry{
-		{IsPlan: true},
-		{IsFree: true},
-		{IsFlatRate: true},
-		{UnitPrice: floatPtr(1)},
 		{PriceIn: floatPtr(1)},
 		{PriceIn: floatPtr(-1), PriceOut: floatPtr(1)},
 		{PriceIn: floatPtr(math.NaN()), PriceOut: floatPtr(1)},
 		{PriceIn: floatPtr(1), PriceOut: floatPtr(math.Inf(1))},
+		{UnitPrice: floatPtr(-1), PriceUnit: "image"},
 	} {
-		if _, ok := predictedCost(entry, f); ok {
-			t.Fatalf("unexpected predicted price for %+v", entry)
+		if got := f.svc.costFor(entry, now, forecast); got != unknownPriceCost {
+			t.Fatalf("invalid price for %+v scored %v", entry, got)
 		}
 	}
-	if cost, ok := predictedCost(&Entry{PriceIn: floatPtr(0), PriceOut: floatPtr(0)}, f); !ok || cost != 1 {
-		t.Fatalf("zero price = %v/%v", cost, ok)
+	for _, entry := range []*Entry{
+		{IsFree: true},
+		{IsFlatRate: true},
+		{PriceIn: floatPtr(0), PriceOut: floatPtr(0)},
+	} {
+		if got := f.svc.costFor(entry, now, forecast); got != 1 {
+			t.Fatalf("free price for %+v scored %v", entry, got)
+		}
+	}
+	media := &Entry{UnitPrice: floatPtr(0.01), PriceUnit: "image"}
+	if f.svc.costFor(media, now, forecast) != f.svc.costOf(media, now) {
+		t.Fatal("token forecast changed media pricing")
+	}
+	forecast.confidence = 0
+	if f.svc.costFor(cheapInput, now, forecast) != f.svc.costOf(cheapInput, now) {
+		t.Fatal("zero confidence did not preserve the context-free prior")
 	}
 }
 
@@ -125,15 +136,15 @@ func TestForecastConfidenceFadesWithStaleSpeed(t *testing.T) {
 	f := &requestForecast{inputTokens: 100, outputTokens: 10, confidence: 1}
 	entry := &Entry{IsFree: true}
 	stats := StatsRow{TTFTMs: floatPtr(300), TPS: floatPtr(40), Samples: 100, LastSuccessAt: &freshAt}
-	fresh, stale, future := Features{Speed: 0.5}, Features{Speed: 0.5}, Features{Speed: 0.5}
-	applyForecast(&fresh, entry, stats, f, now)
+	base := SpeedOf(entry, stats)
+	fresh := speedFor(entry, stats, f, now)
 	stats.LastSuccessAt = &staleAt
-	applyForecast(&stale, entry, stats, f, now)
+	stale := speedFor(entry, stats, f, now)
 	futureAt := now.Add(time.Hour).UnixMilli()
 	stats.LastSuccessAt = &futureAt
-	applyForecast(&future, entry, stats, f, now)
-	if fresh.Speed <= stale.Speed || math.Abs(stale.Speed-0.5) > 1e-6 || future.Speed != 0.5 {
-		t.Fatalf("fresh=%v stale=%v future=%v", fresh.Speed, stale.Speed, future.Speed)
+	future := speedFor(entry, stats, f, now)
+	if fresh <= stale || math.Abs(stale-base) > 1e-6 || future != base {
+		t.Fatalf("base=%v fresh=%v stale=%v future=%v", base, fresh, stale, future)
 	}
 }
 
@@ -157,22 +168,32 @@ func TestPredictionHistoryIsLocalBoundedAndChatOnly(t *testing.T) {
 	insertPredictionUsage(t, f, "media", "u", "embedding", "success", 100, 5000, now)
 	insertPredictionUsage(t, f, "error", "u", "chat", "error", 100, 4000, now)
 	insertPredictionUsage(t, f, "unknown", "u", "chat", "success", 100, 0, now)
-	insertPredictionUsage(t, f, "old", "u", "chat", "success", 100, 8000, now.Add(-predictionHistoryAge-time.Hour))
+	insertPredictionUsage(t, f, "old", "u", "chat", "success", 100, 8000, now.Add(-time.Duration(policyHistoryMs)*time.Millisecond-time.Hour))
 	insertPredictionUsage(t, f, "future", "u", "chat", "success", 100, 8000, now.Add(time.Hour))
-	p := f.svc.predictor.profile("u", now)
-	if p == nil || p.all.weight != predictionMinSamples+1 {
+	p := f.svc.demand.profile("u", now, false)
+	if p == nil || p.chat.all.weight != predictionMinSamples+1 {
 		t.Fatalf("profile = %+v", p)
 	}
-	if got := p.forecast("chat", 100, nil); got == nil || got.outputTokens != 64 {
+	if got := p.chat.forecast("chat", 100, nil); got == nil || got.outputTokens != 64 {
 		t.Fatalf("forecast = %+v", got)
 	}
-	if got := f.svc.predictor.profile("v", now).forecast("chat", 100, nil); got != nil {
-		t.Fatalf("other tenant's sparse history: %+v", got)
+	other := f.svc.demand.profile("v", now, false)
+	if other == nil || other.chat.forecast("chat", 100, nil) != nil {
+		t.Fatalf("other tenant's sparse history: %+v", other)
 	}
-	if p2 := f.svc.predictor.profile("u", now.Add(time.Second)); p2 != p {
+	if p2 := f.svc.demand.profile("u", now.Add(time.Second), false); p2 != p {
 		t.Fatal("fresh profile should be reused")
 	}
-	if p2 := f.svc.predictor.profile("u", now.Add(predictionCacheTTL)); p2 == p {
+	// A partial chat snapshot must not be used for quota pacing. A full
+	// snapshot includes media and zero-output usage, and serves both callers.
+	full := f.svc.demandProfileFor("u", now)
+	if full == p || full.total.weight != predictionMinSamples+3 || full.chat.all.weight != p.chat.all.weight {
+		t.Fatalf("complete history = %+v", full)
+	}
+	if got := f.svc.demand.profile("u", now, false); got != full {
+		t.Fatal("prediction did not reuse the complete pacing history")
+	}
+	if p2 := f.svc.demand.profile("u", now.Add(time.Duration(policyCacheMs)*time.Millisecond), false); p2 == full {
 		t.Fatal("expired profile was reused")
 	}
 }
@@ -180,26 +201,26 @@ func TestPredictionHistoryIsLocalBoundedAndChatOnly(t *testing.T) {
 func TestPredictionCacheFailureAndCapacity(t *testing.T) {
 	f := newFixture(t)
 	now := testNow()
-	store := newPredictionStore(nil)
-	if got := store.profile("u", now); got != nil {
+	store := newDemandStore(nil)
+	if got := store.profile("u", now, false); got != nil {
 		t.Fatalf("missing DB = %+v", got)
 	}
-	store = f.svc.predictor
+	store = f.svc.demand
 	// A concurrent miss must not block or duplicate a query.
-	store.loading["u"] = true
-	if got := store.profile("u", now); got != nil {
+	store.loading["u"] = make(chan struct{})
+	if got := store.profile("u", now, false); got != nil {
 		t.Fatalf("in-progress load = %+v", got)
 	}
 	delete(store.loading, "u")
 	for i := 0; i < predictionCacheLimit+2; i++ {
-		store.profile(fmt.Sprint(i), now.Add(time.Duration(i)*time.Millisecond))
+		store.profile(fmt.Sprint(i), now.Add(time.Duration(i)*time.Millisecond), false)
 	}
 	if len(store.cache) != predictionCacheLimit {
 		t.Fatalf("cache size = %d", len(store.cache))
 	}
 }
 
-func TestAdaptiveRankRetainsProviderSpeedDifferencesAndCanBeDisabled(t *testing.T) {
+func TestAdaptiveRankRetainsProviderSpeedDifferencesAndRespectsProfile(t *testing.T) {
 	f, makePlan := groupsFixture(t)
 	now := time.Now()
 	for i := 0; i < 50; i++ {
@@ -219,13 +240,11 @@ func TestAdaptiveRankRetainsProviderSpeedDifferencesAndCanBeDisabled(t *testing.
 	if len(ranked) != 2 || ranked[0].Entry.AccountID != "b" || ranked[0].Score <= ranked[1].Score {
 		t.Fatalf("predictive ranking failed to distinguish same-model accounts: %+v", ranked)
 	}
-	cfg := testConfig()
-	cfg.Routing.PredictiveRouting = false
-	f.svc.opts.Cfg = func() config.Config { return cfg }
 	plan = makePlan("auto:fast", func(opts *PlanOptions) { opts.Now = now })
+	plan.Profile.Constraints.Adaptive = false
 	ranked = plan.Rank(RankOptions{Now: now})
 	if len(ranked) != 2 || math.Abs(ranked[0].Score-ranked[1].Score) > 1e-12 {
-		t.Fatalf("disabled predictor should retain baseline sibling normalization: %+v", ranked)
+		t.Fatalf("non-adaptive profile should retain baseline sibling normalization: %+v", ranked)
 	}
 }
 

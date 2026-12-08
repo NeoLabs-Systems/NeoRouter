@@ -23,7 +23,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 	}
 	ctx := p.Context()
 	var forecast *requestForecast
-	forecastPending := p.capability == capabilityChat && p.Profile.Constraints.Adaptive && p.InputTokens > 0 && p.svc.routingCfg().PredictiveRouting
+	forecastPending := p.capability == capabilityChat && p.Profile.Constraints.Adaptive && p.InputTokens > 0
 	slotPriority := false
 	if p.parsed.Auto {
 		for _, entry := range p.Entries {
