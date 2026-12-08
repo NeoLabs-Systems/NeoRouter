@@ -133,7 +133,7 @@ func (s *demandStore) load(userID string, now time.Time, complete bool) *demandP
 	nowMs := now.UnixMilli()
 	query := `SELECT created_at, model_ref, account_id, input_tokens, output_tokens, capability, COALESCE(task, '')
 		FROM requests WHERE user_id = ? AND created_at >= ? AND created_at <= ? AND status = 'success'`
-	args := []any{userID, nowMs-policyHistoryMs, nowMs}
+	args := []any{userID, nowMs - policyHistoryMs, nowMs}
 	if !complete {
 		query += ` AND capability = 'chat' AND input_tokens > 0 AND output_tokens > 0`
 	}
