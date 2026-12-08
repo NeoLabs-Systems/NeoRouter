@@ -2926,6 +2926,67 @@ class AppL10nDe extends AppL10n {
   }
 
   @override
+  String get learnedHoursTitle => 'Wann Modelle am schnellsten sind';
+
+  @override
+  String get learnedHoursHelp =>
+      'Tempo zu jeder Stunde Ihres Tages im Vergleich zum eigenen Durchschnitt des Modells. Wählt das Routing jetzt ein Modell, rechnet es mit diesem Muster.';
+
+  @override
+  String get learnedHoursFaster => 'Schneller als sonst';
+
+  @override
+  String get learnedHoursSlower => 'Langsamer als sonst';
+
+  @override
+  String get learnedHoursNow => 'jetzt';
+
+  @override
+  String learnedHoursCell(String model, String hour, String change) {
+    return '$model um $hour: $change';
+  }
+
+  @override
+  String learnedHoursFasterBy(String percent) {
+    return '$percent schneller als sonst';
+  }
+
+  @override
+  String learnedHoursSlowerBy(String percent) {
+    return '$percent langsamer als sonst';
+  }
+
+  @override
+  String get learnedHoursUsual => 'so schnell wie sonst';
+
+  @override
+  String get learnedValueTitle => 'Den Preis wert';
+
+  @override
+  String get learnedValueHelp =>
+      'Ein teureres Modell muss klar besser sein, um einem günstigeren vorgezogen zu werden. Je größer der Preisunterschied, desto größer der nötige Vorsprung.';
+
+  @override
+  String learnedValuePrice(String ratio) {
+    return '$ratio× so teuer';
+  }
+
+  @override
+  String get learnedValueFree => 'Bezahlt statt kostenlos';
+
+  @override
+  String learnedValueNeeds(String percent) {
+    return '$percent besser';
+  }
+
+  @override
+  String get learnedValueStyle =>
+      'Bei „Am klügsten“ reicht ein kleinerer Vorsprung. Bei einfachen Prompts muss er größer sein.';
+
+  @override
+  String get learnedSetHourHalf => 'Halbwertszeit des Tempos je Stunde';
+
+  @override
   String learnedLimitRpm(String name, String value) {
     return '$name erlaubt $value Anfragen pro Minute';
   }

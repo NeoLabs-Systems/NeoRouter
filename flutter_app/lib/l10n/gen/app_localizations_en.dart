@@ -2898,6 +2898,67 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String get learnedHoursTitle => 'When models are fastest';
+
+  @override
+  String get learnedHoursHelp =>
+      'Speed at each hour of your day against the model\'s own average. When routing picks a model now, it expects this pattern.';
+
+  @override
+  String get learnedHoursFaster => 'Faster than usual';
+
+  @override
+  String get learnedHoursSlower => 'Slower than usual';
+
+  @override
+  String get learnedHoursNow => 'now';
+
+  @override
+  String learnedHoursCell(String model, String hour, String change) {
+    return '$model at $hour: $change';
+  }
+
+  @override
+  String learnedHoursFasterBy(String percent) {
+    return '$percent faster than usual';
+  }
+
+  @override
+  String learnedHoursSlowerBy(String percent) {
+    return '$percent slower than usual';
+  }
+
+  @override
+  String get learnedHoursUsual => 'as fast as usual';
+
+  @override
+  String get learnedValueTitle => 'Worth the price';
+
+  @override
+  String get learnedValueHelp =>
+      'A pricier model has to be clearly better to be picked over a cheaper one. The bigger the price gap, the bigger the lead it needs.';
+
+  @override
+  String learnedValuePrice(String ratio) {
+    return '$ratio× the price';
+  }
+
+  @override
+  String get learnedValueFree => 'Paid instead of free';
+
+  @override
+  String learnedValueNeeds(String percent) {
+    return '$percent better';
+  }
+
+  @override
+  String get learnedValueStyle =>
+      'On Smartest a smaller lead is enough. On easy prompts it has to be bigger.';
+
+  @override
+  String get learnedSetHourHalf => 'Speed-by-hour half-life';
+
+  @override
   String learnedLimitRpm(String name, String value) {
     return '$name allows $value requests a minute';
   }

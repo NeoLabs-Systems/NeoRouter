@@ -52,6 +52,15 @@ type MemorySettings struct {
 	MinSamples           int     `json:"minSamples"`
 	HistoryLimit         int     `json:"historyLimit"`
 	RhythmBlend          float64 `json:"rhythmBlend"`
+	// Speed by hour of day.
+	HourHalfLifeDays float64 `json:"hourHalfLifeDays"`
+	HourMinSamples   float64 `json:"hourMinSamples"`
+	// Value for money: how much better a pricier model must be (shares of
+	// quality) on the balanced style.
+	ValueSimilar     float64 `json:"valueSimilar"`
+	ValuePerDoubling float64 `json:"valuePerDoubling"`
+	ValueTenX        float64 `json:"valueTenX"`
+	ValueBarMax      float64 `json:"valueBarMax"`
 }
 
 // Memory is the routing memory's constants.
@@ -65,6 +74,12 @@ func Memory() MemorySettings {
 		MinSamples:           predictionMinSamples,
 		HistoryLimit:         predictionHistoryLimit,
 		RhythmBlend:          policyProfileBlend,
+		HourHalfLifeDays:     float64(hourSpeedHalfLifeMs) / float64(dayMs),
+		HourMinSamples:       hourSpeedMinSamples,
+		ValueSimilar:         similarQuality,
+		ValuePerDoubling:     valuePerDoubling,
+		ValueTenX:            round2(valueBar(float64Ptr(10), float64Ptr(1), valueCostShare)),
+		ValueBarMax:          valueBarMax,
 	}
 }
 
@@ -151,4 +166,10 @@ func (r StatsRow) StreamSpeed(now time.Time) StreamSpeed {
 
 func round2(v float64) float64 {
 	return math.Round(v*100) / 100
+}
+
+// SpeedByHour is the model's usual speed at each UTC hour against its own
+// average (1.2 = 20% more tokens per second), or nil while too little is known.
+func (r StatsRow) SpeedByHour(now time.Time) []float64 {
+	return r.hourSpeed.factors(now)
 }

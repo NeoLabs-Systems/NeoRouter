@@ -44,7 +44,7 @@ func Steps() []dbx.Step {
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -444,6 +444,15 @@ ALTER TABLE model_stats ADD COLUMN stream_speed_at INTEGER NOT NULL DEFAULT 0;
 `)
 	if err != nil {
 		return fmt.Errorf("schema: stream speed evidence: %w", err)
+	}
+	return nil
+}
+
+// speedByHour (step 50) keeps each model's speed per UTC hour of the day, so
+// routing can expect a provider's busy hours.
+func speedByHour(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `ALTER TABLE model_stats ADD COLUMN speed_hours_json TEXT NOT NULL DEFAULT '[]';`); err != nil {
+		return fmt.Errorf("schema: speed by hour: %w", err)
 	}
 	return nil
 }

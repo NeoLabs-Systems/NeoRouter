@@ -5125,6 +5125,102 @@ abstract class AppL10n {
   /// **'{days} days'**
   String learnedDays(String days);
 
+  /// No description provided for @learnedHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When models are fastest'**
+  String get learnedHoursTitle;
+
+  /// No description provided for @learnedHoursHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed at each hour of your day against the model\'s own average. When routing picks a model now, it expects this pattern.'**
+  String get learnedHoursHelp;
+
+  /// No description provided for @learnedHoursFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster than usual'**
+  String get learnedHoursFaster;
+
+  /// No description provided for @learnedHoursSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower than usual'**
+  String get learnedHoursSlower;
+
+  /// No description provided for @learnedHoursNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get learnedHoursNow;
+
+  /// No description provided for @learnedHoursCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} at {hour}: {change}'**
+  String learnedHoursCell(String model, String hour, String change);
+
+  /// No description provided for @learnedHoursFasterBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} faster than usual'**
+  String learnedHoursFasterBy(String percent);
+
+  /// No description provided for @learnedHoursSlowerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} slower than usual'**
+  String learnedHoursSlowerBy(String percent);
+
+  /// No description provided for @learnedHoursUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'as fast as usual'**
+  String get learnedHoursUsual;
+
+  /// No description provided for @learnedValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth the price'**
+  String get learnedValueTitle;
+
+  /// No description provided for @learnedValueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A pricier model has to be clearly better to be picked over a cheaper one. The bigger the price gap, the bigger the lead it needs.'**
+  String get learnedValueHelp;
+
+  /// No description provided for @learnedValuePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{ratio}× the price'**
+  String learnedValuePrice(String ratio);
+
+  /// No description provided for @learnedValueFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid instead of free'**
+  String get learnedValueFree;
+
+  /// No description provided for @learnedValueNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} better'**
+  String learnedValueNeeds(String percent);
+
+  /// No description provided for @learnedValueStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'On Smartest a smaller lead is enough. On easy prompts it has to be bigger.'**
+  String get learnedValueStyle;
+
+  /// No description provided for @learnedSetHourHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed-by-hour half-life'**
+  String get learnedSetHourHalf;
+
   /// No description provided for @learnedLimitRpm.
   ///
   /// In en, this message translates to:

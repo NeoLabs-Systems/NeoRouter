@@ -199,7 +199,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			item.Details.Factors.Pacing = &factor
 		}
 	}
-	p.svc.preferCheaperEquals(scored, func(entry *Entry) float64 {
+	p.svc.preferCheaperEquals(scored, p.Weights.Cost/totalWeight, forecast, func(entry *Entry) float64 {
 		if kinds == nil {
 			return 1
 		}
@@ -365,7 +365,7 @@ func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time, forec
 
 // preferCheaperEquals: among the leading candidates, a model that is clearly
 // more expensive than another of about the same quality drops behind it.
-func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry) float64) {
+func (s *Service) preferCheaperEquals(scored []*Candidate, costShare float64, forecast *requestForecast, weightOf func(*Entry) float64) {
 	leading := make([]*Candidate, len(scored))
 	copy(leading, scored)
 	sort.SliceStable(leading, func(i, j int) bool { return leading[i].Score > leading[j].Score })
@@ -375,17 +375,23 @@ func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry)
 	type priced struct {
 		item    *Candidate
 		cost    float64
+		price   *float64
 		quality float64
 		weight  float64
 	}
+	share := 0.75
+	if forecast != nil && forecast.inputTokens > 0 && positiveFinite(forecast.outputTokens) {
+		input := float64(forecast.inputTokens)
+		share = blendPrediction(share, input/(input+forecast.outputTokens), forecast.confidence)
+	}
 	prices := make([]priced, 0, len(leading))
 	for _, item := range leading {
-		prices = append(prices, priced{item: item, cost: item.OwnCost, quality: item.Quality, weight: weightOf(item.Entry)})
+		prices = append(prices, priced{item: item, cost: item.OwnCost, price: tokenPrice(item.Entry, share), quality: item.Quality, weight: weightOf(item.Entry)})
 	}
 	for _, candidate := range prices {
 		cheaperEqual := false
 		for _, other := range prices {
-			if other.cost >= candidate.cost+clearlyCheaper && other.quality >= candidate.quality*(1-similarQuality) && other.weight >= candidate.weight {
+			if other.cost >= candidate.cost+clearlyCheaper && other.quality >= candidate.quality*(1-valueBar(candidate.price, other.price, costShare)) && other.weight >= candidate.weight {
 				cheaperEqual = true
 				break
 			}
@@ -396,6 +402,22 @@ func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry)
 			candidate.item.PricierEqual = true
 		}
 	}
+}
+
+// valueBar is how much better (as a share of quality) a pricier model must be
+// than a cheaper one to be worth its price. Unknown prices keep the plain
+// "about the same" margin.
+func valueBar(pricier, cheaper *float64, costShare float64) float64 {
+	if pricier == nil || cheaper == nil || !positiveFinite(*pricier) || *cheaper < 0 || *cheaper >= *pricier {
+		return similarQuality
+	}
+	scale := math.Min(2, math.Max(0, costShare/valueCostShare))
+	if *cheaper == 0 {
+		// Free (or already paid for) against paid: the widest bar.
+		return math.Max(similarQuality, valueBarMax*math.Min(1, scale))
+	}
+	extra := valuePerDoubling * math.Log2(*pricier / *cheaper) * scale
+	return math.Min(valueBarMax, similarQuality+extra)
 }
 
 // NextOptions tunes Next.

@@ -50,8 +50,11 @@ type Snapshot struct {
 	StreamSamples    float64
 	StreamConfidence float64
 	StreamAt         int64
-	LastSuccessAt    *int64
-	LastFailureAt    *int64
+	// Usual speed at each UTC hour against the model's average; nil while
+	// too little is known.
+	SpeedByHour   []float64
+	LastSuccessAt *int64
+	LastFailureAt *int64
 }
 
 // Parts are the parts of a model's worth routing weighs up.
@@ -182,6 +185,10 @@ type MeasuredModel struct {
 	Confidence    float64  `json:"confidence"`
 	// LastAt is when it last answered or failed (ms), 0 when unknown.
 	LastAt int64 `json:"lastAt"`
+	// SpeedByHour is the usual speed at each UTC hour against the model's own
+	// average, from its most measured copy; absent while too little is known.
+	SpeedByHour []float64 `json:"speedByHour,omitempty"`
+	hourSamples int64
 }
 
 // LimitFact is a limit read out of an error message.
@@ -708,6 +715,9 @@ func (s *Service) measuredModels(userID string, now time.Time) ([]MeasuredModel,
 			model.Confidence = math.Round(seen.StreamConfidence*100) / 100
 		}
 		model.StreamSamples = math.Round((model.StreamSamples+seen.StreamSamples)*100) / 100
+		if len(seen.SpeedByHour) == 24 && (model.SpeedByHour == nil || seen.Samples > model.hourSamples) {
+			model.SpeedByHour, model.hourSamples = seen.SpeedByHour, seen.Samples
+		}
 		for _, at := range []*int64{seen.LastSuccessAt, seen.LastFailureAt} {
 			if at != nil && *at > model.LastAt {
 				model.LastAt = *at

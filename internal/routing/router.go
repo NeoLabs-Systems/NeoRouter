@@ -58,11 +58,19 @@ const (
 	// with more allowance left and more free capacity.
 	siblingFloor = 0.55
 	// Among the leading candidates, a model that is clearly more expensive than
-	// another of about the same quality drops behind it.
+	// another of about the same quality drops behind it. "About the same" widens
+	// with the price gap: each doubling of price asks valuePerDoubling more
+	// quality, up to valueBarMax (10x the price wants about 11% better, a paid
+	// model 15% better than a free one). The
+	// bar scales with how much the style cares about cost, so "smartest" still
+	// pays for the best.
 	cheaperCandidates  = 40
 	similarQuality     = 0.03
 	clearlyCheaper     = 0.05
 	pricierEqualFactor = 0.6
+	valuePerDoubling   = 0.025
+	valueBarMax        = 0.15
+	valueCostShare     = 0.15
 	// Cooldowns that end by themselves; whether waiting helps depends on when.
 	busyRecheckMs = 1000
 	// When nothing else can serve, connections held back only by what the

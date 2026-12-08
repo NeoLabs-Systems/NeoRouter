@@ -70,6 +70,7 @@ func (r usageRouting) Snapshot(ref int64, now time.Time) usage.Snapshot {
 		StreamSamples:    stream.Samples,
 		StreamConfidence: stream.Confidence,
 		StreamAt:         stream.At,
+		SpeedByHour:      row.SpeedByHour(now),
 		LastSuccessAt:    row.LastSuccessAt,
 		LastFailureAt:    row.LastFailureAt,
 	}

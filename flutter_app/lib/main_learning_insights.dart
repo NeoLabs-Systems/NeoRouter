@@ -714,6 +714,7 @@ class _LearnedAdvancedState extends State<LearnedAdvanced> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       if (_streamed(measured).isNotEmpty) ...<Widget>[_SpeedMap(measured: measured), const SizedBox(height: 28)],
+                      if (_HourSpeed.withHours(measured).isNotEmpty) ...<Widget>[_HourSpeed(models: _HourSpeed.withHours(measured)), const SizedBox(height: 28)],
                       if (_maps(demand['bySize']).isNotEmpty) ...<Widget>[_ForecastGrid(demand: demand, prior: _num(memory['priorSamples'])), const SizedBox(height: 28)],
                       if (measured.isNotEmpty) ...<Widget>[_ModelTable(measured: measured), const SizedBox(height: 28)],
                       if (memory.isNotEmpty) _MemorySettings(memory: memory),
@@ -1045,6 +1046,7 @@ class _MemorySettings extends StatelessWidget {
       (t.learnedSetPrior, number(memory['priorSamples'])),
       (t.learnedSetMin, number(memory['minSamples'])),
       (t.learnedSetBlend, _percent(_num(memory['rhythmBlend']))),
+      if (_num(memory['hourHalfLifeDays']) > 0) (t.learnedSetHourHalf, t.learnedDays(number(memory['hourHalfLifeDays']))),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1071,6 +1073,233 @@ class _MemorySettings extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Worth the price
+
+/// How much better a pricier model has to be before routing pays for it.
+class LearnedValue extends StatelessWidget {
+  const LearnedValue({super.key, required this.memory});
+
+  final Map memory;
+
+  static bool canShow(Map memory) => _num(memory['valuePerDoubling']) > 0 && _num(memory['valueBarMax']) > 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
+    final similar = _num(memory['valueSimilar']);
+    final perDoubling = _num(memory['valuePerDoubling']);
+    final most = _num(memory['valueBarMax']);
+    double bar(double ratio) => math.min(most, similar + perDoubling * math.log(ratio) / math.ln2);
+    final rows = <(String, double)>[
+      for (final ratio in <int>[2, 5, 10]) (t.learnedValuePrice('$ratio'), bar(ratio.toDouble())),
+      (t.learnedValueFree, most),
+    ];
+    return SectionCard(
+      title: t.learnedValueTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(t.learnedValueHelp, style: TextStyle(fontSize: 12.5, height: 1.4, color: palette.textMuted)),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final labelWidth = (constraints.maxWidth * 0.32).clamp(110.0, 180.0);
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (context, grow, _) => Column(
+                  children: <Widget>[
+                    for (final (index, (label, value)) in rows.indexed)
+                      Padding(
+                        padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
+                        child: Row(
+                          children: <Widget>[
+                            SizedBox(
+                              width: labelWidth,
+                              child: Text(label, style: TextStyle(fontSize: 13, color: palette.text)),
+                            ),
+                            Expanded(
+                              child: Container(
+                                height: 10,
+                                decoration: BoxDecoration(color: palette.text.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(5)),
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  heightFactor: 1,
+                                  widthFactor: (value / most * grow).clamp(0.0, 1.0),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: palette.accent.withValues(alpha: 0.35 + 0.65 * value / most),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 92,
+                              child: Text(
+                                t.learnedValueNeeds(_percent(value)),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: palette.text),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Text(t.learnedValueStyle, style: TextStyle(fontSize: 12, color: palette.textMuted)),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Speed by hour
+
+/// Each model's usual speed at each hour of the local day, against its own
+/// average.
+class _HourSpeed extends StatelessWidget {
+  const _HourSpeed({required this.models});
+
+  final List<Map> models;
+
+  static List<Map> withHours(List<Map> measured) => measured.where((row) => row['speedByHour'] is List && (row['speedByHour'] as List).length == 24).take(8).toList();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
+    final now = DateTime.now();
+    final offset = (now.timeZoneOffset.inMinutes / 60).round();
+    final hourFormat = DateFormat.j(Localizations.localeOf(context).toString());
+    String hourLabel(int hour) => hourFormat.format(DateTime(2000, 1, 1, hour));
+    double factor(Map row, int localHour) => _num((row['speedByHour'] as List)[((localHour - offset) % 24 + 24) % 24]);
+    String change(double value) {
+      final percent = _percent((value - 1).abs());
+      if ((value - 1).abs() < 0.03) return t.learnedHoursUsual;
+      return value > 1 ? t.learnedHoursFasterBy(percent) : t.learnedHoursSlowerBy(percent);
+    }
+
+    Color fill(double value) {
+      // A third faster or slower is full strength.
+      final strength = (math.log(math.max(0.01, value)).abs() / math.log(1.35)).clamp(0.0, 1.0);
+      return value >= 1 ? palette.accent.withValues(alpha: 0.05 + 0.8 * strength) : palette.textMuted.withValues(alpha: 0.05 + 0.45 * strength);
+    }
+
+    Widget swatch(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: TextStyle(fontSize: 11.5, color: palette.textSoft)),
+      ],
+    );
+
+    return SectionCard(
+      title: t.learnedHoursTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(t.learnedHoursHelp, style: TextStyle(fontSize: 12.5, height: 1.4, color: palette.textMuted)),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final labelWidth = (constraints.maxWidth * 0.24).clamp(88.0, 150.0);
+              final cell = math.max(11.0, (constraints.maxWidth - labelWidth) / 24);
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        SizedBox(width: labelWidth),
+                        for (var hour = 0; hour < 24; hour += 6)
+                          SizedBox(
+                            width: cell * 6,
+                            child: Text(hourLabel(hour), style: TextStyle(fontSize: 11, color: palette.textMuted)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    for (final row in models)
+                      Row(
+                        children: <Widget>[
+                          SizedBox(
+                            width: labelWidth,
+                            child: Text(
+                              shortModelName('${row['name']}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, color: palette.text),
+                            ),
+                          ),
+                          for (var hour = 0; hour < 24; hour++)
+                            Tooltip(
+                              message: t.learnedHoursCell(shortModelName('${row['name']}'), hourLabel(hour), change(factor(row, hour))),
+                              child: Container(
+                                width: cell,
+                                height: 22,
+                                padding: const EdgeInsets.all(1.5),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: fill(factor(row, hour)),
+                                    borderRadius: BorderRadius.circular(3),
+                                    border: hour == now.hour ? Border.all(color: palette.text.withValues(alpha: 0.7), width: 1.2) : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: <Widget>[
+              swatch(palette.accent.withValues(alpha: 0.75), t.learnedHoursFaster),
+              swatch(palette.textMuted.withValues(alpha: 0.45), t.learnedHoursSlower),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: palette.text.withValues(alpha: 0.7), width: 1.2),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(t.learnedHoursNow, style: TextStyle(fontSize: 11.5, color: palette.textSoft)),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

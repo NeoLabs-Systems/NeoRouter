@@ -55,6 +55,7 @@ type StatsRow struct {
 	MinOutputTokens  int64
 	MinOutputAt      int64
 	streamSpeed      streamSpeedStats
+	hourSpeed        hourSpeed
 }
 
 // Measurement is what a successful attempt measured.
@@ -110,19 +111,20 @@ func (st *statsStore) get(ref int64, now time.Time) *StatsRow {
 		var latency, ttft, tps *float64
 		var cooldownReason, lastError *string
 		var lastSuccess, lastFailure *int64
-		var recentJSON string
+		var recentJSON, hoursJSON string
 		err := st.db.R.QueryRow(`SELECT model_ref, successes, failures, decayed_at, latency_ms, ttft_ms, tps, samples, penalty,
 			penalty_at, cooldown_until, cooldown_reason, cooldown_level, recent_failures_json, breaker_open_until, last_error,
 			last_success_at, last_failure_at, min_output_tokens, min_output_at,
-			stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at FROM model_stats WHERE model_ref = ?`, ref).
+			stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at, speed_hours_json FROM model_stats WHERE model_ref = ?`, ref).
 			Scan(&loaded.ModelRef, &loaded.Successes, &loaded.Failures, &loaded.DecayedAt, &latency, &ttft, &tps, &loaded.Samples,
 				&loaded.Penalty, &loaded.PenaltyAt, &loaded.CooldownUntil, &cooldownReason, &loaded.CooldownLevel, &recentJSON,
 				&loaded.BreakerOpenUntil, &lastError, &lastSuccess, &lastFailure, &loaded.MinOutputTokens, &loaded.MinOutputAt,
-				&loaded.streamSpeed.ttftMs, &loaded.streamSpeed.tps, &loaded.streamSpeed.samples, &loaded.streamSpeed.at)
+				&loaded.streamSpeed.ttftMs, &loaded.streamSpeed.tps, &loaded.streamSpeed.samples, &loaded.streamSpeed.at, &hoursJSON)
 		if err == nil {
 			loaded.LatencyMs, loaded.TTFTMs, loaded.TPS = latency, ttft, tps
 			loaded.CooldownReason, loaded.LastError = cooldownReason, lastError
 			loaded.LastSuccessAt, loaded.LastFailureAt = lastSuccess, lastFailure
+			loaded.hourSpeed = parseHourSpeed(hoursJSON)
 			row = &loaded
 			_ = json.Unmarshal([]byte(recentJSON), &row.RecentFailures)
 			if row.RecentFailures == nil {
@@ -156,8 +158,8 @@ func (st *statsStore) save(row *StatsRow) error {
 	}
 	_, err = st.db.W.Exec(`INSERT INTO model_stats (model_ref, successes, failures, decayed_at, latency_ms, ttft_ms, tps, samples,
 		penalty, penalty_at, cooldown_until, cooldown_reason, cooldown_level, recent_failures_json, breaker_open_until, last_error,
-		last_success_at, last_failure_at, min_output_tokens, min_output_at, stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		last_success_at, last_failure_at, min_output_tokens, min_output_at, stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at, speed_hours_json)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(model_ref) DO UPDATE SET successes = excluded.successes, failures = excluded.failures, decayed_at = excluded.decayed_at,
 		latency_ms = excluded.latency_ms, ttft_ms = excluded.ttft_ms, tps = excluded.tps, samples = excluded.samples,
 		penalty = excluded.penalty, penalty_at = excluded.penalty_at, cooldown_until = excluded.cooldown_until,
@@ -166,11 +168,12 @@ func (st *statsStore) save(row *StatsRow) error {
 		last_error = excluded.last_error, last_success_at = excluded.last_success_at, last_failure_at = excluded.last_failure_at,
 		min_output_tokens = excluded.min_output_tokens, min_output_at = excluded.min_output_at,
 		stream_ttft_ms = excluded.stream_ttft_ms, stream_tps = excluded.stream_tps,
-		stream_speed_samples = excluded.stream_speed_samples, stream_speed_at = excluded.stream_speed_at`,
+		stream_speed_samples = excluded.stream_speed_samples, stream_speed_at = excluded.stream_speed_at,
+		speed_hours_json = excluded.speed_hours_json`,
 		row.ModelRef, row.Successes, row.Failures, row.DecayedAt, row.LatencyMs, row.TTFTMs, row.TPS, row.Samples,
 		row.Penalty, row.PenaltyAt, row.CooldownUntil, row.CooldownReason, row.CooldownLevel, string(recentJSON),
 		row.BreakerOpenUntil, row.LastError, row.LastSuccessAt, row.LastFailureAt, row.MinOutputTokens, row.MinOutputAt,
-		row.streamSpeed.ttftMs, row.streamSpeed.tps, row.streamSpeed.samples, row.streamSpeed.at)
+		row.streamSpeed.ttftMs, row.streamSpeed.tps, row.streamSpeed.samples, row.streamSpeed.at, row.hourSpeed.marshal())
 	return err
 }
 
@@ -193,8 +196,14 @@ func ewmaFloat(previous *float64, value float64) *float64 {
 	return &next
 }
 
-// snapshot is the current view for scoring (decayed, without persisting).
+// snapshot is the current view for scoring (decayed, without persisting),
+// with speeds moved to what the model usually does at this hour.
 func (st *statsStore) snapshot(ref int64, now time.Time) StatsRow {
+	return atThisHour(st.measured(ref, now), now)
+}
+
+// measured is the record as measured, decayed but not moved to this hour.
+func (st *statsStore) measured(ref int64, now time.Time) StatsRow {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	row := *st.get(ref, now)
@@ -232,9 +241,11 @@ func (st *statsStore) recordSuccess(ref int64, m Measurement, now time.Time) Sta
 		if m.TTFTMs != nil && positiveFinite(*m.TTFTMs) {
 			row.TTFTMs = ewma(row.TTFTMs, m.TTFTMs)
 		}
+		var hourTPS *float64
 		if m.OutputTokens >= 16 && m.GenerationMs > 50 && positiveFinite(m.OutputTokens) && positiveFinite(m.GenerationMs) {
 			tps := m.OutputTokens / (m.GenerationMs / 1000)
 			if positiveFinite(tps) {
+				hourTPS = &tps
 				row.TPS = ewmaFloat(row.TPS, tps)
 				if m.TTFTMs != nil && positiveFinite(*m.TTFTMs) {
 					// The first token is already accounted for by TTFT.
@@ -242,6 +253,7 @@ func (st *statsStore) recordSuccess(ref int64, m Measurement, now time.Time) Sta
 				}
 			}
 		}
+		row.hourSpeed.record(m.TTFTMs, hourTPS, now)
 		row.Samples++
 		row.CooldownLevel = 0
 		at := now.UnixMilli()
@@ -406,5 +418,5 @@ func (s *Service) RecordFeedback(ref int64, taskName string, good bool, now time
 // ModelStats is a model's learned record as it stands now, decayed without
 // being persisted (the usage domain's learning view).
 func (s *Service) ModelStats(ref int64, now time.Time) StatsRow {
-	return s.stats.snapshot(ref, now)
+	return s.stats.measured(ref, now)
 }
