@@ -113,28 +113,18 @@ class _LocalModelsSectionState extends State<LocalModelsSection> {
           title: t.lmExternalTitle,
           description: t.lmExternalHint,
           children: <Widget>[
-            SettingsRow(
-              label: t.lmConnectOllama,
-              description: t.lmConnectOllamaHint,
-              control: canAddProvider
-                  ? OutlinedButton.icon(
-                      onPressed: () => widget.controller.openAddProvider('ollama'),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: Text(t.lmConnectButton),
-                    )
-                  : null,
-            ),
-            SettingsRow(
-              label: t.lmConnectLmStudio,
-              description: t.lmConnectLmStudioHint,
-              control: canAddProvider
-                  ? OutlinedButton.icon(
-                      onPressed: () => widget.controller.openAddProvider('lmstudio'),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: Text(t.lmConnectButton),
-                    )
-                  : null,
-            ),
+            for (final runtime in _localRuntimes(t))
+              SettingsRow(
+                label: runtime.label,
+                description: runtime.hint,
+                control: canAddProvider
+                    ? OutlinedButton.icon(
+                        onPressed: () => widget.controller.openAddProvider(runtime.id),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: Text(t.lmConnectButton),
+                      )
+                    : null,
+              ),
             SettingsRow(
               label: t.lmConnectCustomOpenAi,
               description: t.lmConnectCustomOpenAiHint,
@@ -168,3 +158,25 @@ class _LocalModelsSectionState extends State<LocalModelsSection> {
     );
   }
 }
+
+/// One local model server the Local models page offers to connect.
+class _LocalRuntime {
+  const _LocalRuntime(this.id, this.label, this.hint);
+
+  final String id;
+  final String label;
+  final String hint;
+}
+
+/// The local model servers NeoRouter has a provider for, most used first.
+List<_LocalRuntime> _localRuntimes(AppL10n t) => <_LocalRuntime>[
+      _LocalRuntime('ollama', t.lmConnectOllama, t.lmConnectOllamaHint),
+      _LocalRuntime('lmstudio', t.lmConnectLmStudio, t.lmConnectLmStudioHint),
+      _LocalRuntime('llamacpp', 'llama.cpp', t.lmConnectLlamaCppHint),
+      _LocalRuntime('vllm', 'vLLM', t.lmConnectVllmHint),
+      _LocalRuntime('mlx', 'MLX', t.lmConnectMlxHint),
+      _LocalRuntime('jan', 'Jan', t.lmConnectJanHint),
+      _LocalRuntime('llamafile', 'llamafile', t.lmConnectLlamafileHint),
+      _LocalRuntime('koboldcpp', 'KoboldCpp', t.lmConnectKoboldCppHint),
+      _LocalRuntime('gpt4all', 'GPT4All', t.lmConnectGpt4AllHint),
+    ];

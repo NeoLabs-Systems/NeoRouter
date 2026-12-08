@@ -7273,8 +7273,8 @@
         "id": "per-token-unit",
         "pricing": {
           "unit": "token",
-          "prompt": 0.000002,
-          "completion": 0.000004
+          "prompt": 2e-06,
+          "completion": 4e-06
         }
       },
       "overrides": {},
@@ -7302,8 +7302,8 @@
           "id": "per-token-unit",
           "pricing": {
             "unit": "token",
-            "prompt": 0.000002,
-            "completion": 0.000004
+            "prompt": 2e-06,
+            "completion": 4e-06
           }
         }
       }
@@ -13357,6 +13357,380 @@
           "planNote": null
         }
       }
+    },
+    {
+      "expect": {
+        "baseUrl": "https://ai-gateway.vercel.sh/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Every team gets a monthly free credit (about 5 USD) for the free-tier models; Vercel may ask for a payment method first. Buying credits moves the team to the paid tier and the monthly credit stops.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://vercel.com/docs/ai-gateway/pricing",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "aggregator",
+        "connect": null,
+        "description": "One key for hundreds of models; a monthly free credit covers a set of them.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "vercel",
+        "keyOptional": false,
+        "keyUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai",
+        "label": "Vercel AI Gateway",
+        "website": "https://vercel.com/ai-gateway"
+      },
+      "id": "vercel"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://api.sambanova.ai/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free tier while no payment method is linked: 20 requests a minute, 20 a day and 200K tokens a day per model. Linking a card moves the account to the Developer tier.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://docs.sambanova.ai/docs/en/models/rate-limits",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "free",
+        "connect": null,
+        "description": "Fast open models on SambaNova chips; a free tier until you add a payment method.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "sambanova",
+        "keyOptional": false,
+        "keyUrl": "https://cloud.sambanova.ai/apis",
+        "label": "SambaNova Cloud",
+        "website": "https://cloud.sambanova.ai"
+      },
+      "id": "sambanova"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://api.ai21.com/studio/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "A one-time trial of 10 USD for 7 days, no card needed; then prepaid. Only the Jamba models.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://www.ai21.com/pricing/",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "paid",
+        "connect": null,
+        "description": "Jamba models with long context; a short trial credit, then pay as you go.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "ai21",
+        "keyOptional": false,
+        "keyUrl": "https://studio.ai21.com/account/api-key",
+        "label": "AI21 Labs",
+        "website": "https://www.ai21.com"
+      },
+      "id": "ai21"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://inference.api.nscale.com/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Prepaid credits; early users may get a small promotional credit. No published rate limits.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://docs.nscale.com/docs/manage/credit.md",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "paid",
+        "connect": null,
+        "description": "European-run serverless open models, chat and images; prepaid credits.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "nscale",
+        "keyOptional": false,
+        "keyUrl": "https://console.nscale.com",
+        "label": "Nscale",
+        "website": "https://www.nscale.com"
+      },
+      "id": "nscale"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by llama-server from llama.cpp on your network.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "llamacpp",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "llama.cpp server (local)",
+        "website": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
+      },
+      "id": "llamacpp"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:1337/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by the Jan desktop app on your network.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "jan",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "Jan (local)",
+        "website": "https://jan.ai"
+      },
+      "id": "jan"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8000/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by vLLM on your own GPU server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "vllm",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "vLLM (local)",
+        "website": "https://docs.vllm.ai"
+      },
+      "id": "vllm"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by mlx_lm.server on an Apple Silicon Mac.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "mlx",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "MLX (local)",
+        "website": "https://github.com/ml-explore/mlx-lm"
+      },
+      "id": "mlx"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "A single-file model and runtime from Mozilla, run with --server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "llamafile",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "llamafile (local)",
+        "website": "https://github.com/Mozilla-Ocho/llamafile"
+      },
+      "id": "llamafile"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:5001/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "A single-file llama.cpp server tuned for long-form writing.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "koboldcpp",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "KoboldCpp (local)",
+        "website": "https://github.com/LostRuins/koboldcpp"
+      },
+      "id": "koboldcpp"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:4891/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by the GPT4All desktop app’s local API server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "gpt4all",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "GPT4All (local)",
+        "website": "https://www.nomic.ai/gpt4all"
+      },
+      "id": "gpt4all"
     }
   ]
 }

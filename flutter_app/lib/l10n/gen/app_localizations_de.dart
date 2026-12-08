@@ -6095,11 +6095,38 @@ class AppL10nDe extends AppL10n {
   String get lmConnectLmStudioHint => 'Lokalen LM-Studio-Server verbinden.';
 
   @override
+  String get lmConnectLlamaCppHint =>
+      'Einen llama-server aus llama.cpp verbinden.';
+
+  @override
+  String get lmConnectVllmHint =>
+      'Einen vLLM-Server auf Ihrer eigenen GPU verbinden.';
+
+  @override
+  String get lmConnectMlxHint =>
+      'mlx_lm.server auf einem Mac mit Apple Silicon verbinden.';
+
+  @override
+  String get lmConnectJanHint =>
+      'Den lokalen Server der Jan-Desktop-App verbinden.';
+
+  @override
+  String get lmConnectLlamafileHint =>
+      'Eine mit --server gestartete llamafile verbinden.';
+
+  @override
+  String get lmConnectKoboldCppHint => 'Einen KoboldCpp-Server verbinden.';
+
+  @override
+  String get lmConnectGpt4AllHint =>
+      'Den lokalen API-Server der GPT4All-App verbinden.';
+
+  @override
   String get lmConnectCustomOpenAi => 'Eigene OpenAI-kompatible API';
 
   @override
   String get lmConnectCustomOpenAiHint =>
-      'vLLM, llama.cpp-Server, LocalAI oder beliebigen OpenAI-kompatiblen Endpunkt verbinden.';
+      'LocalAI oder einen anderen OpenAI-kompatiblen Endpunkt verbinden.';
 
   @override
   String get lmConnectButton => 'Provider hinzufügen';

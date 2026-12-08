@@ -10555,6 +10555,48 @@ abstract class AppL10n {
   /// **'Connect a local LM Studio server.'**
   String get lmConnectLmStudioHint;
 
+  /// No description provided for @lmConnectLlamaCppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a llama-server from llama.cpp.'**
+  String get lmConnectLlamaCppHint;
+
+  /// No description provided for @lmConnectVllmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a vLLM server on your own GPU.'**
+  String get lmConnectVllmHint;
+
+  /// No description provided for @lmConnectMlxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect mlx_lm.server on an Apple Silicon Mac.'**
+  String get lmConnectMlxHint;
+
+  /// No description provided for @lmConnectJanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the Jan desktop app’s local server.'**
+  String get lmConnectJanHint;
+
+  /// No description provided for @lmConnectLlamafileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a llamafile started with --server.'**
+  String get lmConnectLlamafileHint;
+
+  /// No description provided for @lmConnectKoboldCppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a KoboldCpp server.'**
+  String get lmConnectKoboldCppHint;
+
+  /// No description provided for @lmConnectGpt4AllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the GPT4All app’s local API server.'**
+  String get lmConnectGpt4AllHint;
+
   /// No description provided for @lmConnectCustomOpenAi.
   ///
   /// In en, this message translates to:
@@ -10564,7 +10606,7 @@ abstract class AppL10n {
   /// No description provided for @lmConnectCustomOpenAiHint.
   ///
   /// In en, this message translates to:
-  /// **'Connect vLLM, llama.cpp server, LocalAI, or any OpenAI-compatible endpoint.'**
+  /// **'Connect LocalAI or any other OpenAI-compatible endpoint.'**
   String get lmConnectCustomOpenAiHint;
 
   /// No description provided for @lmConnectButton.
