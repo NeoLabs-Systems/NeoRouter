@@ -87,6 +87,7 @@ func (p *RoutingPlan) Context() *PlanContext {
 // Rejection is the hard filter: a reason string when the entry cannot serve,
 // "" when it can.
 func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) string {
+	insisted := alwaysTried(entry, ctx)
 	if ctx.Group != nil && (!ctx.LastResort || !allowsOutside(ctx.Alias, ctx.InitialGroup, ctx.Group)) && !s.Contains(ctx.Group, entry) {
 		return "outside_routing_group"
 	}
@@ -130,7 +131,7 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	if !ctx.LastResort && !ctx.PrimaryRefs[entry.Ref] && s.overloadedUntil(entry, now) != 0 {
 		return "model_overloaded"
 	}
-	if (!ctx.LongShot || !s.longShotDue(entry.Ref, now)) && s.health.restingUntil(entry.AccountID, now) != 0 && !ctx.PrimaryRefs[entry.Ref] {
+	if !insisted && (!ctx.LongShot || !s.longShotDue(entry.Ref, now)) && s.health.restingUntil(entry.AccountID, now) != 0 && !ctx.PrimaryRefs[entry.Ref] {
 		return "account_resting"
 	}
 	// A partner's key has no cost choice of its own: what the owner shares
@@ -264,7 +265,7 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 		return "needs_more_tokens"
 	}
 	available := s.stats.availability(entry.Ref, now)
-	if !available.Available && !(ctx.LongShot && longShotReasons[available.Reason] && s.longShotDue(entry.Ref, now)) {
+	if !available.Available && !insisted && !(ctx.LongShot && longShotReasons[available.Reason] && s.longShotDue(entry.Ref, now)) {
 		return available.Reason
 	}
 	if planReason := s.planRejection(entry, now); planReason != "" {
@@ -336,4 +337,19 @@ func containsString(values []string, value string) bool {
 		}
 	}
 	return false
+}
+
+// alwaysTried reports whether the group insists this entry is attempted first,
+// health aside. A group's preferredAccount with alwaysTryPreferred skips the
+// cooldown, breaker and account-resting rejections; the executor still falls
+// back the moment the attempt fails.
+func alwaysTried(entry *Entry, ctx *PlanContext) bool {
+	if ctx == nil || ctx.Group == nil {
+		return false
+	}
+	group := ctx.Group
+	if group.PreferredAccount == nil || group.AlwaysTryPreferred == nil || !*group.AlwaysTryPreferred {
+		return false
+	}
+	return entry.AccountID == *group.PreferredAccount
 }
