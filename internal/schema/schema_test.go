@@ -38,8 +38,8 @@ func TestEnsureFreshAndIdempotent(t *testing.T) {
 	if want := len(Steps()); uv != want {
 		t.Fatalf("user_version = %d, want %d", uv, want)
 	}
-	if uv != 48 || BaselineVersion() != 41 {
-		t.Fatalf("baseline version = %d (steps %d), want 41 and 48", BaselineVersion(), uv)
+	if uv != 49 || BaselineVersion() != 41 {
+		t.Fatalf("baseline version = %d (steps %d), want 41 and 49", BaselineVersion(), uv)
 	}
 	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings"} {
 		var name string
@@ -84,8 +84,8 @@ func TestEnsureLegacyNodeDatabase(t *testing.T) {
 	if err := legacy.R.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv); err != nil {
 		t.Fatal(err)
 	}
-	if uv != 48 {
-		t.Fatalf("user_version = %d after sync, want 48", uv)
+	if uv != 49 {
+		t.Fatalf("user_version = %d after sync, want 49", uv)
 	}
 	if err := Verify(ctx, legacy.R); err != nil {
 		t.Fatalf("Verify after sync: %v", err)
@@ -291,5 +291,36 @@ INSERT INTO settings (key, value) VALUES
 	}
 	if count != 1 {
 		t.Fatalf("unrelated setting was deleted")
+	}
+}
+
+func TestStreamSpeedEvidenceUpgradePreservesLegacyStats(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t, filepath.Join(t.TempDir(), "upgrade.sqlite3"))
+	if err := applyBaseline(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+	steps := Steps()
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES ('u', 'u', 'u@example.test', 'x', 'admin');
+INSERT INTO provider_accounts (id, user_id, definition_id, slug, label, billing_mode, enabled, status) VALUES ('a', 'u', 'openai', 'a', 'A', 'paid', 1, 'healthy');
+INSERT INTO models (id, account_id, model_id, canonical_id) VALUES (1, 'a', 'm', 'm');
+INSERT INTO model_stats (model_ref, ttft_ms, tps, samples) VALUES (1, 200, 80, 100);`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Ensure(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+	var ttft, tps, support float64
+	var pairedTTFT, pairedTPS *float64
+	var samples, pairedAt int64
+	if err := db.R.QueryRowContext(ctx, `SELECT ttft_ms, tps, samples, stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at FROM model_stats WHERE model_ref = 1`).
+		Scan(&ttft, &tps, &samples, &pairedTTFT, &pairedTPS, &support, &pairedAt); err != nil {
+		t.Fatal(err)
+	}
+	if ttft != 200 || tps != 80 || samples != 100 || pairedTTFT != nil || pairedTPS != nil || support != 0 || pairedAt != 0 {
+		t.Fatal("migration fabricated paired evidence or changed legacy stats")
 	}
 }

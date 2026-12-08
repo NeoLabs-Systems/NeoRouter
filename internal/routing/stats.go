@@ -54,6 +54,7 @@ type StatsRow struct {
 	LastFailureAt    *int64
 	MinOutputTokens  int64
 	MinOutputAt      int64
+	streamSpeed      streamSpeedStats
 }
 
 // Measurement is what a successful attempt measured.
@@ -112,10 +113,12 @@ func (st *statsStore) get(ref int64, now time.Time) *StatsRow {
 		var recentJSON string
 		err := st.db.R.QueryRow(`SELECT model_ref, successes, failures, decayed_at, latency_ms, ttft_ms, tps, samples, penalty,
 			penalty_at, cooldown_until, cooldown_reason, cooldown_level, recent_failures_json, breaker_open_until, last_error,
-			last_success_at, last_failure_at, min_output_tokens, min_output_at FROM model_stats WHERE model_ref = ?`, ref).
+			last_success_at, last_failure_at, min_output_tokens, min_output_at,
+			stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at FROM model_stats WHERE model_ref = ?`, ref).
 			Scan(&loaded.ModelRef, &loaded.Successes, &loaded.Failures, &loaded.DecayedAt, &latency, &ttft, &tps, &loaded.Samples,
 				&loaded.Penalty, &loaded.PenaltyAt, &loaded.CooldownUntil, &cooldownReason, &loaded.CooldownLevel, &recentJSON,
-				&loaded.BreakerOpenUntil, &lastError, &lastSuccess, &lastFailure, &loaded.MinOutputTokens, &loaded.MinOutputAt)
+				&loaded.BreakerOpenUntil, &lastError, &lastSuccess, &lastFailure, &loaded.MinOutputTokens, &loaded.MinOutputAt,
+				&loaded.streamSpeed.ttftMs, &loaded.streamSpeed.tps, &loaded.streamSpeed.samples, &loaded.streamSpeed.at)
 		if err == nil {
 			loaded.LatencyMs, loaded.TTFTMs, loaded.TPS = latency, ttft, tps
 			loaded.CooldownReason, loaded.LastError = cooldownReason, lastError
@@ -153,18 +156,21 @@ func (st *statsStore) save(row *StatsRow) error {
 	}
 	_, err = st.db.W.Exec(`INSERT INTO model_stats (model_ref, successes, failures, decayed_at, latency_ms, ttft_ms, tps, samples,
 		penalty, penalty_at, cooldown_until, cooldown_reason, cooldown_level, recent_failures_json, breaker_open_until, last_error,
-		last_success_at, last_failure_at, min_output_tokens, min_output_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		last_success_at, last_failure_at, min_output_tokens, min_output_at, stream_ttft_ms, stream_tps, stream_speed_samples, stream_speed_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(model_ref) DO UPDATE SET successes = excluded.successes, failures = excluded.failures, decayed_at = excluded.decayed_at,
 		latency_ms = excluded.latency_ms, ttft_ms = excluded.ttft_ms, tps = excluded.tps, samples = excluded.samples,
 		penalty = excluded.penalty, penalty_at = excluded.penalty_at, cooldown_until = excluded.cooldown_until,
 		cooldown_reason = excluded.cooldown_reason, cooldown_level = excluded.cooldown_level,
 		recent_failures_json = excluded.recent_failures_json, breaker_open_until = excluded.breaker_open_until,
 		last_error = excluded.last_error, last_success_at = excluded.last_success_at, last_failure_at = excluded.last_failure_at,
-		min_output_tokens = excluded.min_output_tokens, min_output_at = excluded.min_output_at`,
+		min_output_tokens = excluded.min_output_tokens, min_output_at = excluded.min_output_at,
+		stream_ttft_ms = excluded.stream_ttft_ms, stream_tps = excluded.stream_tps,
+		stream_speed_samples = excluded.stream_speed_samples, stream_speed_at = excluded.stream_speed_at`,
 		row.ModelRef, row.Successes, row.Failures, row.DecayedAt, row.LatencyMs, row.TTFTMs, row.TPS, row.Samples,
 		row.Penalty, row.PenaltyAt, row.CooldownUntil, row.CooldownReason, row.CooldownLevel, string(recentJSON),
-		row.BreakerOpenUntil, row.LastError, row.LastSuccessAt, row.LastFailureAt, row.MinOutputTokens, row.MinOutputAt)
+		row.BreakerOpenUntil, row.LastError, row.LastSuccessAt, row.LastFailureAt, row.MinOutputTokens, row.MinOutputAt,
+		row.streamSpeed.ttftMs, row.streamSpeed.tps, row.streamSpeed.samples, row.streamSpeed.at)
 	return err
 }
 
@@ -223,11 +229,18 @@ func (st *statsStore) recordSuccess(ref int64, m Measurement, now time.Time) Sta
 		// (e.g. "smartest") are not steered away from big, slow models.
 		row.Successes++
 		row.LatencyMs = ewma(row.LatencyMs, m.LatencyMs)
-		if m.TTFTMs != nil {
+		if m.TTFTMs != nil && positiveFinite(*m.TTFTMs) {
 			row.TTFTMs = ewma(row.TTFTMs, m.TTFTMs)
 		}
-		if m.OutputTokens >= 16 && m.GenerationMs > 50 {
-			row.TPS = ewmaFloat(row.TPS, m.OutputTokens/(m.GenerationMs/1000))
+		if m.OutputTokens >= 16 && m.GenerationMs > 50 && positiveFinite(m.OutputTokens) && positiveFinite(m.GenerationMs) {
+			tps := m.OutputTokens / (m.GenerationMs / 1000)
+			if positiveFinite(tps) {
+				row.TPS = ewmaFloat(row.TPS, tps)
+				if m.TTFTMs != nil && positiveFinite(*m.TTFTMs) {
+					// The first token is already accounted for by TTFT.
+					row.streamSpeed.record(*m.TTFTMs, tps*((m.OutputTokens-1)/m.OutputTokens), now)
+				}
+			}
 		}
 		row.Samples++
 		row.CooldownLevel = 0

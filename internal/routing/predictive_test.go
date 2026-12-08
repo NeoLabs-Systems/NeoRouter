@@ -56,8 +56,8 @@ func TestForecastRejectsColdSparseAndInvalidHistory(t *testing.T) {
 }
 
 func TestPredictedSpeedChangesWithOutputLength(t *testing.T) {
-	fastStart := StatsRow{TTFTMs: floatPtr(300), TPS: floatPtr(40)}
-	fastDecode := StatsRow{TTFTMs: floatPtr(1800), TPS: floatPtr(150)}
+	fastStart := streamSpeedStats{ttftMs: floatPtr(300), tps: floatPtr(40)}
+	fastDecode := streamSpeedStats{ttftMs: floatPtr(1800), tps: floatPtr(150)}
 	for _, tc := range []struct {
 		output float64
 		first  bool
@@ -73,7 +73,7 @@ func TestPredictedSpeedChangesWithOutputLength(t *testing.T) {
 		}
 	}
 	for _, rate := range []*float64{nil, floatPtr(0), floatPtr(-1), floatPtr(math.NaN()), floatPtr(math.Inf(1))} {
-		if _, ok := predictedSpeed(StatsRow{TTFTMs: floatPtr(300), TPS: rate}, &requestForecast{inputTokens: 100, outputTokens: 10}); ok {
+		if _, ok := predictedSpeed(streamSpeedStats{ttftMs: floatPtr(300), tps: rate}, &requestForecast{inputTokens: 100, outputTokens: 10}); ok {
 			t.Fatalf("invalid throughput accepted: %v", rate)
 		}
 	}
@@ -135,13 +135,14 @@ func TestForecastConfidenceFadesWithStaleSpeed(t *testing.T) {
 	freshAt, staleAt := now.UnixMilli(), now.Add(-30*24*time.Hour).UnixMilli()
 	f := &requestForecast{inputTokens: 100, outputTokens: 10, confidence: 1}
 	entry := &Entry{IsFree: true}
-	stats := StatsRow{TTFTMs: floatPtr(300), TPS: floatPtr(40), Samples: 100, LastSuccessAt: &freshAt}
+	stats := StatsRow{TTFTMs: floatPtr(300), TPS: floatPtr(40), Samples: 100, LastSuccessAt: &freshAt,
+		streamSpeed: streamSpeedStats{ttftMs: floatPtr(300), tps: floatPtr(40), samples: 100, at: freshAt}}
 	base := SpeedOf(entry, stats)
 	fresh := speedFor(entry, stats, f, now)
-	stats.LastSuccessAt = &staleAt
+	stats.streamSpeed.at = staleAt
 	stale := speedFor(entry, stats, f, now)
 	futureAt := now.Add(time.Hour).UnixMilli()
-	stats.LastSuccessAt = &futureAt
+	stats.streamSpeed.at = futureAt
 	future := speedFor(entry, stats, f, now)
 	if fresh <= stale || math.Abs(stale-base) > 1e-6 || future != base {
 		t.Fatalf("base=%v fresh=%v stale=%v future=%v", base, fresh, stale, future)

@@ -114,12 +114,12 @@ func blendPrediction(prior, estimate, confidence float64) float64 {
 
 // predictedSpeed estimates completion time from first-token latency and
 // throughput. Missing, invalid and non-stream measurements are not invented.
-func predictedSpeed(snapshot StatsRow, forecast *requestForecast) (float64, bool) {
-	if forecast == nil || !positiveFinite(forecast.outputTokens) || snapshot.TTFTMs == nil || snapshot.TPS == nil ||
-		!positiveFinite(*snapshot.TTFTMs) || !positiveFinite(*snapshot.TPS) {
+func predictedSpeed(speed streamSpeedStats, forecast *requestForecast) (float64, bool) {
+	if forecast == nil || !positiveFinite(forecast.outputTokens) || speed.ttftMs == nil || speed.tps == nil ||
+		!positiveFinite(*speed.ttftMs) || !positiveFinite(*speed.tps) {
 		return 0, false
 	}
-	duration := *snapshot.TTFTMs + 1000*math.Max(0, forecast.outputTokens-1)/(*snapshot.TPS)
+	duration := *speed.ttftMs + 1000*math.Max(0, forecast.outputTokens-1)/(*speed.tps)
 	scaled, ok := logScale(duration, latencyRange[0], latencyRange[1])
 	return 1 - scaled, ok
 }
@@ -130,14 +130,9 @@ func predictedSpeed(snapshot StatsRow, forecast *requestForecast) (float64, bool
 // source tiers, and user profile weights are never modified here.
 func speedFor(entry *Entry, snapshot StatsRow, forecast *requestForecast, now time.Time) float64 {
 	base := SpeedOf(entry, snapshot)
-	if speed, ok := predictedSpeed(snapshot, forecast); ok && snapshot.LastSuccessAt != nil && snapshot.Samples > 0 {
-		age := now.Sub(time.UnixMilli(*snapshot.LastSuccessAt))
-		if age >= 0 {
-			freshness := math.Exp2(-float64(age) / float64((time.Duration(outcomeHalfLifeMs) * time.Millisecond)))
-			samples := float64(snapshot.Samples)
-			confidence := forecast.confidence * freshness * samples / (samples + policyOutputPriorSamples)
-			return blendPrediction(base, speed, confidence)
-		}
+	if speed, ok := predictedSpeed(snapshot.streamSpeed, forecast); ok {
+		confidence := forecast.confidence * snapshot.streamSpeed.confidence(now)
+		return blendPrediction(base, speed, confidence)
 	}
 	return base
 }

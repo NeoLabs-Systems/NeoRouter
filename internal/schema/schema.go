@@ -40,11 +40,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+7)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+8)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -429,6 +429,21 @@ DELETE FROM settings WHERE key = 'local_models_access';
 `)
 	if err != nil {
 		return fmt.Errorf("schema: remove local models: %w", err)
+	}
+	return nil
+}
+
+// streamSpeedEvidence (step 49) adds paired streaming measurements. Existing
+// mixed speed statistics remain available, but are not treated as paired data.
+func streamSpeedEvidence(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE model_stats ADD COLUMN stream_ttft_ms REAL;
+ALTER TABLE model_stats ADD COLUMN stream_tps REAL;
+ALTER TABLE model_stats ADD COLUMN stream_speed_samples REAL NOT NULL DEFAULT 0;
+ALTER TABLE model_stats ADD COLUMN stream_speed_at INTEGER NOT NULL DEFAULT 0;
+`)
+	if err != nil {
+		return fmt.Errorf("schema: stream speed evidence: %w", err)
 	}
 	return nil
 }
