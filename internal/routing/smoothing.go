@@ -93,11 +93,10 @@ type smoother struct {
 	mu        sync.Mutex
 	readiness map[string]cacheEntry[Readiness]
 	profiles  map[string]cacheEntry[*demandProfile]
-	forecasts map[string]cacheEntry[[]outputObservation]
 }
 
 func newSmoother(svc *Service) *smoother {
-	return &smoother{svc: svc, readiness: map[string]cacheEntry[Readiness]{}, profiles: map[string]cacheEntry[*demandProfile]{}, forecasts: map[string]cacheEntry[[]outputObservation]{}}
+	return &smoother{svc: svc, readiness: map[string]cacheEntry[Readiness]{}, profiles: map[string]cacheEntry[*demandProfile]{}}
 }
 
 // paceable: only free and plan models have an allowance to spread; paid ones
@@ -512,5 +511,4 @@ func (s *Service) resetSmoothing() {
 	defer s.smoother.mu.Unlock()
 	s.smoother.readiness = map[string]cacheEntry[Readiness]{}
 	s.smoother.profiles = map[string]cacheEntry[*demandProfile]{}
-	s.smoother.forecasts = map[string]cacheEntry[[]outputObservation]{}
 }

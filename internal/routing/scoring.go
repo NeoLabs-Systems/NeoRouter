@@ -298,12 +298,7 @@ func (s *Service) score(entry *Entry, opts scoreOptions) ScoreDetails {
 		Cost:         s.costOf(entry, now),
 	}
 	if opts.Forecast != nil {
-		if speed, ok := predictedSpeed(snapshot, opts.Forecast); ok {
-			features.Speed = speed
-		}
-		if cost, ok := predictedCost(entry, opts.Forecast); ok {
-			features.Cost = cost
-		}
+		applyForecast(&features, entry, snapshot, opts.Forecast, now)
 	}
 	base := 0.0
 	if totalWeight != 0 {

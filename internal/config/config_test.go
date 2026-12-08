@@ -96,7 +96,7 @@ func TestRoutingAndSyncDefaults(t *testing.T) {
 	if r.SlotComparableGap != 0.1 || r.SlotUsageBucket != time.Minute || r.SlotUsageWindow != 24*time.Hour {
 		t.Fatalf("slot comparables = %v %v %v", r.SlotComparableGap, r.SlotUsageBucket, r.SlotUsageWindow)
 	}
-	if r.MaxAttempts != 8 || r.TotalBudget != 300*time.Second || r.TopK != 5 || r.MaxParallel != 3 {
+	if r.MaxAttempts != 8 || r.TotalBudget != 300*time.Second || r.TopK != 5 || r.MaxParallel != 3 || !r.PredictiveRouting {
 		t.Fatalf("routing numbers = %+v", r)
 	}
 	if r.CacheAffinityTTL != 30*time.Minute || r.CacheAffinitySessions != 10000 || r.CacheLearningWindow != 168*time.Hour {
@@ -133,6 +133,7 @@ func TestLoadEnvOverrides(t *testing.T) {
 		"NEOROUTER_MAX_BODY_BYTES":              "4096",
 		"NEOROUTER_UPSTREAM_TIMEOUT_MS":         "5000",
 		"NEOROUTER_ROUTING_TOP_K":               "9",
+		"NEOROUTER_ROUTING_PREDICTIVE":          "false",
 		"NEOROUTER_ROUTING_HEDGING":             "off",
 		"NEOROUTER_ROUTING_MAX_PARALLEL":        "8",
 		"NEOROUTER_ROUTING_MAX_ATTEMPTS":        "30",
@@ -175,7 +176,7 @@ func TestLoadEnvOverrides(t *testing.T) {
 	if cfg.MaxBodyBytes != 4096 || cfg.UpstreamTimeout != 5*time.Second {
 		t.Fatalf("limits = %d %v", cfg.MaxBodyBytes, cfg.UpstreamTimeout)
 	}
-	if cfg.Routing.TopK != 9 || cfg.Routing.Hedging || cfg.Routing.MaxParallel != 8 || cfg.Routing.MaxAttempts != 30 {
+	if cfg.Routing.TopK != 9 || cfg.Routing.Hedging || cfg.Routing.MaxParallel != 8 || cfg.Routing.MaxAttempts != 30 || cfg.Routing.PredictiveRouting {
 		t.Fatalf("routing = %+v", cfg.Routing)
 	}
 	if cfg.Routing.QueueWait != 0 || cfg.Routing.HedgeUnmeasured != 100*time.Millisecond {

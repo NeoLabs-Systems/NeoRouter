@@ -289,6 +289,7 @@ type Service struct {
 	waiting    *priorityQueue
 	capacity   *capacityTracker
 	smoother   *smoother
+	predictor  *predictionStore
 	slots      *slotUsage
 	live       *liveFeed
 	retries    *task.RetryTracker
@@ -320,6 +321,7 @@ func New(opts Options) *Service {
 	s.waiting = newPriorityQueue()
 	s.capacity = newCapacityTracker()
 	s.smoother = newSmoother(s)
+	s.predictor = newPredictionStore(opts.DB)
 	s.slots = newSlotUsage(s)
 	s.live = newLiveFeed()
 	s.retries = task.NewRetryTracker()

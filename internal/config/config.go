@@ -35,6 +35,7 @@ type Routing struct {
 	CacheAffinityScale    int           // NEOROUTER_CACHE_AFFINITY_TOKEN_SCALE (1024, min 1)
 	CacheAffinityMaxBonus float64       // fixed 0.2
 	TopK                  int           // NEOROUTER_ROUTING_TOP_K (5, 1..50)
+	PredictiveRouting     bool          // NEOROUTER_ROUTING_PREDICTIVE (true)
 	Hedging               bool          // NEOROUTER_ROUTING_HEDGING (true)
 	MaxParallel           int           // NEOROUTER_ROUTING_MAX_PARALLEL (3, 1..8)
 	QueueWait             time.Duration // NEOROUTER_ROUTING_QUEUE_WAIT_MS (90000, min 0)
@@ -204,6 +205,7 @@ func Load(getenv func(string) string, userHome, cwd string) (Config, error) {
 		CacheAffinityScale:    int(r.integer("NEOROUTER_CACHE_AFFINITY_TOKEN_SCALE", 1024, 1, maxSafeInteger)),
 		CacheAffinityMaxBonus: 0.2,
 		TopK:                  int(r.integer("NEOROUTER_ROUTING_TOP_K", 5, 1, 50)),
+		PredictiveRouting:     r.boolean("NEOROUTER_ROUTING_PREDICTIVE", true),
 		Hedging:               r.boolean("NEOROUTER_ROUTING_HEDGING", true),
 		MaxParallel:           int(r.integer("NEOROUTER_ROUTING_MAX_PARALLEL", 3, 1, 8)),
 		QueueWait:             r.ms("NEOROUTER_ROUTING_QUEUE_WAIT_MS", 90_000*time.Millisecond, 0, maxSafeInteger),
