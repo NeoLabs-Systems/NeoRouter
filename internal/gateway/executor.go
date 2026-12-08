@@ -262,8 +262,20 @@ func openStream(parent context.Context, stream providers.Streamer, request json.
 	sequence := stream.Stream(ctx, request, call)
 	go func() {
 		defer close(reader.steps)
+		var reasoning chunkSplitter
+		var template *Obj
+		send := func(chunk *Obj) bool {
+			select {
+			case reader.steps <- streamStep{chunk: chunk}:
+				return true
+			case <-ctx.Done():
+				return false
+			}
+		}
+		failed := false
 		sequence(func(raw json.RawMessage, err error) bool {
 			if err != nil {
+				failed = true
 				select {
 				case reader.steps <- streamStep{err: err}:
 				case <-ctx.Done():
@@ -275,13 +287,17 @@ func openStream(parent context.Context, stream providers.Streamer, request json.
 				// A chunk the adapter could not produce as JSON is skipped.
 				return true
 			}
-			select {
-			case reader.steps <- streamStep{chunk: chunk}:
-				return true
-			case <-ctx.Done():
-				return false
+			if template == nil && getString(chunk, "id") != "" {
+				template = chunk
 			}
+			reasoning.apply(chunk)
+			return send(chunk)
 		})
+		if !failed && ctx.Err() == nil {
+			if tail := reasoning.tail(template); tail != nil {
+				send(tail)
+			}
+		}
 	}()
 	return reader
 }
@@ -356,6 +372,7 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		}
 		choice := asObj(firstItem(getList(response, "choices")))
 		message := getObj(choice, "message")
+		splitMessageReasoning(message)
 		// A reasoning model can spend a small max_tokens entirely on thinking;
 		// that is a truncated answer, not a provider failure.
 		if !hasAnswer(message) {
