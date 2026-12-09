@@ -378,3 +378,35 @@ func TestRefundedAndZeroRequestsKeepBucketsHonest(t *testing.T) {
 		t.Fatalf("RecordTokens: %v", err)
 	}
 }
+
+func TestClearingExhaustionDropsUsedUpPlanWindows(t *testing.T) {
+	service := testService(t)
+	clock := newClock()
+	service.SetClock(clock.Now)
+	limit, empty, some := 100.0, 0.0, 40.0
+	resetAt := clock.Now().Add(72 * time.Hour).UnixMilli()
+	plan := PlanScopeKey("acct")
+	set := func(metric string, remaining *float64, source string) {
+		t.Helper()
+		if err := service.SetState(plan, metric, Observation{Limit: &limit, Remaining: remaining, ResetAt: &resetAt}, source, clock.Now()); err != nil {
+			t.Fatalf("SetState: %v", err)
+		}
+	}
+	set("plan_week", &empty, "headers")
+	set("plan_5h", &some, "headers")
+	set("plan_month", &empty, SourceManual)
+	if err := service.ClearObservedExhaustion("acct", nil); err != nil {
+		t.Fatalf("ClearObservedExhaustion: %v", err)
+	}
+	states, err := service.AccountState("acct")
+	if err != nil {
+		t.Fatalf("AccountState: %v", err)
+	}
+	left := map[string]bool{}
+	for _, state := range states {
+		left[state.Metric] = true
+	}
+	if left["plan_week"] || !left["plan_5h"] || !left["plan_month"] {
+		t.Errorf("left = %v: the used-up reported window goes, the rest stays", left)
+	}
+}

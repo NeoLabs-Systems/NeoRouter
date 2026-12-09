@@ -197,7 +197,7 @@
   "syncModels": "Modelle aktualisieren",
   "probeQuota": "Guthaben prüfen",
   "markFixed": "Als repariert markieren",
-  "markFixedDone": "Neuer Anfang: NeoRouter hat die Pausen vergessen und versucht diese Verbindung wieder.",
+  "markFixedDone": "Neuer Anfang: NeoRouter hat die Pausen und aufgebrauchten Limits vergessen, die Limits neu gelesen und versucht diese Verbindung wieder.",
   "markFixedStillFailing": "Neuer Anfang, aber die Schlüsselprüfung meldet: {message}",
   "removeProvider": "Verbindung entfernen",
   "removeProviderConfirm": "{name} entfernen? Seine Modelle werden nicht mehr genutzt. Sie können die Verbindung jederzeit neu hinzufügen.",

@@ -662,7 +662,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get markFixedDone =>
-      'Neuer Anfang: NeoRouter hat die Pausen vergessen und versucht diese Verbindung wieder.';
+      'Neuer Anfang: NeoRouter hat die Pausen und aufgebrauchten Limits vergessen, die Limits neu gelesen und versucht diese Verbindung wieder.';
 
   @override
   String markFixedStillFailing(String message) {

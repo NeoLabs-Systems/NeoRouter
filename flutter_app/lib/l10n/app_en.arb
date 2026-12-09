@@ -308,7 +308,7 @@
   "syncModels": "Refresh models",
   "probeQuota": "Check balance",
   "markFixed": "Mark as fixed",
-  "markFixedDone": "Fresh start: NeoRouter forgot the cooldowns and will try this connection again.",
+  "markFixedDone": "Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.",
   "markFixedStillFailing": "Fresh start, but the key check says: {message}",
   "@markFixedStillFailing": {
     "placeholders": {

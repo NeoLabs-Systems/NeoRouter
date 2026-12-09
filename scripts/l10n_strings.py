@@ -216,7 +216,7 @@ S = {
   'syncModels': ('Refresh models', 'Modelle aktualisieren'),
   'probeQuota': ('Check balance', 'Guthaben prüfen'),
   'markFixed': ('Mark as fixed', 'Als repariert markieren'),
-  'markFixedDone': ('Fresh start: NeoRouter forgot the cooldowns and will try this connection again.', 'Neuer Anfang: NeoRouter hat die Pausen vergessen und versucht diese Verbindung wieder.'),
+  'markFixedDone': ('Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.', 'Neuer Anfang: NeoRouter hat die Pausen und aufgebrauchten Limits vergessen, die Limits neu gelesen und versucht diese Verbindung wieder.'),
   'markFixedStillFailing': ('Fresh start, but the key check says: {message}', 'Neuer Anfang, aber die Schlüsselprüfung meldet: {message}'),
   'removeProvider': ('Remove connection', 'Verbindung entfernen'),
   'removeProviderConfirm': ('Remove {name}? Its models are no longer used. You can add it again at any time.', '{name} entfernen? Seine Modelle werden nicht mehr genutzt. Sie können die Verbindung jederzeit neu hinzufügen.'),

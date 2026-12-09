@@ -373,6 +373,10 @@ func (rt *routes) markFixed(w http.ResponseWriter, r *http.Request) {
 	}
 	validation := UnknownKey("")
 	probed, err := rt.ValidateAccount(r.Context(), accountID)
+	if err == nil && (probed == nil || probed.Status != ValidationInvalid) {
+		// Read the limits afresh, so a plan that renewed shows as renewed.
+		_, _ = rt.ProbeQuota(r.Context(), accountID)
+	}
 	switch {
 	case err != nil:
 		validation = UnknownKey(err.Error())
@@ -413,6 +417,10 @@ func (rt *routes) validate(w http.ResponseWriter, r *http.Request) {
 	}
 	validation := UnknownKey("")
 	probed, err := rt.ValidateAccount(r.Context(), accountID)
+	if err == nil && (probed == nil || probed.Status != ValidationInvalid) {
+		// Read the limits afresh, so a plan that renewed shows as renewed.
+		_, _ = rt.ProbeQuota(r.Context(), accountID)
+	}
 	if err != nil {
 		httpserver.WriteError(w, r, rt.Log, err)
 		return

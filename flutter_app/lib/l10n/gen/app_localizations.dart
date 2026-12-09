@@ -1282,7 +1282,7 @@ abstract class AppL10n {
   /// No description provided for @markFixedDone.
   ///
   /// In en, this message translates to:
-  /// **'Fresh start: NeoRouter forgot the cooldowns and will try this connection again.'**
+  /// **'Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.'**
   String get markFixedDone;
 
   /// No description provided for @markFixedStillFailing.

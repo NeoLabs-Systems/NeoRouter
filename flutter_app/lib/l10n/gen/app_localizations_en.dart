@@ -658,7 +658,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get markFixedDone =>
-      'Fresh start: NeoRouter forgot the cooldowns and will try this connection again.';
+      'Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.';
 
   @override
   String markFixedStillFailing(String message) {
