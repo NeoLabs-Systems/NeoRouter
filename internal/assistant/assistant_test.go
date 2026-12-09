@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/agent/host"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
@@ -86,7 +87,7 @@ func newRig(t *testing.T, replies ...string) *rig {
 	t.Cleanup(keys.Reset)
 	model := &script{replies: replies}
 	r := &rig{t: t, keys: keys, model: model, mux: http.NewServeMux(),
-		space: &teams.Space{OwnerID: "u", ActorID: "u", IsOwner: true, Permissions: map[string]bool{"playground.use": true, "keys.view": true, "keys.create": true}}}
+		space: &teams.Space{OwnerID: "u", ActorID: "u", IsOwner: true, Permissions: map[string]bool{"playground.use": true, "keys.host.View": true, "keys.create": true}}}
 	keys.Routes(r.mux)
 	r.svc = New(Options{DB: db, Keys: keys, Complete: model.complete, Tools: tools.Register, Log: log})
 	r.svc.Routes(r.mux)
@@ -111,13 +112,13 @@ func (r *rig) do(method, target, body string) *httptest.ResponseRecorder {
 }
 
 // settle polls the events until the run ends.
-func (r *rig) settle() view {
+func (r *rig) settle() host.View {
 	r.t.Helper()
-	var all view
+	var all host.View
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		w := r.do(http.MethodGet, "/api/v1/assistant/events?after="+itoa(r.lastSq), "")
-		var got view
+		var got host.View
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 			r.t.Fatalf("events: %d %s", w.Code, w.Body.String())
 		}
@@ -134,7 +135,7 @@ func (r *rig) settle() view {
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
-func types(v view) string {
+func types(v host.View) string {
 	var out []string
 	for _, event := range v.Events {
 		name := event.Type
@@ -185,7 +186,7 @@ func TestCreateKeyWaitsForApprovalAndShowsTheSecretOnce(t *testing.T) {
 		t.Fatalf("model request = %s", r.model.sent[0])
 	}
 
-	var again view
+	var again host.View
 	_ = json.Unmarshal(r.do(http.MethodGet, "/api/v1/assistant", "").Body.Bytes(), &again)
 	for _, event := range again.Events {
 		if event.Element != nil && event.Element.Value != "" {
@@ -226,7 +227,7 @@ func TestDeclineAndNewChat(t *testing.T) {
 	if w := r.do(http.MethodDelete, "/api/v1/assistant", ""); w.Code != http.StatusNoContent {
 		t.Fatalf("reset = %d", w.Code)
 	}
-	var fresh view
+	var fresh host.View
 	_ = json.Unmarshal(r.do(http.MethodGet, "/api/v1/assistant", "").Body.Bytes(), &fresh)
 	if len(fresh.Events) != 0 || fresh.Pending != nil {
 		t.Fatalf("after reset = %+v", fresh)

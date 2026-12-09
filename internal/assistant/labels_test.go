@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/NeoLabs-Systems/neolabs-go/agent"
+	"github.com/NeoLabs-Systems/neolabs-go/agent/host"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools"
 )
 
@@ -14,7 +15,7 @@ func TestLocalizeLabels(t *testing.T) {
 	choices := agent.Element{Type: "choices", Title: "Name", Options: []agent.Option{{Value: "Free", Label: "Free"}}}
 	table := agent.Element{Type: "table", Title: "Keys", Columns: []string{"Name", "Models", "Status"},
 		Rows: [][]string{{"Free", "free + plan", "active"}, {"Cursor", "paid", "revoked"}}}
-	in := view{Events: []Event{
+	in := host.View{Events: []host.Event{
 		{Event: agent.Event{Type: "message", Text: "Deleted Cursor"}},
 		{Event: agent.Event{Type: "tool.end", Label: "Deleting a key", Summary: "Deleted Cursor"}},
 		{Event: agent.Event{Type: "tool.end", Label: "Reading your keys", Summary: "3 keys"}},
@@ -24,7 +25,7 @@ func TestLocalizeLabels(t *testing.T) {
 		{Event: agent.Event{Type: "approval", Approval: &agent.Approval{ID: "a", Confirm: agent.Confirm{
 			Title: "Revoke key Cursor", Rows: []agent.Row{{Label: "Budget period", Value: "monthly"}, {Label: "Free models", Value: "on"}}}}}},
 	}}
-	out := localize("de", in)
+	out := catalogs["de"].Localize(in)
 	checks := []struct{ got, want string }{
 		{out.Events[0].Text, "Deleted Cursor"},
 		{out.Events[1].Label, "Key löschen"},
@@ -50,7 +51,7 @@ func TestLocalizeLabels(t *testing.T) {
 	if table.Columns[1] != "Models" || in.Events[1].Label != "Deleting a key" {
 		t.Fatal("localize changed the stored events")
 	}
-	if got := localize("en", in); got.Events[1].Label != "Deleting a key" {
+	if got := catalogs["en"].Localize(in); got.Events[1].Label != "Deleting a key" {
 		t.Fatalf("English changed: %q", got.Events[1].Label)
 	}
 }
@@ -63,7 +64,7 @@ func TestGermanCoversTools(t *testing.T) {
 	tools.Register(registry)
 	var missing []string
 	need := func(s string) {
-		if s != "" && !de.known(s) {
+		if s != "" && !de.Known(s) {
 			missing = append(missing, s)
 		}
 	}
@@ -87,17 +88,4 @@ func TestGermanCoversTools(t *testing.T) {
 		sort.Strings(missing)
 		t.Fatalf("no German label for: %q", missing)
 	}
-}
-
-// known reports whether the catalog has an entry for s.
-func (c *catalog) known(s string) bool {
-	if _, ok := c.exact[s]; ok {
-		return true
-	}
-	for _, t := range c.templates {
-		if t.match.MatchString(s) {
-			return true
-		}
-	}
-	return false
 }

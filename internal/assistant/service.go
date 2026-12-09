@@ -2,22 +2,23 @@
 // questions about NeoRouter and the user's own setup, and makes changes for
 // them after they approve each one.
 //
-// The loop is neolabs-go/agent. The model is the router itself (auto:smart,
-// through the owner's assistant key). Tools live in tools/<topic> and call the
-// same /api/v1 handlers as the app, as the signed-in user. A run happens in the
-// background; the client reads its events with a long poll.
+// The loop is neolabs-go/agent and the conversation API is neolabs-go's
+// agent/host. The model is the router itself (auto:smart, through the owner's
+// assistant key). Tools live in tools/<topic> and call the same /api/v1
+// handlers as the app, as the signed-in user.
 package assistant
 
 import (
 	"context"
 	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/agent"
+	"github.com/NeoLabs-Systems/neolabs-go/agent/host"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/kit"
+	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 )
 
@@ -33,14 +34,11 @@ type Options struct {
 	Now   func() time.Time
 }
 
-// Service holds the conversations of the running server.
+// Service is the assistant of the running server.
 type Service struct {
-	opts  Options
-	tools *agent.Registry
-	api   http.Handler
-
-	mu    sync.Mutex
-	chats map[chatKey]*chat
+	opts Options
+	api  http.Handler
+	host *host.Host
 }
 
 // New builds the service; SetAPI must follow before the first run.
@@ -55,48 +53,27 @@ func New(opts Options) *Service {
 	if opts.Tools != nil {
 		opts.Tools(tools)
 	}
-	return &Service{opts: opts, tools: tools, chats: map[chatKey]*chat{}}
+	s := &Service{opts: opts}
+	s.host = host.New(host.Options{
+		Tools:      tools,
+		Caller:     caller,
+		Model:      func(_ *http.Request, key host.Key) agent.Model { return routerModel{s: s, ownerID: key.Scope} },
+		System:     systemPrompt,
+		RunContext: func(ctx context.Context, r *http.Request) context.Context { return kit.With(ctx, s.api, r) },
+		Store:      store{db: opts.DB},
+		Language:   httpserver.Language,
+		Catalogs:   catalogs,
+		WriteError: func(w http.ResponseWriter, r *http.Request, err error) {
+			httpserver.WriteError(w, r, opts.Log, fromAppErr(err))
+		},
+		ReadJSON: func(w http.ResponseWriter, r *http.Request, dst any) error {
+			return httpserver.ReadJSONManagement(w, r, dst, httpserver.DefaultJSONBodyLimit)
+		},
+		Log: opts.Log,
+		Now: opts.Now,
+	})
+	return s
 }
 
 // SetAPI is the management API the tools call (the server's own handler).
 func (s *Service) SetAPI(api http.Handler) { s.api = api }
-
-// runTimeout bounds one run, approvals excluded (a run ends while it waits).
-const runTimeout = 4 * time.Minute
-
-// start runs fn on the chat in the background. It refuses a second run.
-func (s *Service) start(r *http.Request, c *chat, ownerID string, fn func(context.Context, *agent.Runner, *agent.State)) error {
-	c.mu.Lock()
-	if c.running {
-		c.mu.Unlock()
-		return errBusy
-	}
-	ctx, cancel := context.WithTimeout(kit.With(context.WithoutCancel(r.Context()), s.api, r), runTimeout)
-	c.running = true
-	c.cancel = cancel
-	gen := c.gen
-	state := c.state.Clone()
-	c.mu.Unlock()
-
-	runner := &agent.Runner{
-		Model:  routerModel{s: s, ownerID: ownerID},
-		Tools:  s.tools,
-		System: systemPrompt(s.opts.Now()),
-		Emit:   func(event agent.Event) { c.add(gen, s.opts.Now(), event) },
-	}
-	go func() {
-		defer cancel()
-		defer func() {
-			if p := recover(); p != nil {
-				s.opts.Log.Error("assistant run panicked", "panic", p)
-				c.add(gen, s.opts.Now(), agent.Event{Type: "end", Outcome: agent.OutcomeError, Text: "Something went wrong."})
-			}
-			c.finish(gen, state)
-			if err := s.save(c); err != nil {
-				s.opts.Log.Error("assistant: save conversation", "error", err)
-			}
-		}()
-		fn(ctx, runner, &state)
-	}()
-	return nil
-}
