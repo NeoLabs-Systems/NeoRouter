@@ -524,23 +524,26 @@ class _LiveTrafficHeroState extends State<LiveTrafficHero> with SingleTickerProv
     final providers = ((cards['providers'] as List?) ?? const <Object>[]).cast<Map>();
     final inFlight = ((data['inFlight'] as List?) ?? const <Object>[]).cast<Map>();
     final wide = MediaQuery.maybeSizeOf(context)?.width ?? 1200;
-    final maxApps = wide < 640 ? 4 : 6;
+    final compact = wide < 640;
+    final hasPoolTraffic = inFlight.any((item) => item['key'] == _poolSlug);
+    final inPool = widget.controller.pools?.inPool ?? false;
+    final showPoolApp = hasPoolTraffic || inPool;
+    // On phones, cap to 3 cards per row (including Pool) so labels stay readable.
+    final maxApps = compact ? (showPoolApp ? 2 : 3) : 6;
     final keyNames = keys.map((key) => '${key['name']}').toList();
     final oldApps = _apps, oldSlugs = _providerSlugs;
     final apps = keyNames.length > maxApps ? <String>[...keyNames.take(maxApps - 1), _otherLabel] : keyNames;
-    final hasPoolTraffic = inFlight.any((item) => item['key'] == _poolSlug);
-    _apps = <String>[if (apps.isEmpty && !hasPoolTraffic) AppL10n.of(context).liveYourApp, ...apps, if (hasPoolTraffic || (widget.controller.pools?.inPool ?? false)) AppL10n.of(context).filterPool];
+    _apps = <String>[if (apps.isEmpty && !hasPoolTraffic) AppL10n.of(context).liveYourApp, ...apps, if (showPoolApp) AppL10n.of(context).filterPool];
     _appRequests.clear();
     for (final key in keys) {
       _appRequests[_appFor('${key['name']}')] = (_appRequests[_appFor('${key['name']}')] ?? 0) + ((key['requests'] as num?)?.toInt() ?? 0);
     }
-    const maxProviders = 8;
+    final maxProviders = compact ? (inPool ? 5 : 6) : 8;
     final shown = providers.length > maxProviders ? providers.take(maxProviders - 1).toList() : providers;
     _slugToProvider = <String, String>{
       for (final card in providers)
         for (final slug in (card['slugs'] as List).cast<String>()) slug: shown.contains(card) ? '${card['key']}' : '*',
     };
-    final inPool = widget.controller.pools?.inPool ?? false;
     _providerSlugs = <String>[for (final card in shown) '${card['key']}', if (providers.length > maxProviders) '*', if (inPool) _poolSlug];
     _providers = <String>[
       for (final card in shown) '${card['name']}',
@@ -833,8 +836,9 @@ class _Footer extends StatelessWidget {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 4, compact ? 8 : 16, compact ? 8 : 10),
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 6, compact ? 64 : 16, compact ? 10 : 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Expanded(
             child: Wrap(
@@ -847,7 +851,13 @@ class _Footer extends StatelessWidget {
               ],
             ),
           ),
-          if (onMore != null) TextButton.icon(onPressed: onMore, icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18), label: Text(t.liveMore)),
+          if (onMore != null)
+            TextButton.icon(
+              style: compact ? TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)) : null,
+              onPressed: onMore,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+              label: Text(t.liveMore),
+            ),
         ],
       ),
     );
@@ -907,7 +917,11 @@ class _Stage extends StatelessWidget {
                   palette,
                   center: layout.appPos[i],
                   title: appNames[i],
-                  subtitle: apps.isEmpty ? '' : t.liveRequests('${appRequests[appNames[i]] ?? 0}'),
+                  subtitle: apps.isEmpty
+                      ? ''
+                      : layout.vertical
+                      ? _compactCount(appRequests[appNames[i]] ?? 0)
+                      : t.liveRequests('${appRequests[appNames[i]] ?? 0}'),
                   glow: i < s.appFlash.length ? (1 - (s.t - s.appFlash[i]) / 700).clamp(0.0, 1.0) : 0,
                   hitAt: i < s.appHit.length ? s.t - s.appHit[i] : 1e9,
                   dashed: apps.isEmpty,
@@ -927,6 +941,7 @@ class _Stage extends StatelessWidget {
                   dashed: providers.isEmpty,
                   width: layout.provW,
                   tint: j == poolIndex ? palette.pool : null,
+                  busyCount: j < s.provBusy.length && providers.isNotEmpty ? s.provBusy[j] : 0,
                 ),
               if (!loaded)
                 for (var i = 0; i < layout.appPos.length; i++) _skeleton(palette, layout.appPos[i], layout.appW, s.t, i),
@@ -978,9 +993,12 @@ class _Stage extends StatelessWidget {
                   ),
                 ),
               ),
-              // Requests waiting on a provider sit inside its card as dots.
-              for (var j = 0; j < layout.provPos.length && j < providerNames.length && j < s.provBusy.length; j++)
-                if (s.provBusy[j] > 0 && providers.isNotEmpty) _waiting(palette, layout.provPos[j], layout.provW, s.provBusy[j], s.t),
+              // On desktop, requests waiting on a provider sit inside its card's
+              // right side as pulsing dots; on mobile they show as a compact badge
+              // inside _node so they never overlap the provider name.
+              if (!layout.vertical)
+                for (var j = 0; j < layout.provPos.length && j < providerNames.length && j < s.provBusy.length; j++)
+                  if (s.provBusy[j] > 0 && providers.isNotEmpty) _waiting(palette, layout.provPos[j], layout.provW, s.provBusy[j], s.t),
               for (final chip in s.chips)
                 if (s.t >= chip.t0) _chip(palette, chip, s.t),
             ],
@@ -988,6 +1006,12 @@ class _Stage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static String _compactCount(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}k';
+    return '$n';
   }
 
   // Every request waiting on a provider is a pulsing dot in the card's
@@ -1079,6 +1103,7 @@ class _Stage extends StatelessWidget {
     required double width,
     // The pool card: its own colour instead of the accent.
     Color? tint,
+    int busyCount = 0,
   }) {
     final shake = fail > 0 ? math.sin(shakeAt / 28) * 6 * fail : 0.0;
     // A landing request knocks the card back a little; it springs back.
@@ -1091,6 +1116,8 @@ class _Stage extends StatelessWidget {
         ? Color.lerp(rest, hot, 0.3 + glow * 0.7)!
         : rest;
     final shadow = fail > 0 ? palette.error.withValues(alpha: fail * 0.45) : hot.withValues(alpha: glow * 0.3);
+    final hPad = layout.vertical ? 8.0 : 10.0;
+    final rightPad = !layout.vertical && busyCount > 0 ? (width * 0.42).clamp(24.0, 64.0) : hPad;
     return Positioned(
       left: center.dx - width / 2 + shake,
       top: center.dy - layout.nodeH / 2,
@@ -1099,34 +1126,59 @@ class _Stage extends StatelessWidget {
       child: Transform.scale(
         scale: 1 + punch * 0.07,
         child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: tint == null ? palette.surfaceRaised : Color.alphaBlend(tint.withValues(alpha: 0.08), palette.surfaceRaised),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: dashed ? palette.borderStrong : border, width: dashed ? 1 : 1.2),
-          boxShadow: <BoxShadow>[if (glow > 0 || fail > 0) BoxShadow(color: shadow, blurRadius: 18)],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: dashed ? palette.textMuted : palette.text),
-            ),
-            if (subtitle.isNotEmpty)
-              Text(
-                fail > 0.05 ? 'failed · trying next' : subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.geistMono(fontSize: 10.5, color: fail > 0.05 ? palette.error : palette.textMuted),
+          padding: EdgeInsets.fromLTRB(hPad, 0, rightPad, 0),
+          decoration: BoxDecoration(
+            color: tint == null ? palette.surfaceRaised : Color.alphaBlend(tint.withValues(alpha: 0.08), palette.surfaceRaised),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: dashed ? palette.borderStrong : border, width: dashed ? 1 : 1.2),
+            boxShadow: <BoxShadow>[if (glow > 0 || fail > 0) BoxShadow(color: shadow, blurRadius: 18)],
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: layout.vertical ? 12 : 12.5, fontWeight: FontWeight.w600, color: dashed ? palette.textMuted : palette.text),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        fail > 0.05 ? 'failed · trying next' : subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.geistMono(fontSize: layout.vertical ? 10 : 10.5, color: fail > 0.05 ? palette.error : palette.textMuted),
+                      ),
+                  ],
+                ),
               ),
-          ],
+              if (layout.vertical && busyCount > 0) ...<Widget>[
+                const SizedBox(width: 4),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: busyCount > 1 ? 5 : 0, vertical: busyCount > 1 ? 1.5 : 0),
+                  decoration: busyCount > 1
+                      ? BoxDecoration(color: hot.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999))
+                      : null,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Container(width: 6, height: 6, decoration: BoxDecoration(color: hot, shape: BoxShape.circle)),
+                      if (busyCount > 1) ...<Widget>[
+                        const SizedBox(width: 3),
+                        Text('$busyCount', style: GoogleFonts.geistMono(fontSize: 9.5, fontWeight: FontWeight.w700, color: hot)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
-      )
     );
   }
 }
