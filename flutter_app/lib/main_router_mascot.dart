@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
-import 'src/mascot/mascot_mood.dart';
-import 'src/mascot/neo_mascot.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show MascotMood, MascotMoodStabilizer, NeoMascot;
 
 /// How hard the router is working right now, read from `/routing/load`.
 /// One poll for the whole app, running only while a mascot is on screen.
@@ -148,7 +147,7 @@ class _RouterMascotState extends State<RouterMascot> {
     return ListenableBuilder(
       listenable: _load,
       builder: (context, _) {
-        final face = NeoMascot(mood: _stabilizer.mood, size: widget.size, shake: _load.shake);
+        final face = NeoMascot(mood: _stabilizer.mood, size: widget.size, shake: _load.shake, product: 'NeoRouter');
         return widget.tooltip ? Tooltip(message: _load.describe(AppL10n.of(context)), child: face) : face;
       },
     );

@@ -609,7 +609,7 @@ class _AccountPageState extends State<_AccountPage> {
                       SizedBox(width: 340, child: TextField(controller: _displayName, decoration: InputDecoration(labelText: t.displayName))),
                       SizedBox(
                         width: 340,
-                        child: NeoSensitiveBlur(
+                        child: NeoSensitiveBlur.field(
                           child: TextField(controller: _email, decoration: InputDecoration(labelText: t.email)),
                         ),
                       ),

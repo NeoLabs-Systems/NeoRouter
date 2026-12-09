@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'main_theme.dart';
-import 'src/mascot/mascot_mood.dart';
-import 'src/mascot/neo_mascot.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show MascotMood, NeoMascot;
 
 /// One member around the pool.
 class PoolGraphMember {
@@ -384,7 +383,7 @@ class _MemberNode extends StatelessWidget {
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(shape: BoxShape.circle, color: member.isYou ? palette.accentSoft : palette.surfaceRaised),
-              child: face != null ? face!(size * 0.62) : !member.isYou ? NeoMascot(mood: partnerMood(member), size: size * 0.62) : Text(initials.toUpperCase(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: size * 0.28, color: member.isYou ? palette.accent : palette.text)),
+              child: face != null ? face!(size * 0.62) : !member.isYou ? NeoMascot(mood: partnerMood(member), size: size * 0.62, product: 'NeoRouter') : Text(initials.toUpperCase(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: size * 0.28, color: member.isYou ? palette.accent : palette.text)),
             ),
           ),
         ),

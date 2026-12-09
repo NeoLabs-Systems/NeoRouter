@@ -7,8 +7,6 @@ import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
-import 'src/mascot/mascot_mood.dart';
-import 'src/mascot/neo_mascot.dart';
 
 /// Whether the shared assistant shows in NeoRouter.
 const bool kSetupAssistantEnabled = true;
@@ -180,7 +178,7 @@ class _SetupAssistantState extends State<SetupAssistant> {
       strings: strings,
       onLink: _open,
       avatarBuilder: (context, mood, size, {bool animate = true}) =>
-          NeoMascot(mood: _mood(mood), size: size, animate: animate),
+          NeoMascot(mood: _mood(mood), size: size, animate: animate, product: 'NeoRouter'),
       textBuilder: (context, text) => MarkdownBody(
         data: text,
         styleSheet: MarkdownStyleSheet(
