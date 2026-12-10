@@ -13731,6 +13731,74 @@
         "website": "https://www.nomic.ai/gpt4all"
       },
       "id": "gpt4all"
+    },
+    {
+      "id": "copilot",
+      "expect": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "description": "GitHub Copilot through your GitHub sign-in: the seat's model list, not API credit.",
+        "category": "plan",
+        "website": "https://github.com/features/copilot",
+        "keyUrl": null,
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://api.individual.githubcopilot.com",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": "github_device",
+        "billing": {
+          "defaultMode": "plan",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Answered by your Copilot plan's allowance; no per-token charge.",
+          "source": null,
+          "checkedAt": null,
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
+    },
+    {
+      "id": "devin",
+      "expect": {
+        "id": "devin",
+        "label": "Devin",
+        "description": "Devin through the Devin sign-in: SWE and frontier models on your seat.",
+        "category": "plan",
+        "website": "https://devin.ai",
+        "keyUrl": null,
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://server.codeium.com",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": "devin_session",
+        "billing": {
+          "defaultMode": "plan",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Answered by your Devin seat's allowance; no per-token charge.",
+          "source": null,
+          "checkedAt": null,
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
     }
   ]
 }

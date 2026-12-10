@@ -15,6 +15,8 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
+	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
+	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -126,6 +128,15 @@ type Service struct {
 	// SlotWatch is told when an account's traffic limits change, so routing can
 	// take a utilization snapshot around the write (slot_utilization.watch).
 	SlotWatch func(accountID string)
+	// Copilot, when set, is the GitHub Copilot sign-in (internal/copilot):
+	// device login and the short-lived token mint.
+	Copilot *copilot.Service
+	// Devin, when set, is the Devin sign-in (internal/devin): it turns a
+	// session token into the JWT the Connect transport wants.
+	Devin *devin.SignIn
+	// DevinAuthorize, when set, runs Devin's browser sign-in: the PKCE flow
+	// that trades an approved code for a session token.
+	DevinAuthorize *devin.Authorize
 	// OAuth, when set, is the shared sign-in machinery (device logins and
 	// single-use refresh tokens). The app injects the same instance the adapter
 	// factory uses so a refresh token is never rotated twice; nil builds one

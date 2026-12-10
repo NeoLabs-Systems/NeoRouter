@@ -7892,5 +7892,130 @@
       "jurisdiction": "cn",
       "notes": "Does not train on prompts; retention period unspecified."
     }
+  },
+  {
+    "id": "copilot",
+    "label": "GitHub Copilot",
+    "description": "GitHub Copilot through your GitHub sign-in: the seat's model list, not API credit.",
+    "category": "plan",
+    "connect": "github_device",
+    "website": "https://github.com/features/copilot",
+    "adapter": "copilot",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://api.individual.githubcopilot.com",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "plan",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Answered by your Copilot plan's allowance; no per-token charge."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "devin",
+    "label": "Devin",
+    "description": "Devin through the Devin sign-in: SWE and frontier models on your seat.",
+    "category": "plan",
+    "connect": "devin_session",
+    "website": "https://devin.ai",
+    "adapter": "devin",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://server.codeium.com",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [
+      {
+        "id": "swe-2",
+        "name": "SWE-2"
+      },
+      {
+        "id": "swe-1-7",
+        "name": "SWE-1.7"
+      },
+      {
+        "id": "swe-1-6",
+        "name": "SWE-1.6"
+      }
+    ],
+    "billing": {
+      "defaultMode": "plan",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Answered by your Devin seat's allowance; no per-token charge."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
   }
 ]

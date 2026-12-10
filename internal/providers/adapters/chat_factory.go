@@ -5,6 +5,8 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
+	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
@@ -33,6 +35,12 @@ type Factory struct {
 	// NousPortalURL overrides the Portal API host the Nous balance is read from
 	// (NEOROUTER_NOUS_PORTAL_URL).
 	NousPortalURL string
+	// Copilot is the GitHub Copilot sign-in: it trades the stored GitHub
+	// access token for the short-lived Copilot token every call needs.
+	Copilot CopilotSignIn
+	// Devin is the Devin sign-in: it mints the session bearer and hands back
+	// the API host the account is served from.
+	Devin DevinSignIn
 
 	once   sync.Once
 	prompt *codexInstructions
@@ -51,6 +59,8 @@ var ChatAdapterNames = []providers.AdapterName{
 	providers.AdapterCloudflare,
 	providers.AdapterCodex,
 	providers.AdapterNous,
+	providers.AdapterCopilot,
+	providers.AdapterDevin,
 }
 
 // AdapterFactory is the factory in the shape providers.Registry wants.
@@ -71,6 +81,10 @@ func (f *Factory) NewAdapter(def providers.Definition, deps providers.AdapterDep
 	case providers.AdapterCodex:
 		f.once.Do(func() { f.prompt = &codexInstructions{} })
 		return newCodex(def, deps, f.Codex, f.PersistCodexSecret, f.prompt), nil
+	case providers.AdapterCopilot:
+		return newCopilot(def, deps, f.Copilot), nil
+	case providers.AdapterDevin:
+		return newDevin(def, deps, f.Devin), nil
 	case providers.AdapterNous:
 		isSignedIn := f.NousIsSignedIn
 		if isSignedIn == nil {
@@ -98,4 +112,30 @@ type NousSignIn interface {
 	// FreshNousCredentials is the connection's valid credentials and the secret
 	// to store for them; persist saves a rotated secret.
 	FreshNousCredentials(ctx context.Context, secret, accountID string, persist func(secret string) error) (providers.NousCredentials, string, error)
+}
+
+// CopilotSignIn is the GitHub Copilot sign-in (internal/copilot): it trades the
+// account's GitHub access token for the short-lived Copilot token, which is what
+// names the API host the account is served from.
+type CopilotSignIn interface {
+	// ExchangeCopilotToken is the Copilot token for one GitHub access token,
+	// cached by the service until shortly before it expires.
+	ExchangeCopilotToken(ctx context.Context, githubToken string) (*copilot.Token, error)
+	// Forget drops the cached token of one GitHub access token.
+	Forget(githubToken string)
+}
+
+// DevinSignIn is the Devin sign-in (internal/devin): it mints the JWT a call
+// needs from the account's session token, and remembers each seat's model
+// catalogue so a listed id can be routed to its wire uid. *devin.SignIn
+// implements it.
+type DevinSignIn interface {
+	// FreshSession is the session token, JWT and host one call needs.
+	FreshSession(ctx context.Context, secret string, post devin.Poster) (devin.Session, error)
+	// Forget drops a token's cached JWT and catalogue.
+	Forget(secret string)
+	// RememberModels stores a seat's collapsed catalogue.
+	RememberModels(secret string, models []devin.CollapsedModel)
+	// Model is a remembered model by its listed id.
+	Model(secret, id string) (model devin.CollapsedModel, known, ok bool)
 }

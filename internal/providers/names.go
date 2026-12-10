@@ -49,13 +49,15 @@ const (
 	AdapterElevenLabs       AdapterName = "elevenlabs"
 	AdapterCodex            AdapterName = "codex"
 	AdapterNous             AdapterName = "nous"
+	AdapterCopilot          AdapterName = "copilot"
+	AdapterDevin            AdapterName = "devin"
 )
 
 // Adapters lists every adapter name.
 var Adapters = []AdapterName{
 	AdapterOpenAICompatible, AdapterAnthropic, AdapterGoogleGemini, AdapterCloudflare,
 	AdapterSearch, AdapterWeather, AdapterDeepgram, AdapterElevenLabs, AdapterCodex,
-	AdapterNous,
+	AdapterNous, AdapterCopilot, AdapterDevin,
 }
 
 func (a AdapterName) valid() bool {
