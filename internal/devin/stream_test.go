@@ -214,15 +214,89 @@ func TestStreamFailureIsClassified(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		err := streamFailure(testCase.message)
-		typed, ok := err.(streamError)
+		typed, ok := err.(*Error)
 		if !ok {
-			t.Fatalf("error is not a streamError: %T", err)
+			t.Fatalf("error is not an *Error: %T", err)
 		}
-		if typed.kind != testCase.want {
-			t.Fatalf("%q classified %q, want %q", testCase.message, typed.kind, testCase.want)
+		if typed.Kind != testCase.want {
+			t.Fatalf("%q classified %q, want %q", testCase.message, typed.Kind, testCase.want)
 		}
 		if !strings.Contains(err.Error(), testCase.message) {
 			t.Fatalf("error lost its message: %v", err)
 		}
+	}
+}
+
+// TestToolTurnFinishesAsToolCallsWhenUsageComesFirst proves a usage delta that
+// arrives before the stop does not end a tool-calling turn as stop: an agent
+// loop would then never run the tools.
+func TestToolTurnFinishesAsToolCallsWhenUsageComesFirst(t *testing.T) {
+	chunks := fold(t, "swe-2", []Delta{
+		{Type: "tool", ID: "call_1", Name: "lookup", ArgsJSON: `{"q":1}`},
+		{Type: "usage", Input: 5, Output: 3},
+		{Type: "stop"},
+	})
+	last := chunks[len(chunks)-1]
+	if got := finishOf(t, last); got != "tool_calls" {
+		t.Fatalf("finish_reason = %v, want tool_calls", got)
+	}
+	if _, ok := last["usage"].(map[string]any); !ok {
+		t.Fatalf("the finish chunk lost the usage: %v", last)
+	}
+}
+
+// connectStream frames chat payloads the way the backend sends them.
+func connectStream(payloads ...[]byte) *strings.Reader {
+	var framed []byte
+	for _, payload := range payloads {
+		framed = append(framed, FrameConnect(payload)...)
+	}
+	return strings.NewReader(string(framed))
+}
+
+// TestStreamCutOffIsTruncated proves a stream that ends with no stop or usage
+// is reported as cut off instead of passing as a complete answer.
+func TestStreamCutOffIsTruncated(t *testing.T) {
+	var texts []string
+	var failure error
+	for chunk, err := range Chunks(connectStream(stringField(3, "half an ans")), "swe-2") {
+		if err != nil {
+			failure = err
+			break
+		}
+		var decoded map[string]any
+		_ = json.Unmarshal(chunk, &decoded)
+		if content, ok := deltaOf(t, decoded)["content"].(string); ok {
+			texts = append(texts, content)
+		}
+	}
+	typed, ok := failure.(*Error)
+	if !ok || typed.Kind != ErrTruncated {
+		t.Fatalf("error = %v, want a truncated *Error", failure)
+	}
+	if strings.Join(texts, "") != "half an ans" {
+		t.Fatalf("texts = %q", texts)
+	}
+}
+
+// TestStreamEndingWithUsageFinishes proves usage as the last frame is a
+// complete turn.
+func TestStreamEndingWithUsageFinishes(t *testing.T) {
+	usage := message(7, concat(varintField(2, 4), varintField(3, 2)))
+	var finish any
+	for chunk, err := range Chunks(connectStream(stringField(3, "done"), usage), "swe-2") {
+		if err != nil {
+			t.Fatalf("stream failed: %v", err)
+		}
+		var decoded map[string]any
+		_ = json.Unmarshal(chunk, &decoded)
+		if choices, _ := decoded["choices"].([]any); len(choices) == 1 {
+			if reason := finishOf(t, decoded); reason != nil {
+				finish = reason
+			}
+		}
+	}
+	if finish != "stop" {
+		t.Fatalf("finish_reason = %v, want stop", finish)
 	}
 }

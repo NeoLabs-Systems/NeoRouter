@@ -546,11 +546,18 @@ func nousSignInError(err error) error {
 	if classified == nil {
 		return err
 	}
+	return signInFailed("NOUS_SIGN_IN_FAILED", classified.Kind == KindAuth, classified.Message)
+}
+
+// signInFailed is a sign-in that did not finish, as the person should see it: a
+// 400 when it was refused (by the person, or by the provider judging the
+// account), a 502 when the provider failed to answer.
+func signInFailed(code string, refused bool, message string) error {
 	status := http.StatusBadGateway
-	if classified.Kind == KindAuth {
+	if refused {
 		status = http.StatusBadRequest
 	}
-	return httpserver.New(status, "NOUS_SIGN_IN_FAILED", classified.Message)
+	return httpserver.New(status, code, message)
 }
 
 // secretInput is a patch that only replaces a connection's key.

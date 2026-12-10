@@ -1,9 +1,7 @@
 package providers
 
-// The Devin sign-in route: starting the browser flow.
-//
-// Finishing it is not a route here — Devin redirects the browser straight to
-// /api/v1/providers/devin/callback, which this server answers without a session.
+// The Devin sign-in route: starting the browser flow. Finishing it is the
+// paste route in routes_devin_finish.go.
 
 import (
 	"net/http"
@@ -20,8 +18,8 @@ type devinStartBody struct {
 	AuthURL string `json:"authUrl"`
 	// State names this sign-in; it is carried in the link and returned by Devin.
 	State string `json:"state"`
-	// RedirectURI is the address Devin will send the browser back to. It is this
-	// server, so the sign-in finishes on its own.
+	// RedirectURI is the loopback address Devin will send the browser back to.
+	// Nothing listens there; the person pastes it back.
 	RedirectURI string `json:"redirectUri"`
 	// ExpiresInSeconds is how long the link is good for.
 	ExpiresInSeconds int `json:"expiresInSeconds"`
@@ -29,10 +27,10 @@ type devinStartBody struct {
 
 // devinStart begins a Devin sign-in and returns the link to open.
 //
-// Everything the callback will need — the PKCE verifier and the space the
-// connection belongs to — is sealed into the state by the sign-in service, so no
-// record of this request is kept here and the callback can land on any instance
-// that shares the key.
+// Everything the finish will need (the PKCE verifier and the space the
+// connection belongs to) is sealed into the state by the sign-in service, so no
+// record of this request is kept here and the pasted address can be finished on
+// any instance that shares the key.
 func (rt *routes) devinStart(w http.ResponseWriter, r *http.Request) {
 	space, err := rt.space(r)
 	if err != nil {
@@ -51,10 +49,9 @@ func (rt *routes) devinStart(w http.ResponseWriter, r *http.Request) {
 	}
 	login, err := rt.DevinAuthorize.Begin(space.OwnerID, space.ActorID, body.AccountID)
 	if err != nil {
-		// The usual cause is a missing or loopback NEOROUTER_PUBLIC_URL: Devin
-		// has to be given an address it can send the browser to.
+		// The state could not be sealed: the server has no usable key.
 		httpserver.WriteError(w, r, rt.Log, httpserver.New(http.StatusServiceUnavailable,
-			"SIGN_IN_NOT_CONFIGURED", err.Error()))
+			"SIGN_IN_NOT_CONFIGURED", "Devin sign-in is not available on this server."))
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, devinStartBody{

@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
+	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
@@ -117,23 +118,24 @@ type NousSignIn interface {
 // account's GitHub access token for the short-lived Copilot token, which is what
 // names the API host the account is served from.
 type CopilotSignIn interface {
-	// ExchangeCopilotToken mints the token for one GitHub access token.
+	// ExchangeCopilotToken is the Copilot token for one GitHub access token,
+	// cached by the service until shortly before it expires.
 	ExchangeCopilotToken(ctx context.Context, githubToken string) (*copilot.Token, error)
+	// Forget drops the cached token of one GitHub access token.
+	Forget(githubToken string)
 }
 
-// DevinSignIn is the Devin sign-in (internal/devin): it turns the account's
-// Devin session token into the JWT the Connect transport wants.
+// DevinSignIn is the Devin sign-in (internal/devin): it mints the JWT a call
+// needs from the account's session token, and remembers each seat's model
+// catalogue so a listed id can be routed to its wire uid. *devin.SignIn
+// implements it.
 type DevinSignIn interface {
-	// FreshDevinSession is the session token and JWT one call needs.
-	FreshDevinSession(ctx context.Context, secret string) (DevinSession, error)
-}
-
-// DevinSession is one authenticated Devin call's credentials.
-type DevinSession struct {
-	// SessionToken is the Devin session token.
-	SessionToken string
-	// UserJWT is the short-lived JWT the transport wants.
-	UserJWT string
-	// BaseURL is the API host this session is valid against.
-	BaseURL string
+	// FreshSession is the session token, JWT and host one call needs.
+	FreshSession(ctx context.Context, secret string, post devin.Poster) (devin.Session, error)
+	// Forget drops a token's cached JWT and catalogue.
+	Forget(secret string)
+	// RememberModels stores a seat's collapsed catalogue.
+	RememberModels(secret string, models []devin.CollapsedModel)
+	// Model is a remembered model by its listed id.
+	Model(secret, id string) (model devin.CollapsedModel, known, ok bool)
 }

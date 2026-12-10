@@ -1,20 +1,21 @@
 package providers
 
-// The two plan sign-ins that are not device-code OAuth: GitHub Copilot
+// The two plan sign-ins outside the shared OAuth flows: GitHub Copilot
 // (github.com/login/device) and Devin (a session token pasted from the app).
 //
 // Copilot follows the same start/poll shape as ChatGPT and Nous, because GitHub
 // itself runs a device flow; the only difference is that the GitHub access token
 // is not the credential Copilot answers to, so the poll mints a Copilot token
-// once to prove the seat works before the connection is stored. Devin has no
-// device flow at all: its session token is copied out of the Devin app, so the
-// route is a single verify-and-store call.
+// once to prove the seat works before the connection is stored. Devin's session
+// token route is a single verify-and-store call.
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
+	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -33,7 +34,6 @@ type copilotPollBody struct {
 	Status string `json:"status"`
 	// Interval is set once GitHub asked for a longer wait between polls.
 	Interval *int          `json:"interval,omitempty"`
-	Plan     *string       `json:"plan"`
 	Account  PublicAccount `json:"account"`
 }
 
@@ -56,7 +56,7 @@ func (rt *routes) copilotStart(w http.ResponseWriter, r *http.Request) {
 	}
 	login, err := rt.Copilot.StartDeviceLogin(r.Context())
 	if err != nil {
-		httpserver.WriteError(w, r, rt.Log, err)
+		httpserver.WriteError(w, r, rt.Log, copilotSignInError(err))
 		return
 	}
 	rt.storeLogin(rt.copilotLogins, login.DeviceCode, pendingLogin{
@@ -93,35 +93,33 @@ func (rt *routes) copilotPoll(w http.ResponseWriter, r *http.Request) {
 	}
 	status, accessToken, err := rt.Copilot.PollDeviceLogin(r.Context(), deviceCode)
 	if err != nil {
-		rt.forgetLogin(rt.copilotLogins, deviceCode)
-		httpserver.WriteError(w, r, rt.Log, err)
+		rt.endCopilotLogin(deviceCode)
+		httpserver.WriteError(w, r, rt.Log, copilotSignInError(err))
 		return
 	}
 	if status != copilot.StatusDone {
-		if status == copilot.StatusExpired || status == "denied" {
-			rt.forgetLogin(rt.copilotLogins, deviceCode)
-			rt.forgetCopilotPoll(deviceCode)
+		if status == copilot.StatusExpired {
+			rt.endCopilotLogin(deviceCode)
 		}
-		// slow_down: GitHub asked for a longer interval, so the app must wait —
+		// slow_down: GitHub asked for a longer interval, so the app must wait;
 		// otherwise it keeps polling at the old pace and only earns more of them.
 		if status == copilot.StatusSlowDown {
-			rt.slowDownCopilot(deviceCode)
+			rt.slowDown(rt.copilotPolls, deviceCode)
 			status = copilot.StatusPending
 		}
 		httpx.WriteJSON(w, http.StatusOK, copilotPollBody{
 			Status:   status,
-			Interval: rt.copilotPollInterval(deviceCode),
+			Interval: rt.pollInterval(rt.copilotPolls, deviceCode),
 		})
 		return
 	}
 	// Prove the GitHub account actually has a Copilot seat before it is stored.
-	if _, err := rt.Copilot.Exchange(r.Context(), accessToken); err != nil {
-		rt.forgetLogin(rt.copilotLogins, deviceCode)
-		httpserver.WriteError(w, r, rt.Log, err)
+	if _, err := rt.Copilot.ExchangeCopilotToken(r.Context(), accessToken); err != nil {
+		rt.endCopilotLogin(deviceCode)
+		httpserver.WriteError(w, r, rt.Log, copilotSignInError(err))
 		return
 	}
-	rt.forgetLogin(rt.copilotLogins, deviceCode)
-	rt.forgetCopilotPoll(deviceCode)
+	rt.endCopilotLogin(deviceCode)
 	account, err := rt.signInAccount(r, pending, accessToken, "copilot", "plan")
 	if err != nil {
 		httpserver.WriteError(w, r, rt.Log, err)
@@ -136,35 +134,26 @@ func (rt *routes) copilotPoll(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, copilotPollBody{Status: "done", Account: fresh})
 }
 
-// slowDownCopilot records that GitHub asked for a longer interval between polls,
-// five seconds at a time. It starts at ten seconds because GitHub's own first
-// answer to a fast poll is a slowdown, not a state change.
-func (rt *routes) slowDownCopilot(deviceCode string) {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	rt.copilotPolls[deviceCode] += 5
-	if rt.copilotPolls[deviceCode] < 10 {
-		rt.copilotPolls[deviceCode] = 10
-	}
+// endCopilotLogin drops a finished or failed Copilot sign-in and its interval.
+func (rt *routes) endCopilotLogin(deviceCode string) {
+	rt.forgetLogin(rt.copilotLogins, deviceCode)
+	rt.forgetPoll(rt.copilotPolls, deviceCode)
 }
 
-// copilotPollInterval is the interval a client should use, nil when GitHub never
-// asked for one.
-func (rt *routes) copilotPollInterval(deviceCode string) *int {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	value, ok := rt.copilotPolls[deviceCode]
-	if !ok {
-		return nil
+// copilotSignInError tells a Copilot sign-in that did not finish to the person
+// in plain words, rather than as an internal error.
+func copilotSignInError(err error) error {
+	const code = "COPILOT_SIGN_IN_FAILED"
+	var signIn *copilot.SignInError
+	switch {
+	case errors.As(err, &signIn):
+		return signInFailed(code, signIn.Refused, signIn.Message)
+	case errors.Is(err, copilot.ErrNoPlan), errors.Is(err, copilot.ErrNoSignIn):
+		return signInFailed(code, true, err.Error())
+	case errors.Is(err, copilot.ErrRateLimited):
+		return httpserver.New(http.StatusTooManyRequests, code, err.Error())
 	}
-	return &value
-}
-
-// forgetCopilotPoll drops a slowed-down interval.
-func (rt *routes) forgetCopilotPoll(deviceCode string) {
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	delete(rt.copilotPolls, deviceCode)
+	return signInFailed(code, false, "GitHub Copilot did not answer the sign-in. Try again in a moment.")
 }
 
 // devinConnect stores a Devin session token after proving it mints a JWT.
@@ -195,10 +184,8 @@ func (rt *routes) devinConnect(w http.ResponseWriter, r *http.Request) {
 			"A Devin session token is required."))
 		return
 	}
-	session, err := rt.Devin.FreshSession(r.Context(), body.SessionToken)
-	if err != nil || session.UserJWT == "" {
-		httpserver.WriteError(w, r, rt.Log, httpserver.New(http.StatusBadRequest, "INVALID_SECRET",
-			"That Devin session token could not be signed in."))
+	if err := rt.proveDevinToken(r, body.SessionToken); err != nil {
+		httpserver.WriteError(w, r, rt.Log, err)
 		return
 	}
 	account, err := rt.signInAccount(r, pendingLogin{
@@ -218,6 +205,21 @@ func (rt *routes) devinConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, copilotPollBody{Status: "done", Account: fresh})
+}
+
+// proveDevinToken mints a JWT from a Devin session token before it is stored. A
+// token Devin refuses is the person's to fix (a 400); Devin not answering is a
+// 502, so a healthy token is not reported as wrong.
+func (rt *routes) proveDevinToken(r *http.Request, sessionToken string) error {
+	_, err := rt.Devin.FreshSession(r.Context(), sessionToken, DevinPoster(rt.HTTP, false, ""))
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, devin.ErrNoJWT) || KindOf(err) == KindAuth {
+		return httpserver.New(http.StatusBadRequest, "INVALID_SECRET",
+			"Devin did not accept that session token. The seat may not have API access.")
+	}
+	return signInFailed("DEVIN_SIGN_IN_FAILED", false, "Devin did not answer the sign-in. Try again in a moment.")
 }
 
 // signInUnavailable is the refusal of a sign-in the server was built without.

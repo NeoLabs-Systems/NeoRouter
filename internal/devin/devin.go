@@ -1,14 +1,14 @@
+// Package devin holds Devin's own protocol: the browser sign-in that produces a
+// session token, the short-lived user JWT minted from it, model discovery, the
+// seat's quota, and the Connect-framed protobuf chat stream.
 package devin
 
 import (
-	"encoding/base64"
-	"encoding/json"
 	"os"
 	"strings"
-	"time"
 )
 
-// APIURL returns the Devin web-API base URL (OAuth token exchange).
+// APIURL returns the Devin web-API base URL (the sign-in's token exchange).
 func APIURL() string {
 	if v := strings.TrimSpace(os.Getenv("DEVIN_API_URL")); v != "" {
 		return strings.TrimRight(v, "/")
@@ -16,8 +16,7 @@ func APIURL() string {
 	return "https://api.devin.ai"
 }
 
-// apiURL is the internal alias kept for symmetry with Host/WebappURL.
-// Host returns the Connect-proto transport base URL.
+// Host returns the Connect transport base URL.
 func Host() string {
 	if v := strings.TrimSpace(os.Getenv("DEVIN_HOST")); v != "" {
 		return strings.TrimRight(v, "/")
@@ -25,7 +24,7 @@ func Host() string {
 	return "https://server.codeium.com"
 }
 
-// WebappURL returns the browser authorize base URL.
+// WebappURL returns the base URL of the browser page that approves a sign-in.
 func WebappURL() string {
 	if v := strings.TrimSpace(os.Getenv("DEVIN_WEBAPP_URL")); v != "" {
 		return strings.TrimRight(v, "/")
@@ -33,15 +32,9 @@ func WebappURL() string {
 	return "https://app.devin.ai"
 }
 
-// CallbackPath is the loopback OAuth callback path on the user's machine.
-const CallbackPath = "/callback"
-
-// DefaultCallbackPort is the preferred loopback port (59653), matching the
-// reference extension. In gateway paste mode nothing listens locally — the
-// browser fails to load and the user pastes the callback URL instead.
-const DefaultCallbackPort = 59653
-
-// PasteRedirectURI is advertised for Devin paste-mode logins.
+// PasteRedirectURI is the address Devin sends the browser back to. Devin only
+// accepts a loopback callback, and nothing listens there: the person pastes the
+// address the browser shows back into NeoRouter.
 const PasteRedirectURI = "http://127.0.0.1:59653/callback"
 
 const sessionTokenPrefix = "devin-session-token$"
@@ -52,24 +45,4 @@ func NormalizeSessionToken(apiKey string) string {
 		return apiKey
 	}
 	return sessionTokenPrefix + apiKey
-}
-
-// TokenExpiry derives token expiry from a JWT exp claim, falling back to one
-// year for opaque tokens (mirrors the reference extension).
-func TokenExpiry(token string) int64 {
-	parts := strings.Split(token, ".")
-	if len(parts) >= 2 && parts[1] != "" {
-		if raw, err := base64.RawURLEncoding.DecodeString(parts[1]); err == nil {
-			var claims struct {
-				Exp *float64 `json:"exp"`
-			}
-			if json.Unmarshal(raw, &claims) == nil && claims.Exp != nil {
-				exp := *claims.Exp
-				if exp > 0 && exp < 1e15 {
-					return int64(exp)*1000 - 5*60*1000
-				}
-			}
-		}
-	}
-	return time.Now().UnixMilli() + 365*24*60*60*1000
 }

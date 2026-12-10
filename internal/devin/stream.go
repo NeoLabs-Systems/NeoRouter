@@ -47,11 +47,16 @@ type streamState struct {
 	sawTool     bool
 	started     bool
 	finished    bool
+	// usage is the usage delta when it arrived before the stop, sent with the
+	// finish chunk.
+	usage *Delta
 }
 
 // Chunks reads a Connect stream and yields OpenAI chat.completion.chunk objects.
-// Nothing is [SECRET_47] until the first delta arrives, so a stream that fails
-// before answering yields its error and no empty completion.
+// Nothing is emitted until the first delta arrives, so a stream that fails
+// before answering yields its error and no empty completion. A stream that ends
+// without a stop or usage delta was cut off, and yields an *Error of kind
+// ErrTruncated after what it did say.
 func Chunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, error] {
 	return func(yield func(json.RawMessage, error) bool) {
 		state := &streamState{id: chunkIDPrefix + randomHex(12), created: nowSeconds(), toolIndex: map[string]int{}, lastToolIdx: -1}
@@ -84,6 +89,19 @@ func Chunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, error] {
 				}
 			}
 		}
+		if state.finished {
+			return
+		}
+		if state.usage != nil {
+			// Usage is the backend's last word on a turn: finish with it.
+			for _, chunk := range state.apply([]Delta{{Type: "stop"}}, modelID) {
+				if !yield(chunk, nil) {
+					return
+				}
+			}
+			return
+		}
+		yield(nil, &Error{Kind: ErrTruncated, Message: "Devin's answer ended before it was complete."})
 	}
 }
 
@@ -150,8 +168,24 @@ func (s *streamState) apply(deltas []Delta, modelID string) []json.RawMessage {
 			call.Set("function", function)
 			emit(transport.NewObj().Set("tool_calls", []any{call}), nil, nil)
 		case "usage":
-			s.finished = true
-			emit(transport.NewObj(), "stop", usageObject(delta))
+			if s.finished {
+				// Usage after the finish: a usage-only chunk, as OpenAI sends it.
+				chunk := transport.NewObj().
+					Set("id", s.id).
+					Set("object", "chat.completion.chunk").
+					Set("created", s.created).
+					Set("model", modelID).
+					Set("choices", []any{}).
+					Set("usage", usageObject(delta))
+				if raw, err := json.Marshal(chunk); err == nil {
+					out = append(out, json.RawMessage(raw))
+				}
+				continue
+			}
+			// Held for the finish chunk: the finish reason depends on whether
+			// the turn called tools, and a tool call can still follow.
+			usage := delta
+			s.usage = &usage
 		case "stop":
 			if s.finished {
 				continue
@@ -161,7 +195,11 @@ func (s *streamState) apply(deltas []Delta, modelID string) []json.RawMessage {
 			if s.sawTool {
 				finish = "tool_calls"
 			}
-			emit(transport.NewObj(), finish, nil)
+			var usage *transport.Obj
+			if s.usage != nil {
+				usage = usageObject(*s.usage)
+			}
+			emit(transport.NewObj(), finish, usage)
 		}
 	}
 	return out
@@ -201,29 +239,39 @@ func usageObject(delta Delta) *transport.Obj {
 	return usage
 }
 
-// streamFailure classifies a Devin trailer error the way the gateway does: a
-// backend internal error is [SECRET_48] worth naming a different model over.
+// Error kinds a Devin stream fails with. The adapter maps each to the
+// gateway's failure kinds.
+const (
+	ErrServer    = "server"
+	ErrAuth      = "auth"
+	ErrRateLimit = "rate_limit"
+	ErrTruncated = "truncated"
+)
+
+// Error is a classified Devin stream failure.
+type Error struct {
+	Kind    string
+	Message string
+}
+
+func (e *Error) Error() string { return e.Message }
+
+// streamFailure classifies a Devin trailer error. A backend internal error is
+// a server failure, worth trying another model for; a refused credential is an
+// auth failure.
 func streamFailure(message string) error {
 	lowered := strings.ToLower(message)
-	kind := "server"
+	kind := ErrServer
 	switch {
 	case strings.Contains(lowered, "internal error"):
-		kind = "server"
+		kind = ErrServer
 	case strings.Contains(lowered, "unauthor"), strings.Contains(lowered, "unauthent"), strings.Contains(lowered, "forbidden"), strings.Contains(lowered, "permission denied"):
-		kind = "auth"
-	case strings.Contains(lowered, "rate limit"):
-		kind = "rate_limit"
+		kind = ErrAuth
+	case strings.Contains(lowered, "rate limit"), strings.Contains(lowered, "resource exhausted"):
+		kind = ErrRateLimit
 	}
-	return streamError{message: message, kind: kind}
+	return &Error{Kind: kind, Message: message}
 }
-
-// streamError carries the classified failure so the adapter can wrap it.
-type streamError struct {
-	message string
-	kind    string
-}
-
-func (e streamError) Error() string { return e.message }
 
 // frameReader reads Connect frames incrementally off one body.
 type frameReader struct {
@@ -248,7 +296,8 @@ func (r *frameReader) next() ([]Frame, error) {
 	}
 	if err != nil {
 		if err == io.EOF && len(r.rest) > 0 {
-			// A truncated trailing frame is not an answer; stop cleanly.
+			// A partial trailing frame is not an answer; the caller reports
+			// the stream as cut off unless it already finished.
 			return nil, io.EOF
 		}
 		return nil, err

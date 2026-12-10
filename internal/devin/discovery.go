@@ -3,14 +3,13 @@ package devin
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"io"
 	"math"
-	"net/http"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // DiscoveredModel is one model config from GetCliModelConfigs.
@@ -26,6 +25,9 @@ type DiscoveredModel struct {
 	InputCost     float64
 	OutputCost    float64
 	CacheReadCost float64
+	// CostKnown is true when the config states an input or output price. A
+	// config without one has an unknown price, never a free one.
+	CostKnown     bool
 	DisplayOption int
 	IsRouter      bool
 	HarnessUids   []string
@@ -52,15 +54,15 @@ type FamilyEntry struct {
 	Name  string
 }
 
-// Display slots the native client filters client-side: quick-review and
-// internal-default configs are never surfaced.
+// Display slots that are never listed: quick-review and internal-default
+// configs.
 const (
 	displayQuickReview     = 4
 	displayInternalDefault = 6
 )
 
 // Wire uids whose configs advertise image support but whose backend silently
-// drops prompt images (verified live against the native CLI).
+// drops prompt images.
 var imageBlindUIDs = map[string]bool{"swe-1-6": true, "swe-1-6-fast": true}
 
 const (
@@ -75,36 +77,16 @@ var (
 
 // FetchModels asks Devin for the account's enabled model configs against the
 // given transport base URL (empty selects the default host).
-func FetchModels(sessionToken, base string, client *http.Client) ([]DiscoveredModel, error) {
-	c := client
-	if c == nil {
-		c = &http.Client{Timeout: 5 * time.Second}
+func FetchModels(ctx context.Context, post Poster, sessionToken, base string) ([]DiscoveredModel, error) {
+	if post == nil {
+		return nil, errNoPoster
 	}
-	if strings.TrimSpace(base) == "" {
-		base = Host()
-	}
-	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(base, "/")+discoveryPath, bytes.NewReader(BuildDiscoveryRequest(sessionToken)))
+	raw, err := post(ctx, joinURL(base, discoveryPath), BuildDiscoveryRequest(sessionToken), protoHeaders())
 	if err != nil {
 		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/proto")
-	req.Header.Set("connect-protocol-version", "1")
-	req.Header.Set("Accept", "*/*")
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, &httpError{Status: resp.StatusCode}
 	}
 	return DecodeModels(raw)
 }
-
-type httpError struct{ Status int }
-
-func (e *httpError) Error() string { return http.StatusText(e.Status) }
 
 // DecodeModels decodes a GetCliModelConfigs payload (raw or gzipped).
 func DecodeModels(payload []byte) ([]DiscoveredModel, error) {
@@ -112,7 +94,7 @@ func DecodeModels(payload []byte) ([]DiscoveredModel, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Fall back to gunzip like the reference extension.
+	// The answer is sometimes a gzipped body without a gzip content encoding.
 	if configs == nil {
 		r, gerr := gzip.NewReader(bytes.NewReader(payload))
 		if gerr != nil {
@@ -210,7 +192,7 @@ func normalizeConfig(cfg []byte) (DiscoveredModel, bool) {
 			dims = append(dims, f.value)
 		}
 	}
-	// Absent flag reads as 0 (enabled), matching the reference decoder.
+	// An absent flag reads as 0: enabled.
 	if disabled {
 		return DiscoveredModel{}, false
 	}
@@ -268,7 +250,7 @@ func normalizeConfig(cfg []byte) (DiscoveredModel, bool) {
 			}
 		}
 	}
-	// Internal display slots are never surfaced, exactly as native filters.
+	// Internal display slots are never surfaced.
 	if display == displayQuickReview || display == displayInternalDefault {
 		return DiscoveredModel{}, false
 	}
@@ -310,15 +292,19 @@ func normalizeConfig(cfg []byte) (DiscoveredModel, bool) {
 		ID: id, Name: name, Description: description,
 		ContextWindow: contextWindow, MaxTokens: maxTokens,
 		ImageInput: images, Reasoning: reasoning, ToolCalls: toolCalls,
-		InputCost: cost.in, OutputCost: cost.out, CacheReadCost: cost.read,
+		InputCost: cost.in, OutputCost: cost.out, CacheReadCost: cost.read, CostKnown: cost.known,
 		DisplayOption: display, IsRouter: isRouter, HarnessUids: harness,
 		IsNew: isNew, IsBeta: isBeta, IsRecommended: isRec,
 		Family: family, DefaultInFamily: defaultInFamily,
 	}, true
 }
 
-// costCard is per-million-token rates parsed from cost dimensions.
-type costCard struct{ in, out, read float64 }
+// costCard is per-million-token rates parsed from cost dimensions. known is
+// set once an input or output rate was read.
+type costCard struct {
+	in, out, read float64
+	known         bool
+}
 
 // costFromDimensions reads the config's cost dimensions (kind COST=1 or
 // COST_FUZZY=2): labels "input" / "cached input" / "output" with a value per
@@ -359,11 +345,11 @@ func costFromDimensions(dims [][]byte) costCard {
 		perMillion := math.Round(((value*1_000_000)/denomTokens(denom))*1e6) / 1e6
 		switch label {
 		case "input":
-			cost.in = perMillion
+			cost.in, cost.known = perMillion, true
 		case "cached input":
 			cost.read = perMillion
 		case "output":
-			cost.out = perMillion
+			cost.out, cost.known = perMillion, true
 		}
 	}
 	return cost

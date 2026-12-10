@@ -7916,11 +7916,7 @@
     },
     "keyOptional": false,
     "fields": [],
-    "headers": {
-      "Copilot-Integration-Id": "vscode-chat",
-      "Editor-Version": "vscode/1.104.1",
-      "Editor-Plugin-Version": "copilot-chat/0.35.0"
-    },
+    "headers": {},
     "models": {
       "extraPaths": [],
       "optIn": []

@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// FallbackModels mirrors the reference extension fallback when discovery is
-// unavailable. Devin bills via seat/quota, so token costs are zero.
+// FallbackModel is one entry of the seed catalogue, listed when discovery
+// answers nothing. Its price is unknown, so it is never listed as free.
 type FallbackModel struct {
 	ID            string
 	Name          string

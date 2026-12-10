@@ -2,9 +2,9 @@ package providers
 
 // Finishing a Devin sign-in from the address the browser came back to.
 //
-// Devin only ever redirects to http://127.0.0.1/callback on the machine that
-// opened the link, so a router reached over the network never receives that
-// callback. The person copies the address out of the browser and posts it here.
+// Devin only ever redirects to a loopback address on the machine that opened
+// the link, where nothing listens. The person copies the address out of the
+// browser and posts it here.
 //
 // The route needs a session because it creates a connection: the sealed state
 // names the space, but a paste is a request, not a browser redirect, so the usual
@@ -44,7 +44,7 @@ func (rt *routes) devinFinish(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, rt.Log, signInUnavailable("Devin"))
 		return
 	}
-	pending, token, err := rt.DevinAuthorize.Finish(r.Context(), body.Callback, "", "")
+	pending, token, err := rt.DevinAuthorize.Finish(r.Context(), DevinPoster(rt.HTTP, false, ""), body.Callback)
 	if err != nil {
 		httpserver.WriteError(w, r, rt.Log, httpserver.New(http.StatusBadRequest, "INVALID_SECRET", err.Error()))
 		return
@@ -57,9 +57,8 @@ func (rt *routes) devinFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rt.Devin != nil {
-		if _, sessionErr := rt.Devin.FreshSession(r.Context(), token); sessionErr != nil {
-			httpserver.WriteError(w, r, rt.Log, httpserver.New(http.StatusBadRequest, "INVALID_SECRET",
-				"That Devin token was issued but the API would not accept it. The seat may not have API access."))
+		if err := rt.proveDevinToken(r, token); err != nil {
+			httpserver.WriteError(w, r, rt.Log, err)
 			return
 		}
 	}

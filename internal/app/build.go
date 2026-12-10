@@ -180,18 +180,16 @@ func (d *deps) build(ctx context.Context) error {
 
 	oauthFlows := providers.NewOAuth(providersHTTP, nil, d.getenv)
 	// The two plan sign-ins each mint a short-lived bearer from the durable
-	// secret the account stores, so they are their own services. Copilot goes
-	// through the provider HTTP layer (copilotHTTP bridges the two shapes);
-	// Devin's Connect transport needs a plain *http.Client.
-	copilotSignIn := copilot.New(copilotHTTP{inner: providersHTTP})
-	devinService := devin.NewSignIn(providerDirect)
-	// The browser half of the same sign-in: it trades an approved code for
-	// the session token the service above then mints JWTs from.
-	devinAuthorize := devin.NewAuthorize(providerDirect)
-	// The verifier is sealed into the state with the instance key and travels
-	// through Devin, so finishing a pasted callback needs no memory of the
-	// start and survives a restart or a different replica.
-	devinAuthorize.SetBox(sealer.Box())
+	// secret the account stores, so they are their own long-lived services:
+	// the minted bearers are cached there, not in the per-request adapters.
+	// Both send every call through the provider HTTP layer.
+	copilotSignIn := copilot.New(copilotHTTP{inner: providersHTTP}, d.getenv)
+	devinService := devin.NewSignIn()
+	// The browser half of the Devin sign-in. The verifier is sealed into the
+	// state with the instance key and travels through Devin, so finishing a
+	// pasted callback needs no memory of the start and survives a restart or a
+	// different replica.
+	devinAuthorize := devin.NewAuthorize(sealer)
 
 	// One sign-in machinery for both the routes and the adapters: Nous refresh
 	// tokens are single-use, so two instances would rotate one twice and Portal
@@ -211,7 +209,7 @@ func (d *deps) build(ctx context.Context) error {
 		NousIsSignedIn:     providers.NousIsSignIn,
 		NousPortalURL:      d.getenv("NEOROUTER_NOUS_PORTAL_URL"),
 		Copilot:            copilotSignIn,
-		Devin:              adapters.NewDevinSignIn(devinService),
+		Devin:              devinService,
 	}
 	registry, err := providers.Load(mergedFactory{factory: chatFactory}.build, d.getenv)
 	if err != nil {

@@ -1,13 +1,11 @@
 package devin
 
 import (
-	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
-	"time"
 )
 
 const quotaPath = "/exa.seat_management_pb.SeatManagementService/GetUserStatus"
@@ -26,15 +24,11 @@ type Quota struct {
 	ExtraBalanceUSD float64  `json:"extra_balance_usd"`
 }
 
-// FetchQuota asks Devin for the seat/quota status for a session token.
-// base may be empty (default host). Mirrors pi-devin-provider quota.ts.
-func FetchQuota(sessionToken, base string, client *http.Client) (*Quota, error) {
-	c := client
-	if c == nil {
-		c = &http.Client{Timeout: 10 * time.Second}
-	}
-	if strings.TrimSpace(base) == "" {
-		base = Host()
+// FetchQuota asks Devin for the seat's plan and remaining allowance for a
+// session token. base may be empty (default host).
+func FetchQuota(ctx context.Context, post Poster, sessionToken, base string) (*Quota, error) {
+	if post == nil {
+		return nil, errNoPoster
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"metadata": map[string]any{
@@ -46,20 +40,13 @@ func FetchQuota(sessionToken, base string, client *http.Client) (*Quota, error) 
 			"locale":           "en",
 		},
 	})
-	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(base, "/")+quotaPath, bytes.NewReader(payload))
+	headers := http.Header{
+		"Content-Type":             {"application/json"},
+		"Connect-Protocol-Version": {"1"},
+	}
+	raw, err := post(ctx, joinURL(base, quotaPath), payload, headers)
 	if err != nil {
 		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("connect-protocol-version", "1")
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("devin quota unreachable: %w", err)
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("devin quota request failed (%d)", resp.StatusCode)
 	}
 	var data map[string]any
 	if err := json.Unmarshal(raw, &data); err != nil {

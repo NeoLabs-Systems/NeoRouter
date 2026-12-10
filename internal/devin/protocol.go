@@ -3,32 +3,31 @@ package devin
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
-	"net/http"
 	"runtime"
 	"strings"
 
 	"github.com/google/uuid"
 )
 
-// Client identity constants, matching OMP's released Devin CLI fingerprint.
-// The backend gates router assignment and the CLI model surface on
-// ideType "chisel" — the older Windsurf identity does not reach them.
+// The client identity a chat call announces in its metadata. The backend
+// assigns its model router and the CLI model surface by ideType "chisel"; the
+// older Windsurf identity does not reach them.
 const (
-	ideName           = "devin-cli"
-	ideType           = "chisel"
-	ideVersion        = "3000.6.2"
-	extensionName     = "chisel"
-	extensionVersion  = "3000.6.2"
-	maxFramePayload   = 16 * 1024 * 1024
-	chatPath          = "/exa.api_server_pb.ApiServerService/GetChatMessage"
-	userJWTPath       = "/exa.auth_pb.AuthService/GetUserJwt"
-	discoveryPath     = "/exa.api_server_pb.ApiServerService/GetCliModelConfigs"
-	discoveryTimeoutS = 5
+	ideName          = "devin-cli"
+	ideType          = "chisel"
+	ideVersion       = "3000.6.2"
+	extensionName    = "chisel"
+	extensionVersion = "3000.6.2"
+	maxFramePayload  = 16 * 1024 * 1024
+	userJWTPath      = "/exa.auth_pb.AuthService/GetUserJwt"
+	discoveryPath    = "/exa.api_server_pb.ApiServerService/GetCliModelConfigs"
+	maxUnaryAnswer   = 5 << 20
 )
 
 // discoveryIdentity is the dev-channel identity that unlocks the full native
@@ -212,51 +211,45 @@ func BuildDiscoveryRequest(sessionToken string) []byte {
 	return message(1, encodeDiscoveryMetadata(NormalizeSessionToken(sessionToken)))
 }
 
-// GetUserJWT exchanges a session token for a short-lived user JWT against
-// the given transport base URL (empty selects the default host). It also
-// returns the server-directed chat base URL (GetUserJwtResponse field 2):
-// when present, chat traffic must go there instead of the default host.
-func GetUserJWT(sessionToken, base string, client *http.Client) (jwt, customBase string, err error) {
-	c := client
-	if c == nil {
-		c = http.DefaultClient
+// GetUserJWT exchanges a session token for a short-lived user JWT against the
+// given transport base URL (empty selects the default host). It also returns
+// the chat host the server directs this seat to (GetUserJwtResponse field 2),
+// empty when the default host serves it or the named host is not https.
+func GetUserJWT(ctx context.Context, post Poster, sessionToken, base string) (jwt, customBase string, err error) {
+	if post == nil {
+		return "", "", errNoPoster
 	}
-	if strings.TrimSpace(base) == "" {
-		base = Host()
-	}
-	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(base, "/")+userJWTPath, bytes.NewReader(BuildUserJWTRequest(sessionToken)))
+	raw, err := post(ctx, joinURL(base, userJWTPath), BuildUserJWTRequest(sessionToken), protoHeaders())
 	if err != nil {
 		return "", "", err
 	}
-	req.Header.Set("Content-Type", "application/proto")
-	req.Header.Set("connect-protocol-version", "1")
-	req.Header.Set("Accept", "*/*")
-	resp, err := c.Do(req)
+	fields, err := parseFields(raw)
 	if err != nil {
-		return "", "", fmt.Errorf("devin auth unreachable: %w", err)
+		return "", "", ErrNoJWT
 	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", "", fmt.Errorf("devin auth failed: %d %s", resp.StatusCode, truncate(string(raw), 200))
-	}
-	jwt = firstString(raw, 1)
-	if jwt == "" {
-		return "", "", fmt.Errorf("devin auth returned an empty user JWT")
-	}
-	fields, ferr := parseFields(raw)
-	if ferr == nil {
-		for _, f := range fields {
-			if f.number == 2 && f.wire == 2 {
-				if u := strings.TrimSpace(string(f.value)); u != "" {
-					customBase = strings.TrimRight(u, "/")
-				}
-				break
+	for _, f := range fields {
+		if f.wire != 2 {
+			continue
+		}
+		switch f.number {
+		case 1:
+			if jwt == "" {
+				jwt = string(f.value)
+			}
+		case 2:
+			if customBase == "" {
+				customBase = serverBase(string(f.value))
 			}
 		}
 	}
+	if jwt == "" {
+		return "", "", ErrNoJWT
+	}
 	return jwt, customBase, nil
 }
+
+// ErrNoJWT is a mint answer that carried no JWT: the seat has no API access.
+var ErrNoJWT = fmt.Errorf("Devin did not issue a session for this connection")
 
 // ---- chat request ----
 
@@ -305,9 +298,9 @@ type ChatInput struct {
 	System   string
 	Messages []WireMessage
 	Tools    []ToolDef
-	// Temperature < 0 means unset (reference default 0.4 applies).
+	// Temperature < 0 means unset (0.4 is sent).
 	Temperature float64
-	// MaxTokens <= 0 means unset (reference default 64000 applies).
+	// MaxTokens <= 0 means unset (64000 is sent).
 	MaxTokens int
 	SessionID string // fresh uuid when empty
 }
@@ -587,12 +580,4 @@ func TrailerError(payload []byte) string {
 		return ""
 	}
 	return v.Error.Message
-}
-
-func truncate(s string, n int) string {
-	s = strings.TrimSpace(s)
-	if len(s) > n {
-		return s[:n]
-	}
-	return s
 }

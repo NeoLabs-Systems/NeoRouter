@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"iter"
 	"sync"
 	"time"
@@ -11,8 +12,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
-// copilotAdapter is providers/adapters/copilot.js: GitHub Copilot through the
-// device sign-in, so the account's Copilot plan answers instead of API credit.
+// copilotAdapter is GitHub Copilot through the device sign-in, so the account's Copilot plan answers instead of API credit.
 //
 // The account secret is the GitHub access token the sign-in produced. Every call
 // first trades it for a short-lived Copilot token, because that token is what the
@@ -27,13 +27,11 @@ type copilotAdapter struct {
 	signIn CopilotSignIn
 
 	mu sync.Mutex
-	// token is the minted Copilot token of the call being made. It is a field
-	// rather than a local for the same reason the Nous adapter keeps its bearer
-	// there: the OpenAI-compatible paths read the headers synchronously.
+	// token is the Copilot token of the call being made. The adapter is built
+	// per request and the sign-in service caches the minted tokens, so this is
+	// only where the OpenAI-compatible paths read the bearer from: they read
+	// the headers synchronously.
 	token copilot.Token
-	// mintedFrom is the GitHub token the current token was minted from, so a
-	// re-keyed account mints a new one instead of reusing the old.
-	mintedFrom string
 }
 
 // msgCopilotNoSignIn is the failure of a connection with no usable sign-in.
@@ -51,66 +49,61 @@ func newCopilot(def providers.Definition, deps providers.AdapterDeps, signIn Cop
 	return adapter
 }
 
-// prepare mints or reuses the Copilot token the call needs and points the base
-// URL at the host that token names.
+// prepare gets the Copilot token the call needs and points the base URL at the
+// host that token names.
 func (a *copilotAdapter) prepare(ctx context.Context) error {
-	github := a.secret
-	if github == "" {
+	if a.secret == "" || a.signIn == nil {
 		return providers.NewError(providers.KindAuth, msgCopilotNoSignIn, providers.ErrorOptions{})
 	}
-
-	a.mu.Lock()
-	cached := a.token
-	cachedFrom := a.mintedFrom
-	a.mu.Unlock()
-
-	if cachedFrom == github && cached.Usable(time.Now()) {
-		a.applyToken(cached)
-		return nil
-	}
-
-	if a.signIn == nil {
-		return providers.NewError(providers.KindAuth, msgCopilotNoSignIn, providers.ErrorOptions{})
-	}
-	minted, err := a.signIn.ExchangeCopilotToken(ctx, github)
+	minted, err := a.signIn.ExchangeCopilotToken(ctx, a.secret)
 	if err != nil {
-		if classified := providers.AsProviderError(err); classified != nil {
-			return classified
-		}
-		kind := providers.KindAuth
-		if err != copilot.ErrNoPlan && err != copilot.ErrNoSignIn {
-			kind = providers.KindServer
-		}
-		return providers.NewError(kind, err.Error(), providers.ErrorOptions{})
+		return copilotExchangeError(err)
 	}
-
 	a.mu.Lock()
 	a.token = *minted
-	a.mintedFrom = github
 	a.mu.Unlock()
-	a.applyToken(*minted)
+	if minted.BaseURL != "" {
+		a.baseURL = minted.BaseURL
+	}
 	return nil
 }
 
-// applyToken points the OpenAI-compatible paths at the token's host.
-func (a *copilotAdapter) applyToken(token copilot.Token) {
-	a.mu.Lock()
-	a.token = token
-	a.mu.Unlock()
-	if token.BaseURL != "" {
-		a.baseURL = token.BaseURL
+// copilotExchangeError classifies a failed token exchange: a revoked sign-in
+// or a missing plan is an auth failure, GitHub limiting requests is a rate
+// limit, and anything else is what the HTTP layer made of it.
+func copilotExchangeError(err error) error {
+	switch {
+	case errors.Is(err, copilot.ErrNoSignIn), errors.Is(err, copilot.ErrNoPlan):
+		return providers.NewError(providers.KindAuth, err.Error(), providers.ErrorOptions{})
+	case errors.Is(err, copilot.ErrRateLimited):
+		return providers.NewError(providers.KindRateLimit, err.Error(), providers.ErrorOptions{})
 	}
+	if classified := providers.AsProviderError(err); classified != nil {
+		return classified
+	}
+	return providers.NewError(providers.KindServer, err.Error(), providers.ErrorOptions{})
 }
 
-// authHeaders is the minted Copilot bearer.
+// forgetOnAuth drops the cached Copilot token when the chat host refused it,
+// so the next call mints afresh.
+func (a *copilotAdapter) forgetOnAuth(err error) error {
+	if providers.KindOf(err) == providers.KindAuth && a.signIn != nil {
+		a.signIn.Forget(a.secret)
+	}
+	return err
+}
+
+// authHeaders is the minted Copilot bearer with the editor identity the host
+// expects.
 func (a *copilotAdapter) authHeaders() map[string]string {
 	a.mu.Lock()
 	token := a.token
 	a.mu.Unlock()
-	if token.Value == "" {
-		return nil
+	headers := copilot.ClientHeaders()
+	if token.Value != "" {
+		headers["Authorization"] = "Bearer " + token.Value
 	}
-	return map[string]string{"Authorization": "Bearer " + token.Value}
+	return headers
 }
 
 // Validate trades the GitHub token and reads the model listing, which is the
@@ -129,7 +122,7 @@ func (a *copilotAdapter) ListModels(ctx context.Context) ([]providers.Model, err
 	}
 	response, err := a.get(ctx, "/models", listTimeoutMS*time.Millisecond)
 	if err != nil {
-		return nil, err
+		return nil, a.forgetOnAuth(err)
 	}
 	data, _ := response.Data.(map[string]any)
 	var models []providers.Model
@@ -174,7 +167,8 @@ func (a *copilotAdapter) Chat(ctx context.Context, req json.RawMessage, call pro
 	if err := a.prepare(ctx); err != nil {
 		return nil, err
 	}
-	return a.openAICompatible.Chat(ctx, req, call)
+	result, err := a.openAICompatible.Chat(ctx, req, call)
+	return result, a.forgetOnAuth(err)
 }
 
 // Stream sends one canonical request with the minted bearer.
@@ -185,7 +179,7 @@ func (a *copilotAdapter) Stream(ctx context.Context, req json.RawMessage, call p
 			return
 		}
 		for chunk, streamErr := range a.openAICompatible.Stream(ctx, req, call) {
-			if !yield(chunk, streamErr) {
+			if !yield(chunk, a.forgetOnAuth(streamErr)) {
 				return
 			}
 		}
