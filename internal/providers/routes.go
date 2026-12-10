@@ -43,7 +43,9 @@ type routes struct {
 	mu            sync.Mutex
 	chatgptLogins map[string]pendingLogin
 	nousLogins    map[string]pendingLogin
+	copilotLogins map[string]pendingLogin
 	nousPolls     map[string]int
+	copilotPolls  map[string]int
 }
 
 // pendingLogin is a started sign-in that belongs to the space that started it.
@@ -61,7 +63,9 @@ func (s *Service) Routes(mux *http.ServeMux, deps RouteDeps) {
 		deps:          deps,
 		chatgptLogins: map[string]pendingLogin{},
 		nousLogins:    map[string]pendingLogin{},
+		copilotLogins: map[string]pendingLogin{},
 		nousPolls:     map[string]int{},
+		copilotPolls:  map[string]int{},
 	}
 	rt.importLimiter = httpserver.NewSlidingWindow(httpserver.SlidingWindowOptions{
 		Window: time.Minute,
@@ -492,6 +496,17 @@ func (rt *routes) loginRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/providers/chatgpt/login/{loginId}", rt.guard("providers.manage", rt.chatgptPoll))
 	mux.Handle("POST /api/v1/providers/nous/login", rt.guard("providers.manage", rt.nousStart))
 	mux.Handle("POST /api/v1/providers/nous/login/{loginId}", rt.guard("providers.manage", rt.nousPoll))
+	// Copilot runs GitHub's device flow, so it has the same start/poll shape.
+	mux.Handle("POST /api/v1/providers/copilot/login", rt.guard("providers.manage", rt.copilotStart))
+	mux.Handle("POST /api/v1/providers/copilot/login/{loginId}", rt.guard("providers.manage", rt.copilotPoll))
+	// Devin has no device flow: the session token is pasted and verified once.
+	mux.Handle("POST /api/v1/providers/devin/login", rt.guard("providers.manage", rt.devinConnect))
+	// The browser flow. start hands back the link to open; the callback is a GET
+	// because Devin redirects the browser to it and there is no session there.
+	mux.Handle("POST /api/v1/providers/devin/login/start", rt.guard("providers.manage", rt.devinStart))
+	// Finish: Devin sends the browser to a loopback address nothing listens on,
+	// so the person pastes it back and this trades it in.
+	mux.Handle("POST /api/v1/providers/devin/login/finish", rt.guard("providers.manage", rt.devinFinish))
 }
 
 // loginNotFound is the 404 of a sign-in this space never started.
@@ -531,11 +546,18 @@ func nousSignInError(err error) error {
 	if classified == nil {
 		return err
 	}
+	return signInFailed("NOUS_SIGN_IN_FAILED", classified.Kind == KindAuth, classified.Message)
+}
+
+// signInFailed is a sign-in that did not finish, as the person should see it: a
+// 400 when it was refused (by the person, or by the provider judging the
+// account), a 502 when the provider failed to answer.
+func signInFailed(code string, refused bool, message string) error {
 	status := http.StatusBadGateway
-	if classified.Kind == KindAuth {
+	if refused {
 		status = http.StatusBadRequest
 	}
-	return httpserver.New(status, "NOUS_SIGN_IN_FAILED", classified.Message)
+	return httpserver.New(status, code, message)
 }
 
 // secretInput is a patch that only replaces a connection's key.

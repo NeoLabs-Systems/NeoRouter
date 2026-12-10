@@ -135,7 +135,7 @@ func (rt *routes) nousStart(w http.ResponseWriter, r *http.Request) {
 		actorID:   space.ActorID,
 		accountID: body.AccountID,
 	})
-	rt.forgetPoll(login.LoginID)
+	rt.forgetPoll(rt.nousPolls, login.LoginID)
 	httpx.WriteJSON(w, http.StatusOK, login)
 }
 
@@ -165,17 +165,17 @@ func (rt *routes) nousPoll(w http.ResponseWriter, r *http.Request) {
 		}
 		// slow_down: the Portal asked for a longer interval, so the app must wait.
 		if result.Status == "slow_down" {
-			rt.slowDown(loginID)
+			rt.slowDown(rt.nousPolls, loginID)
 		}
 		status := result.Status
 		if status == "slow_down" {
 			status = "pending"
 		}
-		httpx.WriteJSON(w, http.StatusOK, nousPendingBody{Status: status, Interval: rt.pollInterval(loginID)})
+		httpx.WriteJSON(w, http.StatusOK, nousPendingBody{Status: status, Interval: rt.pollInterval(rt.nousPolls, loginID)})
 		return
 	}
 	rt.forgetLogin(rt.nousLogins, loginID)
-	rt.forgetPoll(loginID)
+	rt.forgetPoll(rt.nousPolls, loginID)
 	account, err := rt.signInAccount(r, pending, result.Secret, "nous", "paid")
 	if err != nil {
 		httpserver.WriteError(w, r, rt.Log, err)
@@ -209,23 +209,25 @@ func (rt *routes) signInAccount(r *http.Request, pending pendingLogin, secret, d
 	return created.Account, nil
 }
 
-// slowDown records that the Portal asked for a longer polling interval, five
-// seconds at a time.
-func (rt *routes) slowDown(loginID string) {
+// slowDown records that a device sign-in's provider asked for a longer polling
+// interval, five seconds at a time. It starts at ten seconds because a
+// provider's first answer to a fast poll is a slowdown, not a state change.
+// polls is the sign-in's own interval map (Nous or Copilot).
+func (rt *routes) slowDown(polls map[string]int, loginID string) {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	rt.nousPolls[loginID] += 5
-	if rt.nousPolls[loginID] < 10 {
-		rt.nousPolls[loginID] = 10
+	polls[loginID] += 5
+	if polls[loginID] < 10 {
+		polls[loginID] = 10
 	}
 }
 
-// pollInterval is the interval a client should use, nil when the Portal never
+// pollInterval is the interval a client should use, nil when the provider never
 // asked for one.
-func (rt *routes) pollInterval(loginID string) *int {
+func (rt *routes) pollInterval(polls map[string]int, loginID string) *int {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	value, ok := rt.nousPolls[loginID]
+	value, ok := polls[loginID]
 	if !ok {
 		return nil
 	}
@@ -233,8 +235,8 @@ func (rt *routes) pollInterval(loginID string) *int {
 }
 
 // forgetPoll drops a slowed-down interval.
-func (rt *routes) forgetPoll(loginID string) {
+func (rt *routes) forgetPoll(polls map[string]int, loginID string) {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	delete(rt.nousPolls, loginID)
+	delete(polls, loginID)
 }
