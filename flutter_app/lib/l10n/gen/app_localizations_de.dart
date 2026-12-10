@@ -662,7 +662,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get markFixedDone =>
-      'Neuer Anfang: NeoRouter hat die Pausen vergessen und versucht diese Verbindung wieder.';
+      'Neuer Anfang: NeoRouter hat die Pausen und aufgebrauchten Limits vergessen, die Limits neu gelesen und versucht diese Verbindung wieder.';
 
   @override
   String markFixedStillFailing(String message) {
@@ -2721,6 +2721,270 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get learnedFoundTitle => 'Selbst herausgefunden';
+
+  @override
+  String get learnedRhythmTitle => 'Ihr Wochenrhythmus';
+
+  @override
+  String get learnedRhythmHelp =>
+      'Wann Sie Anfragen senden, gelernt aus den letzten zwei Wochen. Gratis-Limits werden so eingeteilt, dass sie für Ihre Stoßzeiten reichen.';
+
+  @override
+  String learnedRhythmPeak(String when) {
+    return 'Am meisten los: $when';
+  }
+
+  @override
+  String learnedRhythmCell(String when, String share) {
+    return '$when: $share Ihrer Anfragen';
+  }
+
+  @override
+  String get learnedRhythmQuiet => 'Ruhig';
+
+  @override
+  String get learnedRhythmBusy => 'Viel los';
+
+  @override
+  String get learnedRhythmNow => 'Jetzt';
+
+  @override
+  String get learnedRaceTitle => 'Wie lange eine Antwort dauert';
+
+  @override
+  String get learnedRaceHelp =>
+      'Eine typische Anfrage von Ihnen, berechnet aus den Streaming-Messungen jedes Modells: das Warten auf das erste Wort, dann das Schreiben. Das Routing bevorzugt Modelle, die früher fertig sind.';
+
+  @override
+  String get learnedRaceTypical => 'Typisch';
+
+  @override
+  String learnedRaceTokens(String tokens) {
+    return 'Etwa $tokens Tokens Antwort';
+  }
+
+  @override
+  String get learnedRaceGuess =>
+      'Noch zu wenig Verlauf, daher mit einer allgemeinen Antwortlänge.';
+
+  @override
+  String get learnedRaceReplay => 'Nochmal';
+
+  @override
+  String get learnedRaceFirstWord => 'Warten auf das erste Wort';
+
+  @override
+  String get learnedRaceWriting => 'Schreiben';
+
+  @override
+  String learnedRaceDetail(String first, String tps, String sure) {
+    return '$first bis zum ersten Wort, dann $tps Tokens pro Sekunde · $sure sicher';
+  }
+
+  @override
+  String get learnedRaceEmpty =>
+      'Gestreamte Antworten zeigen, wie schnell jedes Modell schreibt. Noch nichts gemessen.';
+
+  @override
+  String get learnedMemoryTitle => 'Wie es vergisst';
+
+  @override
+  String learnedMemoryHelp(String hours) {
+    return 'Neue Antworten zählen am meisten. Nach $hours Stunden zählt eine Antwort nur noch halb, so kann sich ein Modell, das gestern versagt hat, wieder hocharbeiten.';
+  }
+
+  @override
+  String get learnedMemoryAge => 'Seit der letzten Antwort';
+
+  @override
+  String get learnedMemoryWeight => 'Zählt noch';
+
+  @override
+  String learnedMemoryDot(String name, String ago, String weight) {
+    return '$name: letzte Antwort $ago, zählt $weight';
+  }
+
+  @override
+  String learnedMemoryHours(String hours) {
+    return '$hours Std.';
+  }
+
+  @override
+  String get learnedAdvancedTitle => 'Erweitert';
+
+  @override
+  String get learnedAdvancedHint => 'Die Rohdaten hinter den Diagrammen';
+
+  @override
+  String get learnedSpeedMapTitle => 'Tempo-Karte';
+
+  @override
+  String get learnedSpeedMapHelp =>
+      'Jeder Punkt ist ein Modell. Weiter links beginnt früher, weiter oben schreibt schneller. Größere Punkte haben mehr Messungen, blasse wenige oder alte.';
+
+  @override
+  String get learnedSpeedMapX => 'Zeit bis zum ersten Token';
+
+  @override
+  String get learnedSpeedMapY => 'Tokens pro Sekunde';
+
+  @override
+  String get learnedForecastTitle => 'Erwartete Antwortlänge';
+
+  @override
+  String get learnedForecastHelp =>
+      'Erwartete Tokens der Antwort, nach Art der Arbeit und Prompt-Länge. Blasse Felder beruhen auf wenigen Antworten und stützen sich auf die allgemeinere Schätzung.';
+
+  @override
+  String get learnedForecastAny => 'Jede Art';
+
+  @override
+  String learnedForecastUpTo(String tokens) {
+    return '≤ $tokens';
+  }
+
+  @override
+  String get learnedForecastPrompt => 'Prompt-Tokens';
+
+  @override
+  String learnedForecastFooter(String samples, String sure) {
+    return '$samples gewichtete Antworten · $sure Vertrauen';
+  }
+
+  @override
+  String learnedForecastCell(String tokens, String samples) {
+    return '$tokens Tokens aus $samples gewichteten Antworten';
+  }
+
+  @override
+  String get learnedTableTitle => 'Pro Modell';
+
+  @override
+  String get learnedColModel => 'Modell';
+
+  @override
+  String get learnedColWorked => 'Geklappt';
+
+  @override
+  String get learnedColAnswers => 'Antworten';
+
+  @override
+  String get learnedColLatency => 'Latenz';
+
+  @override
+  String get learnedColFirst => 'Erstes Token';
+
+  @override
+  String get learnedColTps => 'Tokens/s';
+
+  @override
+  String get learnedColSure => 'Vertrauen';
+
+  @override
+  String get learnedColLast => 'Zuletzt';
+
+  @override
+  String get learnedTableHint =>
+      'Antworten sind gewichtet: ältere zählen weniger.';
+
+  @override
+  String get learnedSettingsTitle => 'Gedächtnis';
+
+  @override
+  String get learnedSetOutcome => 'Eine Antwort zählt halb nach';
+
+  @override
+  String get learnedSetPenalty =>
+      'Eine kurze Störung verblasst zur Hälfte nach';
+
+  @override
+  String get learnedSetWindow =>
+      'Rhythmus und Antwortlängen stammen aus den letzten';
+
+  @override
+  String get learnedSetDemandHalf => 'Ältere Anfragen zählen halb nach';
+
+  @override
+  String get learnedSetPrior =>
+      'Antworten, ab denen eigene Zahlen die allgemeine Schätzung überwiegen';
+
+  @override
+  String get learnedSetMin => 'Antworten, bevor es überhaupt vorhersagt';
+
+  @override
+  String get learnedSetBlend =>
+      'Gewicht Ihres Rhythmus gegenüber einer gleichmäßigen Woche';
+
+  @override
+  String learnedMinutes(String minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String learnedDays(String days) {
+    return '$days Tage';
+  }
+
+  @override
+  String get learnedHoursTitle => 'Wann Modelle am schnellsten sind';
+
+  @override
+  String get learnedHoursHelp =>
+      'Tempo zu jeder Stunde Ihres Tages im Vergleich zum eigenen Durchschnitt des Modells. Wählt das Routing jetzt ein Modell, rechnet es mit diesem Muster.';
+
+  @override
+  String get learnedHoursFaster => 'Schneller als sonst';
+
+  @override
+  String get learnedHoursSlower => 'Langsamer als sonst';
+
+  @override
+  String get learnedHoursNow => 'jetzt';
+
+  @override
+  String learnedHoursCell(String model, String hour, String change) {
+    return '$model um $hour: $change';
+  }
+
+  @override
+  String learnedHoursFasterBy(String percent) {
+    return '$percent schneller als sonst';
+  }
+
+  @override
+  String learnedHoursSlowerBy(String percent) {
+    return '$percent langsamer als sonst';
+  }
+
+  @override
+  String get learnedHoursUsual => 'so schnell wie sonst';
+
+  @override
+  String get learnedValueTitle => 'Den Preis wert';
+
+  @override
+  String get learnedValueHelp =>
+      'Ein teureres Modell muss klar besser sein, um einem günstigeren vorgezogen zu werden. Je größer der Preisunterschied, desto größer der nötige Vorsprung.';
+
+  @override
+  String learnedValuePrice(String ratio) {
+    return '$ratio× so teuer';
+  }
+
+  @override
+  String get learnedValueFree => 'Bezahlt statt kostenlos';
+
+  @override
+  String learnedValueNeeds(String percent) {
+    return '$percent besser';
+  }
+
+  @override
+  String get learnedValueStyle =>
+      'Bei „Am klügsten“ reicht ein kleinerer Vorsprung. Bei einfachen Prompts muss er größer sein.';
+
+  @override
+  String get learnedSetHourHalf => 'Halbwertszeit des Tempos je Stunde';
 
   @override
   String learnedLimitRpm(String name, String value) {
@@ -5811,318 +6075,61 @@ class AppL10nDe extends AppL10n {
   String get lmTab => 'Lokale Modelle';
 
   @override
-  String get lmIntro =>
-      'Lassen Sie KI-Modelle auf diesem Server laufen. NeoRouter zeigt, was passt, lädt es herunter, hält es am Laufen und behebt Probleme selbst.';
+  String get lmExternalTitle => 'Lokale Modelle extern hosten';
 
   @override
-  String get lmThisServer => 'Dieser Server';
+  String get lmExternalHint =>
+      'NeoRouter verbindet sich mit lokalen Modellservern, statt Modelle selbst zu hosten. Starten Sie Ihre Modelle mit Ollama, LM Studio oder einem OpenAI-kompatiblen Server und verbinden Sie sie hier.';
 
   @override
-  String get lmProcessor => 'Prozessor';
+  String get lmConnectOllama => 'Ollama';
 
   @override
-  String lmProcessorValue(String name, String cores) {
-    return '$name · $cores Kerne';
-  }
+  String get lmConnectOllamaHint =>
+      'Lokalen oder entfernten Ollama-Server verbinden.';
 
   @override
-  String get lmMemory => 'Arbeitsspeicher';
+  String get lmConnectLmStudio => 'LM Studio';
 
   @override
-  String lmMemoryModels(String size) {
-    return 'Lokale Modelle: $size';
-  }
+  String get lmConnectLmStudioHint => 'Lokalen LM-Studio-Server verbinden.';
 
   @override
-  String lmMemoryOthers(String size) {
-    return 'Alles andere: im Schnitt etwa $size';
-  }
+  String get lmConnectLlamaCppHint =>
+      'Einen llama-server aus llama.cpp verbinden.';
 
   @override
-  String get lmMemoryMeasuring => 'Alles andere: wird noch gemessen';
+  String get lmConnectVllmHint =>
+      'Einen vLLM-Server auf Ihrer eigenen GPU verbinden.';
 
   @override
-  String lmMemoryFree(String size) {
-    return 'Frei für Modelle: $size';
-  }
+  String get lmConnectMlxHint =>
+      'mlx_lm.server auf einem Mac mit Apple Silicon verbinden.';
 
   @override
-  String get lmMemoryLimited => 'Durch den Container begrenzt.';
+  String get lmConnectJanHint =>
+      'Den lokalen Server der Jan-Desktop-App verbinden.';
 
   @override
-  String get lmGraphics => 'Grafik';
+  String get lmConnectLlamafileHint =>
+      'Eine mit --server gestartete llamafile verbinden.';
 
   @override
-  String lmGraphicsValue(String name, String memory) {
-    return '$name · $memory nutzbar';
-  }
+  String get lmConnectKoboldCppHint => 'Einen KoboldCpp-Server verbinden.';
 
   @override
-  String get lmNoGraphics =>
-      'Keine gefunden. Modelle laufen auf dem Prozessor.';
+  String get lmConnectGpt4AllHint =>
+      'Den lokalen API-Server der GPT4All-App verbinden.';
 
   @override
-  String get lmDisk => 'Freier Speicherplatz';
+  String get lmConnectCustomOpenAi => 'Eigene OpenAI-kompatible API';
 
   @override
-  String get lmTextUnsupported =>
-      'Text-, Sicherheits- und Embedding-Modelle brauchen macOS oder Linux. Sprach- und Transkriptionsmodelle laufen hier.';
+  String get lmConnectCustomOpenAiHint =>
+      'LocalAI oder einen anderen OpenAI-kompatiblen Endpunkt verbinden.';
 
   @override
-  String get lmInstalledTitle => 'Ihre Modelle';
-
-  @override
-  String get lmInstalledEmpty =>
-      'Noch keine Modelle. Wählen Sie unten eins aus: NeoRouter lädt es herunter und startet es für Sie.';
-
-  @override
-  String get lmRunning => 'Läuft';
-
-  @override
-  String get lmRunningGpu => 'Läuft auf der Grafikkarte';
-
-  @override
-  String get lmRunningCpu => 'Läuft auf dem Prozessor';
-
-  @override
-  String get lmStarting => 'Wird gestartet …';
-
-  @override
-  String get lmRestarting => 'Startet nach einem Problem neu …';
-
-  @override
-  String get lmStopped => 'Gestoppt';
-
-  @override
-  String get lmPreparing => 'Wird vorbereitet …';
-
-  @override
-  String lmDownloading(String done, String total) {
-    return 'Wird heruntergeladen · $done von $total';
-  }
-
-  @override
-  String lmGettingEngine(String done, String total) {
-    return 'Engine wird eingerichtet · $done von $total';
-  }
-
-  @override
-  String get lmChecking => 'Dateien werden geprüft …';
-
-  @override
-  String lmDownloadFailed(String reason) {
-    return 'Download abgebrochen. $reason';
-  }
-
-  @override
-  String lmFailed(String reason) {
-    return 'Gestoppt. $reason';
-  }
-
-  @override
-  String get lmProblemMemory =>
-      'Nicht genug freier Speicher: stoppen Sie zuerst ein anderes Modell.';
-
-  @override
-  String get lmProblemDisk => 'Nicht genug freier Speicherplatz.';
-
-  @override
-  String get lmProblemCrashed =>
-      'Es ist immer wieder unerwartet stehen geblieben. Reparieren prüft die Dateien und startet es neu.';
-
-  @override
-  String get lmProblemNotAnswering =>
-      'Es hat nicht mehr geantwortet. Reparieren prüft die Dateien und startet es neu.';
-
-  @override
-  String get lmProblemStart =>
-      'Es ließ sich nicht starten. Reparieren prüft die Dateien und startet es neu.';
-
-  @override
-  String get lmProblemDownload =>
-      'Prüfen Sie die Internetverbindung und versuchen Sie es erneut.';
-
-  @override
-  String get lmRepair => 'Reparieren';
-
-  @override
-  String get lmRemove => 'Entfernen';
-
-  @override
-  String get lmCancelDownload => 'Download abbrechen';
-
-  @override
-  String lmRemoveTitle(String name) {
-    return '$name entfernen?';
-  }
-
-  @override
-  String get lmRemoveConfirm =>
-      'Die Dateien werden von diesem Server gelöscht. Sie können es jederzeit wieder installieren.';
-
-  @override
-  String get lmAccessTitle => 'Wer sie nutzen darf';
-
-  @override
-  String get lmAccessEveryone => 'Alle auf diesem Server';
-
-  @override
-  String get lmAccessHint =>
-      'Aus: nur Admins. An: alle können „NeoRouter Local“ unter Verbindungen hinzufügen. Alle Anfragen teilen sich diesen Rechner.';
-
-  @override
-  String get lmAddTitle => 'Modell hinzufügen';
-
-  @override
-  String get lmAddHint =>
-      'Passend für diesen Server ausgewählt. Die Größe ist der Download; Speicher ist, was das Modell im Betrieb braucht.';
-
-  @override
-  String get lmKindAll => 'Alle';
-
-  @override
-  String get lmKindChat => 'Text';
-
-  @override
-  String get lmKindModeration => 'Sicherheit';
-
-  @override
-  String get lmKindEmbedding => 'Embeddings';
-
-  @override
-  String get lmKindTranscription => 'Transkription';
-
-  @override
-  String get lmKindSpeech => 'Sprachausgabe';
-
-  @override
-  String get lmRatingGreat => 'Läuft sehr gut';
-
-  @override
-  String get lmRatingGood => 'Läuft gut';
-
-  @override
-  String get lmRatingSlow => 'Läuft, aber langsam';
-
-  @override
-  String get lmRatingTight => 'Speicher knapp';
-
-  @override
-  String get lmRatingTooBig => 'Braucht mehr Speicher';
-
-  @override
-  String get lmRatingUnsupported => 'Nicht auf diesem System';
-
-  @override
-  String lmSizes(String download, String memory) {
-    return '$download · braucht $memory Speicher';
-  }
-
-  @override
-  String lmSizesMeasured(String download, String memory) {
-    return '$download · brauchte hier $memory';
-  }
-
-  @override
-  String get lmTightHint =>
-      'Passt auf diesen Server, aber andere Programme belegen hier meist so viel Speicher, dass es eventuell nicht startet.';
-
-  @override
-  String get lmRecommended => 'Empfohlen';
-
-  @override
-  String get lmReadsImages => 'Liest Bilder';
-
-  @override
-  String get lmManyLanguages => 'Viele Sprachen';
-
-  @override
-  String get lmInstall => 'Installieren';
-
-  @override
-  String get lmInstalled => 'Installiert';
-
-  @override
-  String get lmNoDisk => 'Zu wenig Speicherplatz';
-
-  @override
-  String lmInstallTitle(String name) {
-    return '$name installieren?';
-  }
-
-  @override
-  String lmInstallConfirm(String size) {
-    return 'NeoRouter lädt etwa $size herunter und startet das Modell, sobald es bereit ist. Sie können in der Zwischenzeit weiterarbeiten.';
-  }
-
-  @override
-  String lmShowTooBig(String count) {
-    return '$count weitere anzeigen, die einen größeren Server brauchen';
-  }
-
-  @override
-  String get lmHideTooBig => 'Modelle ausblenden, die nicht passen';
-
-  @override
-  String get lmTurnOff => 'Ausschalten';
-
-  @override
-  String get lmLeftSeconds => 'noch unter einer Minute';
-
-  @override
-  String lmLeftMinutes(String count) {
-    return 'noch etwa $count Min.';
-  }
-
-  @override
-  String lmLeftHours(String hours, String minutes) {
-    return 'noch etwa $hours Std. $minutes Min.';
-  }
-
-  @override
-  String get lmStarterTitle => 'Schnellstart';
-
-  @override
-  String lmStarterHint(String models, String size) {
-    return '$models, passend für diesen Server. Lädt $size herunter und startet von selbst.';
-  }
-
-  @override
-  String get lmStarterInstall => 'Alle installieren';
-
-  @override
-  String get lmDetails => 'Details';
-
-  @override
-  String get lmLess => 'Weniger';
-
-  @override
-  String get lmLanguages => 'Sprachen';
-
-  @override
-  String get lmLicense => 'Lizenz';
-
-  @override
-  String get lmErrTooBig =>
-      'Dieser Server hat nicht genug Speicher für dieses Modell.';
-
-  @override
-  String get lmErrNoDisk =>
-      'Für dieses Modell ist nicht genug Speicherplatz frei.';
-
-  @override
-  String get lmErrUnsupported =>
-      'Dieses System kann dieses Modell nicht ausführen.';
-
-  @override
-  String get lmErrInstalled => 'Dieses Modell ist bereits installiert.';
-
-  @override
-  String get lmErrNoStarter =>
-      'Auf diesen Server passt kein Schnellstart-Paket.';
-
-  @override
-  String get lmNothingFits => 'Davon passt nichts auf diesen Server.';
+  String get lmConnectButton => 'Provider hinzufügen';
 
   @override
   String get routingGroups => 'Routing-Gruppen';
@@ -6972,4 +6979,127 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get privacyLabelShort => 'Datenschutz';
+
+  @override
+  String get assistTitle => 'Assistent';
+
+  @override
+  String get assistSubtitle => '/ neorouter';
+
+  @override
+  String get assistMorning => 'Guten Morgen';
+
+  @override
+  String get assistAfternoon => 'Guten Tag';
+
+  @override
+  String get assistEvening => 'Guten Abend';
+
+  @override
+  String get assistIntro =>
+      'Fragen Sie zu NeoRouter oder Ihrer Einrichtung. Ich kann auch Dinge für Sie einrichten: Jede Änderung wartet auf Ihr OK.';
+
+  @override
+  String get assistPlaceholder =>
+      'Fragen Sie oder sagen Sie, was ich einrichten soll …';
+
+  @override
+  String get assistStatus => 'auto:smart · Änderungen brauchen Ihr OK';
+
+  @override
+  String get assistSendHint => '↵ zum Senden';
+
+  @override
+  String get assistOpen => 'Assistent';
+
+  @override
+  String get assistNewChat => 'Neuer Chat';
+
+  @override
+  String get assistThinking => 'Denkt nach …';
+
+  @override
+  String assistSteps(String count) {
+    return '$count Schritte';
+  }
+
+  @override
+  String get assistWaiting => 'Wartet auf Ihr OK:';
+
+  @override
+  String get assistAllow => 'Einmal erlauben';
+
+  @override
+  String get assistNotNow => 'Jetzt nicht';
+
+  @override
+  String get assistCopied => 'Kopiert';
+
+  @override
+  String get assistFailed =>
+      'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get assistMessage => 'Nachricht';
+
+  @override
+  String get assistSend => 'Senden';
+
+  @override
+  String get assistShownOnce =>
+      'Nur einmal angezeigt und nicht mehr sichtbar. Erstellen Sie einen neuen Key, falls er verloren ist.';
+
+  @override
+  String get assistStepDone => 'Fertig';
+
+  @override
+  String get assistStepRunning => 'Läuft';
+
+  @override
+  String get assistStepFailed => 'Fehlgeschlagen';
+
+  @override
+  String get assistStepNeedsOk => 'Braucht OK';
+
+  @override
+  String get assistApproved => 'Erlaubt';
+
+  @override
+  String get assistDeclined => 'Abgelehnt';
+
+  @override
+  String get assistStopped => 'Angehalten.';
+
+  @override
+  String get assistLimit =>
+      'Das waren zu viele Schritte. Fragen Sie in kleineren Teilen erneut.';
+
+  @override
+  String get keyAssistant => 'Vom Assistenten genutzt';
+
+  @override
+  String get assistStartProvider => 'Welche Anbieter sollte ich hinzufügen?';
+
+  @override
+  String get assistStartProviderHint =>
+      'Kostenlos, privat oder schnell: passend zu Ihrem Bestand';
+
+  @override
+  String get assistStartKey => 'Einen Key für eine App erstellen';
+
+  @override
+  String get assistStartKeyHint => 'Cursor, Open WebUI, eigene Skripte';
+
+  @override
+  String get assistStartBest =>
+      'Welche Modelle funktionieren für mich am besten?';
+
+  @override
+  String get assistStartBestHint => 'Aus Ihren eigenen Nutzungsdaten';
+
+  @override
+  String get assistStartFailed => 'Warum sind Anfragen fehlgeschlagen?';
+
+  @override
+  String get assistStartFailedHint => 'Fehler nach Ursache gruppiert';
 }

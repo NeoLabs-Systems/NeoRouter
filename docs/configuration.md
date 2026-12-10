@@ -73,7 +73,7 @@ deadlines must be in the future. Key responses include `expiresAt` and `expired`
 | `NEOROUTER_ROUTING_HEDGING` | `true` | Race a second free model when one is slower than usual. |
 | `NEOROUTER_ROUTING_MAX_PARALLEL` | `3` | Attempts that may run at once for one request. |
 | `NEOROUTER_ROUTING_HEDGE_UNMEASURED_MS` | `10000` | Hedge delay for models without latency history. |
-| `NEOROUTER_ROUTING_QUEUE_WAIT_MS` | `45000` | How long a request waits when every candidate is temporarily rate limited. |
+| `NEOROUTER_ROUTING_QUEUE_WAIT_MS` | `90000` | How long a request waits when every candidate is temporarily busy or rate limited. |
 
 ## Background jobs
 

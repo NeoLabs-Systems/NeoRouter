@@ -54,6 +54,8 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   late _ProvidersTab _tab = widget.controller.savedTab('providers', _ProvidersTab.values, _ProvidersTab.connected);
   // Opened for one connection ("Fix" on the home screen): shown, marked, and its key form opened if the key was refused.
   String? _focus;
+  // Opened to add a specific provider directly (e.g. Ollama / LM Studio / Custom OpenAI from Admin -> Local models).
+  String? _pendingAddProvider;
   String? _highlight;
   final Map<String, GlobalKey> _rowKeys = <String, GlobalKey>{};
 
@@ -61,9 +63,31 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   void initState() {
     super.initState();
     _focus = widget.controller.takeFocusAccount();
-    if (_focus != null) _tab = _ProvidersTab.connected;
-    _load().then((_) => _showFocus());
+    _pendingAddProvider = widget.controller.takePendingAddProvider();
+    if (_focus != null || _pendingAddProvider != null) _tab = _ProvidersTab.connected;
+    _load().then((_) {
+      _showFocus();
+      _openPendingAddProvider();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showOAuthResult());
+  }
+
+  Future<void> _openPendingAddProvider() async {
+    final definitionId = _pendingAddProvider;
+    if (definitionId == null || !mounted) return;
+    _pendingAddProvider = null;
+    if (!widget.controller.can('providers.manage')) return;
+    final definition = _definitions.where((item) => item.id == definitionId).firstOrNull;
+    if (definition == null) return;
+    final added = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ProviderForm(controller: widget.controller, definition: definition),
+    );
+    if (added != null && mounted) {
+      showSnack(context, added);
+      await _load();
+    }
   }
 
   // Scrolls to the connection, marks it for a moment and, when its key was

@@ -446,6 +446,287 @@
     "quirks": {}
   },
   {
+    "id": "vercel",
+    "label": "Vercel AI Gateway",
+    "description": "One key for hundreds of models; a monthly free credit covers a set of them.",
+    "category": "aggregator",
+    "website": "https://vercel.com/ai-gateway",
+    "keyUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://ai-gateway.vercel.sh/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "checkedAt": "2026-12-08",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "source": "https://vercel.com/docs/ai-gateway/pricing",
+      "note": "Every team gets a monthly free credit (about 5 USD) for the free-tier models; Vercel may ask for a payment method first. Buying credits moves the team to the paid tier and the monthly credit stops."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "zero",
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "iso27001",
+        "hipaa",
+        "gdpr"
+      ],
+      "policyUrl": "https://vercel.com/docs/ai-gateway/faq",
+      "notes": "Vercel does not train on prompts and deletes them when the request ends; the upstream provider’s own policy still applies, and forcing zero-retention routing needs paid credits."
+    }
+  },
+  {
+    "id": "sambanova",
+    "label": "SambaNova Cloud",
+    "description": "Fast open models on SambaNova chips; a free tier until you add a payment method.",
+    "category": "free",
+    "website": "https://cloud.sambanova.ai",
+    "keyUrl": "https://cloud.sambanova.ai/apis",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://api.sambanova.ai/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "checkedAt": "2026-12-08",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "source": "https://docs.sambanova.ai/docs/en/models/rate-limits",
+      "note": "Free tier while no payment method is linked: 20 requests a minute, 20 a day and 200K tokens a day per model. Linking a card moves the account to the Developer tier."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {
+        "rpm": 20,
+        "rpd": 20,
+        "tpd": 200000
+      },
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "compliance": [
+        "soc2",
+        "iso27001"
+      ],
+      "policyUrl": "https://sambanova.ai/data-processing-agreement-sambanova",
+      "notes": "Does not train on customer data; prompts and outputs are kept up to 30 days for security and abuse monitoring."
+    }
+  },
+  {
+    "id": "ai21",
+    "label": "AI21 Labs",
+    "description": "Jamba models with long context; a short trial credit, then pay as you go.",
+    "category": "paid",
+    "website": "https://www.ai21.com",
+    "keyUrl": "https://studio.ai21.com/account/api-key",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://api.ai21.com/studio/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "checkedAt": "2026-12-08",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "source": "https://www.ai21.com/pricing/",
+      "note": "A one-time trial of 10 USD for 7 days, no card needed; then prepaid. Only the Jamba models."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {
+        "rpm": 200
+      },
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "global",
+      "compliance": [
+        "soc2",
+        "iso27001",
+        "gdpr"
+      ],
+      "policyUrl": "https://www.ai21.com/privacy-policy/",
+      "notes": "Based in Israel. Does not train its general models on API inputs or outputs; how long prompts are kept is not published."
+    }
+  },
+  {
+    "id": "nscale",
+    "label": "Nscale",
+    "description": "European-run serverless open models, chat and images; prepaid credits.",
+    "category": "paid",
+    "website": "https://www.nscale.com",
+    "keyUrl": "https://console.nscale.com",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://inference.api.nscale.com/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "checkedAt": "2026-12-08",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "source": "https://docs.nscale.com/docs/manage/credit.md",
+      "note": "Prepaid credits; early users may get a small promotional credit. No published rate limits."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "unknown",
+      "jurisdiction": "global",
+      "compliance": [
+        "gdpr"
+      ],
+      "policyUrl": "https://www.nscale.com/policies/privacy-policy",
+      "notes": "UK company with data centres in Norway, the UK, Iceland, Portugal and the US. Says it does not log or train on request content, but its terms do not cover prompts."
+    }
+  },
+  {
     "id": "cerebras",
     "label": "Cerebras",
     "description": "Wafer-scale inference, very high tokens per second.",
@@ -1371,7 +1652,8 @@
     ],
     "media": {
       "speech": "https://{model}.endpoints.kepler.ai.cloud.ovh.net/api/v1/tts/text_to_audio",
-      "transcribe": "/audio/transcriptions"
+      "transcribe": "/audio/transcriptions",
+      "generateImage": "/images/generations"
     },
     "live": [],
     "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
@@ -1654,7 +1936,15 @@
       },
       "plainHeaderMetric": "rpm"
     },
-    "quirks": {}
+    "quirks": {
+      "reasoningEfforts": [
+        "low",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "reasoningEffortFallback": "high"
+    }
   },
   {
     "id": "ollama",
@@ -1750,6 +2040,398 @@
       "alwaysFree": [],
       "trustListingFree": true,
       "note": "Free only for a server on this machine or your private network; a public host such as ollama.com may charge."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "llamacpp",
+    "label": "llama.cpp server (local)",
+    "description": "Models served by llama-server from llama.cpp on your network.",
+    "category": "local",
+    "website": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:8080/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "jan",
+    "label": "Jan (local)",
+    "description": "Models served by the Jan desktop app on your network.",
+    "category": "local",
+    "website": "https://jan.ai",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:1337/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "vllm",
+    "label": "vLLM (local)",
+    "description": "Models served by vLLM on your own GPU server.",
+    "category": "local",
+    "website": "https://docs.vllm.ai",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:8000/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "mlx",
+    "label": "MLX (local)",
+    "description": "Models served by mlx_lm.server on an Apple Silicon Mac.",
+    "category": "local",
+    "website": "https://github.com/ml-explore/mlx-lm",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:8080/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "llamafile",
+    "label": "llamafile (local)",
+    "description": "A single-file model and runtime from Mozilla, run with --server.",
+    "category": "local",
+    "website": "https://github.com/Mozilla-Ocho/llamafile",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:8080/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "koboldcpp",
+    "label": "KoboldCpp (local)",
+    "description": "A single-file llama.cpp server tuned for long-form writing.",
+    "category": "local",
+    "website": "https://github.com/LostRuins/koboldcpp",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:5001/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {
+      "timeoutMs": 600000
+    }
+  },
+  {
+    "id": "gpt4all",
+    "label": "GPT4All (local)",
+    "description": "Models served by the GPT4All desktop app’s local API server.",
+    "category": "local",
+    "website": "https://www.nomic.ai/gpt4all",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "http://127.0.0.1:4891/v1",
+    "editableBaseUrl": true,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": true,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "free_tier",
+      "freeTierAll": true,
+      "freeTierModels": [],
+      "localOnly": true,
+      "keylessOnly": false,
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Free only for a server on this machine or your private network."
     },
     "limits": {
       "pool": "model",
@@ -2015,65 +2697,6 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {}
-  },
-  {
-    "id": "neorouter_local",
-    "label": "NeoRouter Local",
-    "description": "Models running on this server, managed by your admin.",
-    "category": "local",
-    "adapter": "local_runtime",
-    "capabilities": [
-      "chat"
-    ],
-    "media": {
-      "embed": true,
-      "speech": true,
-      "transcribe": true
-    },
-    "live": [],
-    "baseUrl": "",
-    "editableBaseUrl": false,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": true,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Runs on this server: requests cost nothing."
-    },
-    "limits": {
-      "pool": "model",
-      "account": {},
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {
-      "timeoutMs": 600000
-    }
   },
   {
     "id": "nous",
@@ -4876,7 +5499,9 @@
     "capabilities": [
       "chat"
     ],
-    "media": {},
+    "media": {
+      "generateImage": "/images/generations"
+    },
     "live": [],
     "baseUrl": "https://apihub.agnes-ai.com/v1",
     "editableBaseUrl": false,

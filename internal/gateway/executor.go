@@ -7,9 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"math/rand"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -85,6 +87,43 @@ func noAnswer(finishReason string) *providers.ProviderError {
 		return providers.NewError(providers.KindTruncated, "The model used the whole max_tokens budget before answering.", providers.ErrorOptions{})
 	}
 	return providers.NewError(providers.KindEmpty, "The provider returned no answer.", providers.ErrorOptions{})
+}
+
+// notJSON is the failure of a model that was asked for JSON and answered with
+// something else.
+func notJSON(headers http.Header) *providers.ProviderError {
+	return providers.NewError(providers.KindInvalidOutput, "The model was asked for JSON and answered with something else.", providers.ErrorOptions{Headers: headers})
+}
+
+// LooksLikeJSON reports whether an answer is a JSON value, also when the model
+// wrapped it in a code fence or a sentence, as clients commonly unwrap those.
+func LooksLikeJSON(content string) bool {
+	text := strings.TrimSpace(content)
+	if text == "" {
+		return false
+	}
+	if json.Valid([]byte(text)) {
+		return true
+	}
+	if strings.HasPrefix(text, "```") {
+		if newline := strings.IndexByte(text, '\n'); newline >= 0 {
+			inner := text[newline+1:]
+			if end := strings.LastIndex(inner, "```"); end >= 0 {
+				inner = inner[:end]
+			}
+			if json.Valid([]byte(strings.TrimSpace(inner))) {
+				return true
+			}
+		}
+	}
+	for _, pair := range [][2]byte{{'{', '}'}, {'[', ']'}} {
+		start := strings.IndexByte(text, pair[0])
+		end := strings.LastIndexByte(text, pair[1])
+		if start >= 0 && end > start && json.Valid([]byte(text[start:end+1])) {
+			return true
+		}
+	}
+	return false
 }
 
 // hasAnswer is hasAnswer: only an answer or a tool call is output. Reasoning
@@ -223,8 +262,20 @@ func openStream(parent context.Context, stream providers.Streamer, request json.
 	sequence := stream.Stream(ctx, request, call)
 	go func() {
 		defer close(reader.steps)
+		var reasoning chunkSplitter
+		var template *Obj
+		send := func(chunk *Obj) bool {
+			select {
+			case reader.steps <- streamStep{chunk: chunk}:
+				return true
+			case <-ctx.Done():
+				return false
+			}
+		}
+		failed := false
 		sequence(func(raw json.RawMessage, err error) bool {
 			if err != nil {
+				failed = true
 				select {
 				case reader.steps <- streamStep{err: err}:
 				case <-ctx.Done():
@@ -236,13 +287,17 @@ func openStream(parent context.Context, stream providers.Streamer, request json.
 				// A chunk the adapter could not produce as JSON is skipped.
 				return true
 			}
-			select {
-			case reader.steps <- streamStep{chunk: chunk}:
-				return true
-			case <-ctx.Done():
-				return false
+			if template == nil && getString(chunk, "id") != "" {
+				template = chunk
 			}
+			reasoning.apply(chunk)
+			return send(chunk)
 		})
+		if !failed && ctx.Err() == nil {
+			if tail := reasoning.tail(template); tail != nil {
+				send(tail)
+			}
+		}
 	}()
 	return reader
 }
@@ -262,14 +317,6 @@ func (r *streamReader) next(expired <-chan time.Time, stalled string) (*Obj, err
 	case <-r.ctx.Done():
 		return nil, providers.FromNetwork(r.ctx.Err())
 	}
-}
-
-// nextWithin is next with a deadline of its own: how long the stream may stay
-// silent.
-func (r *streamReader) nextWithin(idle time.Duration, stalled string) (*Obj, error) {
-	timer := time.NewTimer(idle)
-	defer timer.Stop()
-	return r.next(timer.C, stalled)
 }
 
 // close stops the reader.
@@ -305,7 +352,9 @@ type attemptResult struct {
 // the wait for the first answer; a committed stream has no total limit.
 func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Adapter, canonical *Obj, stream bool, timeout time.Duration, sessionID string, minPrivacy *int) (*attemptResult, error) {
 	started := time.Now()
+	hasTools := len(getList(canonical, "tools")) > 0
 	mustCallTool := toolCallRequired(canonical)
+	wantsJSON := Requirements(canonical).JSON
 	request := json.RawMessage(marshal(canonical))
 	call := providers.Call{ModelID: entry.ModelID, SessionID: sessionID, Timeout: timeout, MinPrivacyScore: minPrivacy}
 	if !stream {
@@ -323,6 +372,7 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		}
 		choice := asObj(firstItem(getList(response, "choices")))
 		message := getObj(choice, "message")
+		splitMessageReasoning(message)
 		// A reasoning model can spend a small max_tokens entirely on thinking;
 		// that is a truncated answer, not a provider failure.
 		if !hasAnswer(message) {
@@ -331,8 +381,14 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		if InvalidToolCalls(getList(message, "tool_calls")) {
 			return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned malformed tool-call arguments.", providers.ErrorOptions{Headers: result.Headers})
 		}
+		if hasTools && len(getList(message, "tool_calls")) == 0 && IsProviderToolError(getString(message, "content")) {
+			return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: result.Headers})
+		}
 		if mustCallTool && len(getList(message, "tool_calls")) == 0 {
 			return nil, missingToolCall()
+		}
+		if wantsJSON && len(getList(message, "tool_calls")) == 0 && getString(choice, "finish_reason") != "length" && !LooksLikeJSON(TextOf(getValue(message, "content"))) {
+			return nil, notJSON(result.Headers)
 		}
 		return &attemptResult{response: response, headers: result.Headers, latencyMs: millis(time.Since(started)), started: started}, nil
 	}
@@ -370,6 +426,15 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 			ttft := millis(time.Since(started))
 			ttftMs = &ttft
 		}
+		if hasTools && len(accumulator.ToolCalls) == 0 {
+			if IsProviderToolError(accumulator.Content) {
+				reader.close()
+				return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: headers})
+			}
+			if MayBeProviderToolError(accumulator.Content) {
+				continue
+			}
+		}
 		if accumulator.HasAnswer() && (!mustCallTool || len(accumulator.ToolCalls) > 0) {
 			break
 		}
@@ -378,9 +443,34 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 		reader.close()
 		return nil, noAnswer(accumulator.FinishReason)
 	}
+	if hasTools && len(accumulator.ToolCalls) == 0 && IsProviderToolError(accumulator.Content) {
+		reader.close()
+		return nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a tool-call validation error instead of a tool call.", providers.ErrorOptions{Headers: headers})
+	}
 	if mustCallTool && len(accumulator.ToolCalls) == 0 {
 		reader.close()
 		return nil, missingToolCall()
+	}
+	if wantsJSON && len(accumulator.ToolCalls) == 0 {
+		// A JSON answer is read by a program, which can do nothing with half of
+		// one, so it is read whole before it is committed: a model that answers
+		// with prose or nothing usable is replaced like one that failed.
+		for {
+			chunk, err := reader.next(nil, "")
+			if err != nil {
+				reader.close()
+				return nil, restartable(err)
+			}
+			if chunk == nil {
+				break
+			}
+			accumulator.Push(chunk)
+			buffered = append(buffered, chunk)
+		}
+		if accumulator.FinishReason != "length" && !LooksLikeJSON(accumulator.Content) {
+			reader.close()
+			return nil, notJSON(headers)
+		}
 	}
 	return &attemptResult{
 		headers:     headers,
@@ -458,6 +548,35 @@ func (s *Service) Execute(w http.ResponseWriter, r *http.Request, key *Key, dial
 		}
 		s.WriteError(w, r, dialect, key, run.requestedModel, err)
 	}
+}
+
+// partnerReason is what the owner's log keeps about a pool partner's failed
+// request: the rejection codes with their counts, largest first, and how many
+// attempts were made. Codes name no connection, so they are safe to keep.
+func partnerReason(rejected map[string]int, attempts int) string {
+	reasons := make([]string, 0, len(rejected))
+	for reason, count := range rejected {
+		if count > 0 {
+			reasons = append(reasons, reason)
+		}
+	}
+	sort.Slice(reasons, func(i, j int) bool {
+		if rejected[reasons[i]] != rejected[reasons[j]] {
+			return rejected[reasons[i]] > rejected[reasons[j]]
+		}
+		return reasons[i] < reasons[j]
+	})
+	parts := make([]string, 0, len(reasons)+1)
+	if attempts > 0 {
+		parts = append(parts, fmt.Sprintf("%d attempt(s) failed", attempts))
+	}
+	for _, reason := range reasons {
+		parts = append(parts, fmt.Sprintf("%s %d", reason, rejected[reason]))
+	}
+	if len(parts) == 0 {
+		return "Partner request: no shared model matched."
+	}
+	return "Partner request: " + strings.Join(parts, ", ") + "."
 }
 
 // peerSafeError is what a partner learns when its request fails here: a code, a
@@ -871,13 +990,16 @@ func (run *executeRun) run(translator Translator) error {
 			if busyUntil.After(waitUntil) && plan.WaitingOnBusy(now, nil) {
 				until = busyUntil
 			}
-			if freesUpAt == nil || time.UnixMilli(*freesUpAt).After(until) {
+			if freesUpAt == nil || !now.Before(until) || time.UnixMilli(*freesUpAt).After(until) {
 				// Better to try what may work again than to answer "no model
 				// available".
 				if plan.EnableLastResort(now, nil) {
 					continue
 				}
 				if plan.EnableLongShots(now, nil) {
+					continue
+				}
+				if now.Before(until) && plan.RequeueRateLimited() {
 					continue
 				}
 				return false
@@ -919,6 +1041,9 @@ func (run *executeRun) run(translator Translator) error {
 			}
 		}
 	}
+
+	ka := newResponseKeepalive(res, stream)
+	defer ka.Stop()
 
 	ensureRunning()
 	for len(running) > 0 {
@@ -1034,7 +1159,8 @@ func (run *executeRun) run(translator Translator) error {
 		if retryID != "" && plan.Task != nil {
 			s.retries.RememberAnswer(retryID, task.Answer{Ref: item.entry.Ref, Task: plan.Task.Primary}, time.Now())
 		}
-		err := commit(item, outcome.result)
+		headersSent := ka.Stop()
+		err := commit(item, outcome.result, headersSent)
 		item.cancel()
 		if item.release != nil {
 			item.release()
@@ -1044,6 +1170,7 @@ func (run *executeRun) run(translator Translator) error {
 	cleanup()
 
 finished:
+	headersSent := ka.Stop()
 	if clientCtx.Err() != nil {
 		finish(usageFields{status: "error", httpStatus: statusClientClosed, errorCode: "client_closed", errorMessage: "The client disconnected."})
 		return nil
@@ -1104,8 +1231,29 @@ finished:
 		}
 		message = "All " + jsString(float64(len(trail))) + " attempt(s) failed. Last error: " + last
 	}
-	finish(usageFields{status: "error", httpStatus: status, errorCode: code, errorMessage: message})
+	finish(usageFields{status: "error", httpStatus: status, errorCode: code, errorMessage: message, partnerReason: partnerReason(rejected, len(trail))})
 	s.opts.Routing.RecordAnswered(key.UserID(), false)
+	if headersSent {
+		controller := http.NewResponseController(res)
+		flush := func() { _ = controller.Flush() }
+		if stream {
+			errKind := providers.KindServer
+			if lastError != nil && lastError.Kind != "" {
+				errKind = lastError.Kind
+			}
+			writeSSE(res, streamErrorEvent(dialect, &providers.ProviderError{Kind: errKind, Status: status, Message: message}), flush)
+		} else {
+			var errBody *Obj
+			if dialect == dialectAnthropicMessages {
+				errBody = newObjOf("type", "error", "error", newObjOf("type", "api_error", "message", message))
+			} else {
+				errBody = newObjOf("error", newObjOf("message", message, "type", "server_error", "code", code))
+			}
+			_, _ = res.Write([]byte(marshal(errBody) + "\n"))
+			flush()
+		}
+		return nil
+	}
 	// When a model frees up later, say when to come back.
 	details := map[string]any{"trail": trail, "rejected": rejected}
 	httpErr := httpserver.New(status, code, message, details)

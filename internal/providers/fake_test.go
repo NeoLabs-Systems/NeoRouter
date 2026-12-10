@@ -89,14 +89,6 @@ const testDefinitions = `[
   "billing":{"defaultMode":"paid","freeTierAll":false,"freeTierModels":[],"alwaysFree":[":free$"],"trustListingFree":true},
   "limits":{"pool":"model"},
   "quota":{"headerPeriods":{"requests":"minute","tokens":"minute"},"plainHeaderMetric":"rpm"},"quirks":{}},
- {"id":"neorouter_local","label":"NeoRouter Local","description":"Models on this server.","category":"local",
-  "adapter":"local_runtime","capabilities":["chat"],"media":{},"live":[],
-  "baseUrl":"http://127.0.0.1:11434/v1","editableBaseUrl":false,"baseUrlSchemes":["http","https"],
-  "auth":{"type":"none"},"keyOptional":true,"fields":[],"headers":{},
-  "models":{"extraPaths":[],"optIn":[]},"extraModels":[],
-  "billing":{"defaultMode":"free_tier","freeTierAll":true,"freeTierModels":[],"alwaysFree":[],"trustListingFree":true},
-  "limits":{"pool":"model"},
-  "quota":{"headerPeriods":{"requests":"minute","tokens":"minute"},"plainHeaderMetric":"rpm"},"quirks":{}},
  {"id":"neorouter_peer","label":"Pool Partner","description":"A pool member.","category":"pool",
   "adapter":"openai_compatible","capabilities":["chat"],"media":{},"live":[],
   "baseUrl":"relay://peer","editableBaseUrl":false,"baseUrlSchemes":["relay"],
@@ -306,15 +298,6 @@ func (q *fakeQuota) SetState(scope, metric string, obs QuotaObservation, source 
 	return nil
 }
 
-// fakeLocalModels is the local-model sharing policy.
-type fakeLocalModels struct {
-	allowed bool
-	offered bool
-}
-
-func (f fakeLocalModels) Allowed(string) bool { return f.allowed }
-func (f fakeLocalModels) Offered(string) bool { return f.offered }
-
 // testService builds a provider service over a temp database, with every
 // consumed domain faked and recorded.
 func testService(t *testing.T) (*Service, *fakeFactory) {
@@ -347,7 +330,6 @@ func testServiceWith(t *testing.T, adjust func(*Service)) (*Service, *fakeFactor
 		Catalog:         &fakeCatalog{},
 		Limits:          newFakeLimits(),
 		Quota:           &fakeQuota{},
-		LocalModels:     fakeLocalModels{allowed: true, offered: true},
 	}
 	if adjust != nil {
 		adjust(service)

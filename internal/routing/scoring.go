@@ -114,7 +114,7 @@ func Reliability(snapshot StatsRow, sample bool, random func() float64) float64 
 // SpeedOf is the speed feature of a model from what was measured.
 func SpeedOf(entry *Entry, snapshot StatsRow) float64 {
 	var tps *float64
-	if snapshot.TPS != nil {
+	if snapshot.TPS != nil && positiveFinite(*snapshot.TPS) {
 		tps = snapshot.TPS
 	} else if entry.SpeedPriorTps != nil {
 		tps = entry.SpeedPriorTps
@@ -126,20 +126,19 @@ func SpeedOf(entry *Entry, snapshot StatsRow) float64 {
 		}
 	}
 	var ttftScore *float64
-	if snapshot.TTFTMs != nil && *snapshot.TTFTMs != 0 {
-		scaled, _ := logScale(*snapshot.TTFTMs, ttftRange[0], ttftRange[1])
-		value := 1 - scaled
-		ttftScore = &value
+	if snapshot.TTFTMs != nil {
+		if scaled, ok := logScale(*snapshot.TTFTMs, ttftRange[0], ttftRange[1]); ok {
+			value := 1 - scaled
+			ttftScore = &value
+		}
 	}
 	if tpsScore == nil && ttftScore == nil {
 		// Media calls (embeddings, images, audio) have no token stream: total
 		// latency it is.
-		if snapshot.LatencyMs != nil && *snapshot.LatencyMs != 0 {
-			scaled, ok := logScale(*snapshot.LatencyMs, latencyRange[0], latencyRange[1])
-			if !ok {
-				scaled = 0
+		if snapshot.LatencyMs != nil {
+			if scaled, ok := logScale(*snapshot.LatencyMs, latencyRange[0], latencyRange[1]); ok {
+				return 1 - scaled
 			}
-			return 1 - scaled
 		}
 		return 0.5
 	}
@@ -157,50 +156,57 @@ func (s *Service) SpeedScore(entry *Entry, now time.Time) float64 {
 	return SpeedOf(entry, s.stats.snapshot(entry.Ref, now))
 }
 
-// BlendedPrice is a model's input and output price as one number (input
-// counts three times), nil when unknown.
+// BlendedPrice is the context-free catalog price, using the existing 3:1
+// prior when a request's expected input/output ratio is unavailable.
 func BlendedPrice(entry *Entry) *float64 {
-	if entry.IsFree || entry.IsPlan {
-		return float64Ptr(0)
-	}
-	if entry.PriceIn == nil || entry.PriceOut == nil {
-		return nil
-	}
-	return float64Ptr((*entry.PriceIn*3 + *entry.PriceOut) / 4)
+	return tokenPrice(entry, 0.75)
 }
 
-// costOf is the price feature: 1 for free, less as a model gets pricier, and a
-// plan model priced by what its allowance costs.
-func (s *Service) costOf(entry *Entry, now time.Time) float64 {
-	// Plan models spend an allowance instead of money (plans.go).
-	if entry.IsPlan {
-		return 1 - s.planAllowanceCost(entry, now)
+func tokenPrice(entry *Entry, inputShare float64) *float64 {
+	if entry.IsFree || entry.IsPlan || entry.IsFlatRate {
+		return float64Ptr(0)
 	}
-	// Media models priced per image, second, minute or million characters.
-	if !entry.IsFree && entry.UnitPrice != nil {
-		if unitRange, ok := unitPriceRanges[entry.PriceUnit]; ok {
-			if *entry.UnitPrice == 0 {
-				return 1
-			}
-			scaled, ok := logScale(*entry.UnitPrice, unitRange[0], unitRange[1])
-			if !ok {
-				scaled = 0
-			}
-			return 1 - scaled
-		}
+	if entry.PriceIn == nil || entry.PriceOut == nil ||
+		!nonnegativeFinite(*entry.PriceIn) || !nonnegativeFinite(*entry.PriceOut) {
+		return nil
 	}
-	price := BlendedPrice(entry)
-	if price == nil {
+	return float64Ptr(inputShare*(*entry.PriceIn) + (1-inputShare)*(*entry.PriceOut))
+}
+
+// priceScore is shared by token and per-unit billing.
+func priceScore(price *float64, bounds [2]float64) float64 {
+	if price == nil || !nonnegativeFinite(*price) {
 		return unknownPriceCost
 	}
 	if *price == 0 {
 		return 1
 	}
-	scaled, ok := logScale(*price, priceRange[0], priceRange[1])
+	scaled, ok := logScale(*price, bounds[0], bounds[1])
 	if !ok {
-		scaled = 0
+		return unknownPriceCost
 	}
 	return 1 - scaled
+}
+
+func (s *Service) costOf(entry *Entry, now time.Time) float64 {
+	return s.costFor(entry, now, nil)
+}
+
+func (s *Service) costFor(entry *Entry, now time.Time, forecast *requestForecast) float64 {
+	if entry.IsPlan {
+		return 1 - s.planAllowanceCost(entry, now)
+	}
+	if !entry.IsFree && !entry.IsFlatRate && entry.UnitPrice != nil {
+		if unitRange, ok := unitPriceRanges[entry.PriceUnit]; ok {
+			return priceScore(entry.UnitPrice, unitRange)
+		}
+	}
+	share := 0.75
+	if forecast != nil && forecast.inputTokens > 0 && positiveFinite(forecast.outputTokens) {
+		input := float64(forecast.inputTokens)
+		share = blendPrediction(share, input/(input+forecast.outputTokens), forecast.confidence)
+	}
+	return priceScore(tokenPrice(entry, share), priceRange)
 }
 
 // CostScore is a model's price feature right now.
@@ -257,6 +263,7 @@ type scoreOptions struct {
 	Now         time.Time
 	Task        *task.Result
 	Need        *float64
+	Forecast    *requestForecast
 }
 
 // score is scoring.score: one model's score, with the features and factors that
@@ -292,9 +299,9 @@ func (s *Service) score(entry *Entry, opts scoreOptions) ScoreDetails {
 	}
 	features := Features{
 		Intelligence: task.EnoughIntelligence(capability, opts.Need, headroom),
-		Speed:        SpeedOf(entry, snapshot),
+		Speed:        speedFor(entry, snapshot, opts.Forecast, now),
 		Reliability:  learnedReliability,
-		Cost:         s.costOf(entry, now),
+		Cost:         s.costFor(entry, now, opts.Forecast),
 	}
 	base := 0.0
 	if totalWeight != 0 {

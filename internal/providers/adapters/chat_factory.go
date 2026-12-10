@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"sync"
-	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
@@ -41,8 +40,6 @@ type Factory struct {
 	// Devin is the Devin sign-in: it mints the session bearer and hands back
 	// the API host the account is served from.
 	Devin DevinSignIn
-	// Local is the local model service (services/local_models).
-	Local LocalModels
 
 	once   sync.Once
 	prompt *codexInstructions
@@ -63,7 +60,6 @@ var ChatAdapterNames = []providers.AdapterName{
 	providers.AdapterNous,
 	providers.AdapterCopilot,
 	providers.AdapterDevin,
-	providers.AdapterLocalRuntime,
 }
 
 // AdapterFactory is the factory in the shape providers.Registry wants.
@@ -94,8 +90,6 @@ func (f *Factory) NewAdapter(def providers.Definition, deps providers.AdapterDep
 			isSignedIn = providers.NousIsSignIn
 		}
 		return newNous(def, deps, f.Nous, isSignedIn, f.PersistNousSecret, f.NousPortalURL), nil
-	case providers.AdapterLocalRuntime:
-		return newLocalRuntime(def, deps, f.Local), nil
 	}
 	return nil, ErrNotChatAdapter
 }
@@ -119,8 +113,6 @@ type NousSignIn interface {
 	FreshNousCredentials(ctx context.Context, secret, accountID string, persist func(secret string) error) (providers.NousCredentials, string, error)
 }
 
-// LocalModels is the local model service: which models run on this server,
-// which of them the person may use, and how to reach the one serving a request.
 // CopilotSignIn is the GitHub Copilot sign-in (internal/copilot): it trades the
 // account's GitHub access token for the short-lived Copilot token, which is what
 // names the API host the account is served from.
@@ -144,86 +136,4 @@ type DevinSession struct {
 	UserJWT string
 	// BaseURL is the API host this session is valid against.
 	BaseURL string
-}
-
-// LocalModels is the local model service (services/local_models): which models
-// run on this server, which of them the person may use, and how to reach the one
-// serving a request.
-type LocalModels interface {
-	// Allowed reports whether the person may use this server's local models.
-	Allowed(ctx context.Context, userID string) bool
-	// Served are the models running right now, with what they can do.
-	Served() []LocalModel
-	// Running reports whether modelID is running and how to reach it.
-	Running(modelID string) (LocalInstance, bool)
-}
-
-// LocalModel is one local model the server runs.
-type LocalModel struct {
-	ID            string
-	Name          string
-	Kind          string
-	ContextWindow int
-	Tools         bool
-	Vision        bool
-	Reasoning     bool
-	// Translate marks a speech recogniser that can translate into English
-	// (Whisper can, Moonshine cannot).
-	Translate bool
-	// Voices are the speakers a speech model offers.
-	Voices []providers.Voice
-}
-
-// LocalInstance is how one running model answers.
-type LocalInstance struct {
-	// Endpoint is the llama.cpp server of a model that speaks the OpenAI API.
-	Endpoint *LocalEndpoint
-	// Speech synthesizes audio in a worker process; nil when the model is not a
-	// speech model.
-	Speech func(ctx context.Context, in LocalSpeechInput) (LocalSpeechOutput, error)
-	// Transcribe reads audio in a worker process; nil when the model is not a
-	// recogniser.
-	Transcribe func(ctx context.Context, in LocalTranscribeInput) (LocalTranscribeOutput, error)
-}
-
-// LocalEndpoint is a running llama.cpp server.
-type LocalEndpoint struct {
-	BaseURL string
-	// Token is the bearer the server was started with.
-	Token string
-}
-
-// LocalSpeechInput is one local speech request.
-type LocalSpeechInput struct {
-	Text  string
-	Voice string
-	Speed *float64
-	// Timeout bounds the worker call.
-	Timeout time.Duration
-}
-
-// LocalSpeechOutput is synthesized audio: samples and their rate.
-type LocalSpeechOutput struct {
-	Samples []float32
-	Rate    int
-}
-
-// LocalTranscribeInput is one local transcription request. The service decodes
-// the audio (WAV, or anything else when ffmpeg is installed) before it runs the
-// recogniser.
-type LocalTranscribeInput struct {
-	File      []byte
-	Filename  string
-	Mime      string
-	Language  string
-	Translate bool
-	Timeout   time.Duration
-}
-
-// LocalTranscribeOutput is one local transcript.
-type LocalTranscribeOutput struct {
-	Text     string
-	Language string
-	Duration *float64
-	Segments []providers.Segment
 }

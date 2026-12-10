@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neorouter/main_router_mascot.dart';
-import 'package:neorouter/src/mascot/mascot_frames.dart';
-import 'package:neorouter/src/mascot/mascot_mood.dart';
+// ignore: implementation_imports
+import 'package:neolabs_flutter/src/mascot/mascot_frames.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show MascotMood;
 
 void main() {
   test('every mood has frames, including the stressed one', () {

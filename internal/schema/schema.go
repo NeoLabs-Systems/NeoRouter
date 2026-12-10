@@ -40,11 +40,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+6)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+8)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -262,8 +262,17 @@ func Verify(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 
+	// Tables that existed in baseline.sql and were intentionally dropped by a
+	// later Go migration are absent on databases at or past that version.
+	retiredTables := map[string]int{
+		"local_models": 48,
+	}
+
 	var problems []string
 	for table, cols := range want {
+		if droppedAt, ok := retiredTables[table]; ok && version >= droppedAt {
+			continue
+		}
 		got, ok := have[table]
 		if !ok {
 			problems = append(problems, "missing table "+table)
@@ -405,6 +414,66 @@ func adminProvisioning(ctx context.Context, tx *sql.Tx) error {
 	}
 	if _, err := tx.ExecContext(ctx, account.LoginTokensSchema); err != nil {
 		return fmt.Errorf("schema: admin provisioning tokens: %w", err)
+	}
+	return nil
+}
+
+// removeLocalModels (step 48) drops the retired built-in local model hosting
+// table, any neorouter_local provider accounts (cascading their models and
+// limits), and the local_models_access setting.
+func removeLocalModels(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+DROP TABLE IF EXISTS local_models;
+DELETE FROM provider_accounts WHERE definition_id = 'neorouter_local';
+DELETE FROM settings WHERE key = 'local_models_access';
+`)
+	if err != nil {
+		return fmt.Errorf("schema: remove local models: %w", err)
+	}
+	return nil
+}
+
+// streamSpeedEvidence (step 49) adds paired streaming measurements. Existing
+// mixed speed statistics remain available, but are not treated as paired data.
+func streamSpeedEvidence(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE model_stats ADD COLUMN stream_ttft_ms REAL;
+ALTER TABLE model_stats ADD COLUMN stream_tps REAL;
+ALTER TABLE model_stats ADD COLUMN stream_speed_samples REAL NOT NULL DEFAULT 0;
+ALTER TABLE model_stats ADD COLUMN stream_speed_at INTEGER NOT NULL DEFAULT 0;
+`)
+	if err != nil {
+		return fmt.Errorf("schema: stream speed evidence: %w", err)
+	}
+	return nil
+}
+
+// speedByHour (step 50) keeps each model's speed per UTC hour of the day, so
+// routing can expect a provider's busy hours.
+func speedByHour(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `ALTER TABLE model_stats ADD COLUMN speed_hours_json TEXT NOT NULL DEFAULT '[]';`); err != nil {
+		return fmt.Errorf("schema: speed by hour: %w", err)
+	}
+	return nil
+}
+
+// assistant (step 51) marks keys the server keeps for itself (the in-app
+// assistant's key: one per owner, never deleted) and stores each person's
+// assistant conversation per space.
+func assistant(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE router_keys ADD COLUMN system_role TEXT;
+CREATE UNIQUE INDEX idx_router_keys_system ON router_keys(user_id, system_role) WHERE system_role IS NOT NULL;
+CREATE TABLE assistant_threads (
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	state_json TEXT NOT NULL,
+	updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+	PRIMARY KEY (user_id, owner_id)
+);
+`)
+	if err != nil {
+		return fmt.Errorf("schema: assistant: %w", err)
 	}
 	return nil
 }

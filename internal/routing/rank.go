@@ -22,6 +22,8 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 		now = time.Now()
 	}
 	ctx := p.Context()
+	var forecast *requestForecast
+	forecastPending := p.capability == capabilityChat && p.Profile.Constraints.Adaptive && p.InputTokens > 0
 	slotPriority := false
 	if p.parsed.Auto {
 		for _, entry := range p.Entries {
@@ -42,6 +44,10 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			}
 			continue
 		}
+		if forecastPending {
+			forecast = p.svc.forecastRequest(p, now)
+			forecastPending = false
+		}
 		quotaState := p.svc.quotaEvaluate(entry, p.InputTokens, now)
 		details := p.svc.score(entry, scoreOptions{
 			Weights:     p.Weights,
@@ -51,6 +57,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			Now:         now,
 			Task:        p.Task,
 			Need:        p.Need,
+			Forecast:    forecast,
 		})
 		ranked = append(ranked, &Candidate{Entry: entry, Details: &details, Quota: quotaState})
 	}
@@ -179,17 +186,20 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 		item.Details.Features = features
 	}
 	kinds := p.Profile.Constraints.Kinds
-	p.svc.spreadAcrossAccounts(scored, now)
-	// Account spreading normalizes sibling scores; apply pacing afterward so an
-	// account with little sustainable allowance keeps its penalty.
+	p.svc.spreadAcrossAccounts(scored, now, forecast)
+	// Account spreading normalizes sibling scores; apply privacy and pacing
+	// afterward so their candidate-specific adjustments are not lost.
 	for _, item := range scored {
+		if privacy := item.Details.Factors.Privacy; privacy != nil {
+			item.Score *= *privacy
+		}
 		if p.smoothing {
 			factor := p.svc.SmoothingFactor(item.Entry, SmoothingContext{UserID: p.UserID, InputTokens: p.InputTokens, MaxOutput: p.Request.MaxTokens, Priority: p.Key.Priority, Now: now})
 			item.Score *= factor
 			item.Details.Factors.Pacing = &factor
 		}
 	}
-	p.svc.preferCheaperEquals(scored, func(entry *Entry) float64 {
+	p.svc.preferCheaperEquals(scored, p.Weights.Cost/totalWeight, forecast, func(entry *Entry) float64 {
 		if kinds == nil {
 			return 1
 		}
@@ -290,13 +300,17 @@ func (s *Service) freeCapacity(entry *Entry, now time.Time) float64 {
 // spreadAcrossAccounts keeps copies of one model on several accounts from
 // hammering the same one: the score is normalized against the healthiest copy,
 // weighted by allowance left and free capacity.
-func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time) {
+func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time, forecast *requestForecast) {
 	var order []string
 	groups := map[string][]*Candidate{}
 	for _, item := range scored {
 		price := "null"
 		if blended := BlendedPrice(item.Entry); blended != nil {
 			price = fmt.Sprintf("%v", *blended)
+		}
+		// Equal blended prices can conceal different input/output rates.
+		if forecast != nil && !item.Entry.IsFree && !item.Entry.IsPlan && item.Entry.PriceIn != nil && item.Entry.PriceOut != nil {
+			price = fmt.Sprintf("%v/%v", *item.Entry.PriceIn, *item.Entry.PriceOut)
 		}
 		copyKey := item.Entry.CanonicalID + "|" + ModelKind(item.Entry) + "|" + price
 		if _, ok := groups[copyKey]; !ok {
@@ -336,7 +350,13 @@ func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time) {
 			if healthiest == 0 {
 				healthiest = 1
 			}
-			item.Score = top * (penalty / healthiest) * factor
+			normalized := top * (penalty / healthiest)
+			if forecast != nil {
+				// Keep measured differences as evidence grows; retain the old
+				// sibling normalization when the forecast is uncertain.
+				normalized = blendPrediction(normalized, item.Score, forecast.confidence)
+			}
+			item.Score = normalized * factor
 			sibling := factor
 			item.Details.Factors.Sibling = &sibling
 		}
@@ -345,7 +365,7 @@ func (s *Service) spreadAcrossAccounts(scored []*Candidate, now time.Time) {
 
 // preferCheaperEquals: among the leading candidates, a model that is clearly
 // more expensive than another of about the same quality drops behind it.
-func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry) float64) {
+func (s *Service) preferCheaperEquals(scored []*Candidate, costShare float64, forecast *requestForecast, weightOf func(*Entry) float64) {
 	leading := make([]*Candidate, len(scored))
 	copy(leading, scored)
 	sort.SliceStable(leading, func(i, j int) bool { return leading[i].Score > leading[j].Score })
@@ -355,17 +375,23 @@ func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry)
 	type priced struct {
 		item    *Candidate
 		cost    float64
+		price   *float64
 		quality float64
 		weight  float64
 	}
+	share := 0.75
+	if forecast != nil && forecast.inputTokens > 0 && positiveFinite(forecast.outputTokens) {
+		input := float64(forecast.inputTokens)
+		share = blendPrediction(share, input/(input+forecast.outputTokens), forecast.confidence)
+	}
 	prices := make([]priced, 0, len(leading))
 	for _, item := range leading {
-		prices = append(prices, priced{item: item, cost: item.OwnCost, quality: item.Quality, weight: weightOf(item.Entry)})
+		prices = append(prices, priced{item: item, cost: item.OwnCost, price: tokenPrice(item.Entry, share), quality: item.Quality, weight: weightOf(item.Entry)})
 	}
 	for _, candidate := range prices {
 		cheaperEqual := false
 		for _, other := range prices {
-			if other.cost >= candidate.cost+clearlyCheaper && other.quality >= candidate.quality*(1-similarQuality) && other.weight >= candidate.weight {
+			if other.cost >= candidate.cost+clearlyCheaper && other.quality >= candidate.quality*(1-valueBar(candidate.price, other.price, costShare)) && other.weight >= candidate.weight {
 				cheaperEqual = true
 				break
 			}
@@ -376,6 +402,22 @@ func (s *Service) preferCheaperEquals(scored []*Candidate, weightOf func(*Entry)
 			candidate.item.PricierEqual = true
 		}
 	}
+}
+
+// valueBar is how much better (as a share of quality) a pricier model must be
+// than a cheaper one to be worth its price. Unknown prices keep the plain
+// "about the same" margin.
+func valueBar(pricier, cheaper *float64, costShare float64) float64 {
+	if pricier == nil || cheaper == nil || !positiveFinite(*pricier) || *cheaper < 0 || *cheaper >= *pricier {
+		return similarQuality
+	}
+	scale := math.Min(2, math.Max(0, costShare/valueCostShare))
+	if *cheaper == 0 {
+		// Free (or already paid for) against paid: the widest bar.
+		return math.Max(similarQuality, valueBarMax*math.Min(1, scale))
+	}
+	extra := valuePerDoubling * math.Log2(*pricier / *cheaper) * scale
+	return math.Min(valueBarMax, similarQuality+extra)
 }
 
 // NextOptions tunes Next.

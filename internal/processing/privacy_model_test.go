@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestCategoryOf pins the model's labels to the shield's categories.
@@ -163,7 +164,13 @@ func TestPrivacyModelResumeAndFailedLoad(t *testing.T) {
 	if _, err := service.Privacy.Detect(context.Background(), "some text to classify"); err == nil {
 		t.Fatal("a failing load is an error")
 	}
+	// SetEnabled(true) also starts a background load that may start after Detect returns.
+	deadline := time.Now().Add(5 * time.Second)
 	status := service.Privacy.Status(context.Background())
+	for status.Status == "loading" && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+		status = service.Privacy.Status(context.Background())
+	}
 	if status.Status != "error" || status.Error == nil || *status.Error == "" {
 		t.Fatalf("status after a failed load: %+v", status)
 	}

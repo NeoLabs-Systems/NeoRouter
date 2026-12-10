@@ -58,13 +58,30 @@ func (r usageRouting) Availability(ref int64, now time.Time) string {
 
 func (r usageRouting) Snapshot(ref int64, now time.Time) usage.Snapshot {
 	row := r.svc.ModelStats(ref, now)
+	stream := row.StreamSpeed(now)
 	return usage.Snapshot{
-		Samples:   row.Samples,
-		Successes: row.Successes,
-		Failures:  row.Failures,
-		LatencyMS: row.LatencyMs,
-		TPS:       row.TPS,
+		Samples:          row.Samples,
+		Successes:        row.Successes,
+		Failures:         row.Failures,
+		LatencyMS:        row.LatencyMs,
+		TPS:              row.TPS,
+		StreamTTFTMs:     stream.TTFTMs,
+		StreamTPS:        stream.TPS,
+		StreamSamples:    stream.Samples,
+		StreamConfidence: stream.Confidence,
+		StreamAt:         stream.At,
+		SpeedByHour:      row.SpeedByHour(now),
+		LastSuccessAt:    row.LastSuccessAt,
+		LastFailureAt:    row.LastFailureAt,
 	}
+}
+
+func (r usageRouting) Demand(userID string, now time.Time) any {
+	return r.svc.DemandInsight(userID, now)
+}
+
+func (r usageRouting) Memory() any {
+	return routing.Memory()
 }
 
 func (r usageRouting) Faded(row usage.TaskStats, now time.Time) usage.Counts {

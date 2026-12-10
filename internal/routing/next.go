@@ -368,9 +368,19 @@ func (p *RoutingPlan) FreesUpAt(now time.Time, filter func(*Entry) bool) *int64 
 			reason := p.svc.Rejection(entry, ctx, now)
 			var at *int64
 			switch {
-			case reason == "account_busy" || reason == "held_for_priority":
+			case reason == "account_busy" || reason == "slot_overflow" || reason == "held_for_priority":
 				value := nowMs + busyRecheckMs
 				at = &value
+			case reason == "model_overloaded":
+				if until := p.svc.overloadedUntil(entry, now); until != 0 {
+					value := until
+					at = &value
+				}
+			case reason == "account_resting":
+				if until := p.svc.health.restingUntil(entry.AccountID, now); until != 0 {
+					value := until
+					at = &value
+				}
 			case reason == "paced":
 				value := nowMs + pacedRecheckMs
 				if next := p.svc.SmoothingNextAt(entry, SmoothingContext{UserID: p.UserID, InputTokens: p.InputTokens, MaxOutput: p.Request.MaxTokens, Priority: p.Key.Priority, Now: now}); next != nil {
@@ -413,7 +423,8 @@ func (p *RoutingPlan) WaitingOnBusy(now time.Time, filter func(*Entry) bool) boo
 			if p.tried[entry.Ref] || (filter != nil && !filter(entry)) {
 				continue
 			}
-			if p.svc.Rejection(entry, ctx, now) == "account_busy" {
+			reason := p.svc.Rejection(entry, ctx, now)
+			if reason == "account_busy" || reason == "slot_overflow" {
 				return true
 			}
 		}
@@ -442,9 +453,9 @@ func (p *RoutingPlan) JoinQueue(now time.Time, filter func(*Entry) bool) {
 				continue
 			}
 			reason := p.svc.Rejection(entry, ctx, now)
-			if reason == "account_busy" {
+			if reason == "account_busy" || reason == "slot_overflow" {
 				add("account:" + entry.AccountID)
-			} else if reason == "held_for_priority" || shortCooldowns[reason] || reason == "quota_rpm" || reason == "quota_tpm" {
+			} else if reason == "held_for_priority" || reason == "model_overloaded" || shortCooldowns[reason] || reason == "quota_rpm" || reason == "quota_tpm" {
 				add("model:" + formatRef(entry.Ref))
 			}
 		}
@@ -470,6 +481,26 @@ func (p *RoutingPlan) NoteFailure(entry *Entry, kind Kind) {
 	if modelFailures[kind] {
 		p.ModelFailures[ModelIdentity(entry)]++
 	}
+	if kind == KindRateLimit {
+		p.retryable[entry.Ref] = entry.AccountID
+	}
+}
+
+// RequeueRateLimited returns models that only failed with a rate limit back to
+// the candidate pool so the request can wait for their cooldown and retry them
+// when no other candidate can serve. It reports whether any model was returned.
+func (p *RoutingPlan) RequeueRateLimited() bool {
+	if len(p.retryable) == 0 {
+		return false
+	}
+	for ref, accountID := range p.retryable {
+		delete(p.tried, ref)
+		if p.AccountFailures[accountID] > 0 {
+			p.AccountFailures[accountID]--
+		}
+	}
+	clear(p.retryable)
+	return true
 }
 
 // RejectionSummary counts why candidates were left out. Filter marks the ones

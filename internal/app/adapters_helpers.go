@@ -15,7 +15,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/live"
-	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
 	"github.com/NeoLabs-Systems/neorouter/internal/pools"
 	"github.com/NeoLabs-Systems/neorouter/internal/processing"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
@@ -183,25 +182,6 @@ func (l liveAccounts) Runtime(accountID string) (live.Connection, bool) {
 		return live.Connection{}, false
 	}
 	return live.Connection{Definition: def, Account: runtime.Account}, true
-}
-
-// privacyStatusOf is the processing privacy model's status in the shape the
-// local-model page reports it.
-func privacyStatusOf(status processing.PrivacyStatus) localmodels.PrivacyStatus {
-	out := localmodels.PrivacyStatus{
-		Enabled:  status.Enabled,
-		Model:    status.Model,
-		MemoryMB: int64(status.MemoryMB),
-		Status:   status.Status,
-		Progress: map[string]any{},
-	}
-	if status.Progress != nil {
-		out.Progress["percent"] = *status.Progress
-	}
-	if status.Error != nil {
-		out.Error = *status.Error
-	}
-	return out
 }
 
 // recordKeyFailure remembers why a request with a valid key failed before it

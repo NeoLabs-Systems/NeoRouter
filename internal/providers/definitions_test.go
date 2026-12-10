@@ -324,7 +324,14 @@ func TestPublicDefinitionView(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: no definition", testCase.ID)
 		}
-		got := genericOf(t, registry.PublicDefinition(definition, waits))
+		public := registry.PublicDefinition(definition, waits)
+		got := genericOf(t, public)
+		// The privacy score came after the recording; it is the account
+		// evaluation, which the privacy tests cover.
+		if want := EvaluateAccountPrivacy(definition, string(definition.Billing.DefaultMode), ""); !reflect.DeepEqual(public.Privacy, want) {
+			t.Fatalf("%s: privacy = %+v, want %+v", testCase.ID, public.Privacy, want)
+		}
+		delete(got.(map[string]any), "privacy")
 		want := generic(t, testCase.Expect)
 		if diff := diffValues("", got, want); diff != "" {
 			t.Fatalf("%s: %s", testCase.ID, diff)

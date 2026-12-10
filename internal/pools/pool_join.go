@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
 // githubURL is where the page sends someone who has no NeoRouter yet.
@@ -104,24 +106,6 @@ type joinInvite struct {
 var htmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
 
 func escapeHTML(value string) string { return htmlEscaper.Replace(value) }
-
-// joinLanguage picks the page's language from ?lang=, else Accept-Language.
-func joinLanguage(lang, acceptLanguage string) string {
-	if lang == "de" || lang == "en" {
-		return lang
-	}
-	lower := strings.ToLower(strings.TrimSpace(acceptLanguage))
-	if strings.HasPrefix(lower, "de") && (len(lower) == 2 || !isWordByte(lower[2])) {
-		return "de"
-	}
-	return "en"
-}
-
-// isWordByte reports whether a byte continues a word (for /^de\b/i).
-func isWordByte(value byte) bool {
-	return value == '_' || (value >= '0' && value <= '9') || (value >= 'a' && value <= 'z') ||
-		(value >= 'A' && value <= 'Z')
-}
 
 // joinPageCSS is the page's stylesheet.
 const joinPageCSS = `:root{--bg:#0e1511;--card:#141c17;--line:#24302a;--text:#e8e6de;--soft:#a9b0a8;--muted:#78827a;--accent:#e0b85c;--ink:#1b1a12;--bad:#e08a6c}
@@ -244,7 +228,7 @@ func renderJoinPage(lang, origin string, invite *joinInvite) string {
 
 // PoolJoinPage answers /pool/join: the invite page for one token.
 func (s *Service) PoolJoinPage(w http.ResponseWriter, r *http.Request) {
-	lang := joinLanguage(r.URL.Query().Get("lang"), r.Header.Get("Accept-Language"))
+	lang := httpserver.Language(r)
 	origin := s.publicOrigin(r)
 	var invite *joinInvite
 	if answer, err := s.handlePreview(r.Context(), r.URL.Query().Get("pool")); err == nil {

@@ -171,7 +171,7 @@ class _AdminScreenState extends State<AdminScreen> {
         _AdminSearchEntry(t.updatesTitle, _AdminTab.server, 'update upgrade version channel beta stable github release aktualisieren'),
         _AdminSearchEntry(t.privacyModelTitle, _AdminTab.server, 'privacy filter openai datenschutz pii ai detection'),
         _AdminSearchEntry(t.privacyModelTitle, _AdminTab.localModels, 'privacy filter openai datenschutz pii local model lokal'),
-        _AdminSearchEntry(t.lmTab, _AdminTab.localModels, 'local lokal models modelle llama ollama gpu grafik download whisper speech tts embeddings self-hosted offline'),
+        _AdminSearchEntry(t.lmTab, _AdminTab.localModels, 'local lokal models modelle ollama lm studio lmstudio openai custom self-hosted offline'),
         _AdminSearchEntry(t.proxyTitle, _AdminTab.proxies, 'socks socks5 proxy proxies connect network import'),
         _AdminSearchEntry(t.metadataSources, _AdminTab.metadata, 'models.dev openrouter prices preise context intelligence'),
         _AdminSearchEntry(t.aaKey, _AdminTab.metadata, 'artificial analysis benchmark key api'),

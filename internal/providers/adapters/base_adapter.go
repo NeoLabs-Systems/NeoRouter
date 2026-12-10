@@ -5,7 +5,7 @@
 //
 // The chat dialects live in the chat files (base_adapter.go,
 // openai_compatible.go, anthropic.go, google_gemini.go, codex.go, nous.go,
-// cloudflare.go, local_runtime.go) and their helpers are prefixed chat. The
+// cloudflare.go) and their helpers are prefixed chat. The
 // media dialects (media_openai.go, media_deepgram.go, media_elevenlabs.go,
 // media_riva.go, media_wav.go, search_engines.go, weather.go) attach their
 // methods to the same *openAICompatible and *baseAdapter types from this
@@ -130,9 +130,6 @@ func (a *baseAdapter) TranscribeTranslate() bool { return true }
 
 // TranscribeTimestamps reports whether transcription returns word timings.
 func (a *baseAdapter) TranscribeTimestamps() bool { return true }
-
-// Accounts the adapter speaks for, for the dialects that need them.
-func (a *baseAdapter) userID() string { return a.account.UserID }
 
 // optionString reads one account option as a string.
 func (a *baseAdapter) optionString(name string) string { return a.account.OptionString(name) }

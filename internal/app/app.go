@@ -151,6 +151,8 @@ func (d *deps) handler() http.Handler {
 	inner := http.NewServeMux()
 	d.mountHealth(inner)
 	d.mountManagement(inner)
+	// The assistant's tools call the management API as the signed-in user.
+	d.Assistant.SetAPI(inner)
 	// Signed-in visitors of / go straight to the web app.
 	inner.Handle("/", landing.RedirectSignedIn(d.Auth.SignedIn, d.telemetryPages(httpserver.Static(httpserver.StaticOptions{
 		WebDir:     func() string { return cfgFn().WebDir },
@@ -240,7 +242,7 @@ func (a *App) ReloadConfig() error {
 	return nil
 }
 
-// Close runs the shutdown sequence (scheduler, local models, server) and
+// Close runs the shutdown sequence (scheduler, pools, server) and
 // releases the database.
 func (a *App) Close() error {
 	if a.cancel != nil {

@@ -293,6 +293,15 @@ func validateQuirks(quirks Quirks) []string {
 			break
 		}
 	}
+	// A fallback is only meaningful against a declared list, and it has to be a
+	// value the list already allows (otherwise it would be rejected upstream).
+	if quirks.ReasoningEffortFallback != "" {
+		if len(quirks.ReasoningEfforts) == 0 {
+			add("quirks.reasoningEffortFallback: Needs reasoningEfforts")
+		} else if !oneOfString(quirks.ReasoningEffortFallback, quirks.ReasoningEfforts...) {
+			add("quirks.reasoningEffortFallback: Not one of reasoningEfforts")
+		}
+	}
 	return issues
 }
 

@@ -504,6 +504,21 @@ class NeoRouterController extends ChangeNotifier {
     return id;
   }
 
+  /// A provider definition to open the Add form for when the Connections page loads.
+  String? _pendingAddProviderId;
+
+  void openAddProvider(String definitionId) {
+    _pendingAddProviderId = definitionId;
+    go(AppPage.providers);
+  }
+
+  /// The provider definition to add, once: the Connections page takes it when it loads.
+  String? takePendingAddProvider() {
+    final id = _pendingAddProviderId;
+    _pendingAddProviderId = null;
+    return id;
+  }
+
   void go(AppPage next) {
     page = canOpen(next) ? next : _firstOpenPage();
     _prefs?.setString(_pageKey, page.name);

@@ -1,9 +1,8 @@
 package app
 
 // buildEverything builds the object graph of one running NeoRouter. Leaf
-// services come first; a field that points forward (the accounts service's
-// catalog, the local-model adapter the chat dialects read) is filled in once
-// its owner exists.
+// services come first; a field that points forward (such as the accounts
+// service's catalog) is filled in once its owner exists.
 
 import (
 	"context"
@@ -18,6 +17,8 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
 	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/apps"
+	"github.com/NeoLabs-Systems/neorouter/internal/assistant"
+	assistanttools "github.com/NeoLabs-Systems/neorouter/internal/assistant/tools"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
@@ -28,7 +29,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/live"
-	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/media"
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
@@ -75,11 +75,11 @@ type services struct {
 	Mail        *mail.Service
 	Live        *live.Service
 	Pools       *pools.Service
-	Local       *localmodels.Service
 	Discovery   *discovery.Service
 	Apps        *apps.Service
 	OAuth       *oauth.Service
 	Scheduler   *scheduler.Service
+	Assistant   *assistant.Service
 }
 
 // deps carries what buildEverything needs while it runs.
@@ -98,7 +98,6 @@ type deps struct {
 	providersHTTP *providers.Client
 	sealer        *secrets.Sealer
 	gatewayMux    *http.ServeMux
-	localAdapter  *localModelsAdapter
 	refCache      *refCache
 	startedAt     time.Time
 	now           func() time.Time
@@ -114,7 +113,6 @@ func (d *deps) build(ctx context.Context) error {
 	d.transports = map[string]providers.Transport{}
 	d.refCache = newRefCache()
 	d.gatewayMux = http.NewServeMux()
-	d.localAdapter = &localModelsAdapter{}
 
 	sealer, err := secrets.New(d.secretKey)
 	if err != nil {
@@ -177,7 +175,6 @@ func (d *deps) build(ctx context.Context) error {
 		HTTP:            providersHTTP,
 		UpstreamTimeout: cfg().UpstreamTimeout,
 		Getenv:          d.getenv,
-		LocalModels:     localPolicy{adapter: d.localAdapter},
 	}
 	d.Accounts = accounts
 
@@ -215,7 +212,6 @@ func (d *deps) build(ctx context.Context) error {
 		NousPortalURL:      d.getenv("NEOROUTER_NOUS_PORTAL_URL"),
 		Copilot:            copilotSignIn,
 		Devin:              adapters.NewDevinSignIn(devinService),
-		Local:              d.localAdapter,
 	}
 	registry, err := providers.Load(mergedFactory{factory: chatFactory}.build, d.getenv)
 	if err != nil {
@@ -472,36 +468,6 @@ func (d *deps) build(ctx context.Context) error {
 	})
 	d.Live = liveSvc
 
-	// ---- local models ----------------------------------------------------
-	privacy := procSvc.Privacy
-	localSvc, err := localmodels.New(localmodels.Options{
-		DB:       d.db,
-		Cfg:      cfg,
-		Log:      d.log,
-		Settings: settingsSvc,
-		PrivacyStatus: func() localmodels.PrivacyStatus {
-			return privacyStatusOf(privacy.Status(context.Background()))
-		},
-		SetPrivacyEnabled: func(enabled bool) {
-			_, _ = privacy.SetEnabled(context.Background(), enabled)
-		},
-		ConnectAccount: func(ctx context.Context, userID string) error {
-			return connectLocalAccount(ctx, accounts, userID)
-		},
-		SyncAccounts: func(ctx context.Context, accountID string) error {
-			_, err := catalogSvc.SyncAccount(ctx, accountID)
-			return err
-		},
-		HTTP:    d.httpClient,
-		DataDir: cfg().Paths.Data,
-	})
-	if err != nil {
-		return fmt.Errorf("app: build local models: %w", err)
-	}
-	d.Local = localSvc
-	d.localAdapter.svc = localSvc
-	procSvc.Privacy = privacy
-
 	// ---- discovery -------------------------------------------------------
 	discoveryCatalogView := discoveryCatalog{metadata: catalogSvc.Metadata}
 	benchmarks := &discovery.Benchmarks{DB: d.db, Catalog: discoveryCatalogView}
@@ -545,6 +511,15 @@ func (d *deps) build(ctx context.Context) error {
 		Now:      d.now,
 	})
 
+	// ---- the in-app assistant ---------------------------------------------
+	d.Assistant = assistant.New(assistant.Options{
+		DB:       d.db,
+		Keys:     keys,
+		Complete: gatewaySvc.Complete,
+		Tools:    assistanttools.Register,
+		Log:      d.log,
+	})
+
 	// ---- the account data auth's account routes serve ---------------------
 	d.AccountData = d.accountDataSeams()
 	authSvc.Exporter = d.AccountData.Exporter()
@@ -563,26 +538,11 @@ func (d *deps) build(ctx context.Context) error {
 	return nil
 }
 
-// connectLocalAccount creates a person's "NeoRouter Local" connection.
-func connectLocalAccount(ctx context.Context, accounts *providers.Service, userID string) error {
-	definition := "neorouter_local"
-	in := providers.Input{
-		DefinitionID: providers.Optional[string]{Set: true, Value: &definition},
-	}
-	_, err := accounts.Create(ctx, userID, in, "", nil)
-	return err
-}
-
-// shutdown is the Close sequence: scheduler.stop, localModels.shutdown, pools
-// and the samplers, then the database (Close does that last).
+// shutdown is the Close sequence: scheduler.stop, pools and the samplers, then
+// the database (Close does that last).
 func (d *deps) shutdown() {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 	if d.Scheduler != nil {
 		d.Scheduler.Stop()
-	}
-	if d.Local != nil {
-		d.Local.Shutdown(ctx)
 	}
 	if d.Pools != nil {
 		d.Pools.Stop()

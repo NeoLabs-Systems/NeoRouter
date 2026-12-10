@@ -80,7 +80,7 @@ func TestAPIDocsWritesMarkdownAndPage(t *testing.T) {
 	for _, want := range []string{
 		"<h1>NeoRouter API</h1>",
 		"<h2>Quick start</h2>",
-		`<pre><code class="language-bash">curl ` + origin + `/v1/chat/completions `,
+		`<pre><code class="language-bash">curl -N ` + origin + `/v1/chat/completions `,
 		`<code>&quot;model&quot;: &quot;auto&quot;</code>`,
 		"<code>nrt_…</code>",
 		"<h3>POST /v1/chat/completions</h3>",

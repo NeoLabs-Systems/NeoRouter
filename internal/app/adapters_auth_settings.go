@@ -183,7 +183,7 @@ func (d *deps) accountCardsOf(userID string) []routing.AccountCard {
 }
 
 // requirePermissionFunc is the teams permission gate in the shape a domain that
-// wraps a handler with it (media, gateway, localmodels, proxies) reads.
+// wraps a handler with it (media, gateway, proxies) reads.
 func requirePermissionFunc() func(permission string) func(http.Handler) http.Handler {
 	return teams.RequirePermission
 }

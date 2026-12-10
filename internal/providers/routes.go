@@ -123,20 +123,12 @@ func (rt *routes) actorID(r *http.Request) string {
 func actorOf(space Space) *Actor { return &Actor{Role: space.Role, IsOwner: space.IsOwner} }
 
 // definitions is the connect screen's catalog. Pool partners are added by
-// joining a pool, not by hand; this server's local models only when there are
-// some and an admin lets this person use them.
+// joining a pool, not by hand.
 func (rt *routes) definitions(w http.ResponseWriter, r *http.Request) {
-	ownerID := ""
-	if space, err := rt.space(r); err == nil {
-		ownerID = space.OwnerID
-	}
 	waits := rt.waits()
 	definitions := []PublicDefinition{}
 	for _, definition := range rt.Registry.All() {
 		if definition.Category == CategoryPool {
-			continue
-		}
-		if definition.ID == LocalDefinitionID && (rt.LocalModels == nil || !rt.LocalModels.Offered(ownerID)) {
 			continue
 		}
 		definitions = append(definitions, rt.Registry.PublicDefinition(definition, waits))
@@ -230,11 +222,6 @@ func (rt *routes) create(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := rt.ValidateInput(in, true); err != nil {
 		httpserver.WriteError(w, r, rt.Log, err)
-		return
-	}
-	if stringField(in.DefinitionID) == LocalDefinitionID && (rt.LocalModels == nil || !rt.LocalModels.Allowed(space.OwnerID)) {
-		httpserver.WriteError(w, r, rt.Log, httpserver.New(http.StatusForbidden, "LOCAL_MODELS_NOT_SHARED",
-			"An admin has not shared this server’s local models with you."))
 		return
 	}
 	created, err := rt.Create(r.Context(), space.OwnerID, in, space.ActorID, actorOf(space))
@@ -390,6 +377,10 @@ func (rt *routes) markFixed(w http.ResponseWriter, r *http.Request) {
 	}
 	validation := UnknownKey("")
 	probed, err := rt.ValidateAccount(r.Context(), accountID)
+	if err == nil && (probed == nil || probed.Status != ValidationInvalid) {
+		// Read the limits afresh, so a plan that renewed shows as renewed.
+		_, _ = rt.ProbeQuota(r.Context(), accountID)
+	}
 	switch {
 	case err != nil:
 		validation = UnknownKey(err.Error())
@@ -430,6 +421,10 @@ func (rt *routes) validate(w http.ResponseWriter, r *http.Request) {
 	}
 	validation := UnknownKey("")
 	probed, err := rt.ValidateAccount(r.Context(), accountID)
+	if err == nil && (probed == nil || probed.Status != ValidationInvalid) {
+		// Read the limits afresh, so a plan that renewed shows as renewed.
+		_, _ = rt.ProbeQuota(r.Context(), accountID)
+	}
 	if err != nil {
 		httpserver.WriteError(w, r, rt.Log, err)
 		return

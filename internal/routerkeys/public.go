@@ -42,6 +42,8 @@ type PublicKey struct {
 	CreatedBy       any         `json:"createdBy"`
 	App             *PublicApp  `json:"app"`
 	MailAccess      *MailAccess `json:"mailAccess"`
+	// System names a key NeoRouter keeps for itself ("assistant"), nil otherwise.
+	System *string `json:"system"`
 }
 
 // PublicPace is how a key's budget is pacing, as the keys API shows it.
@@ -98,6 +100,7 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 		key.PoolAccess = PoolAlso
 	}
 	key.MailAccess = k.publicMailAccess(row)
+	key.System = row.SystemRole
 	if row.AllowedModels != "" {
 		if err := json.Unmarshal([]byte(row.AllowedModels), &key.AllowedModels); err != nil {
 			return nil, fmt.Errorf("routerkeys: read allowed models: %w", err)

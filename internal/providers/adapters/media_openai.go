@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -278,7 +277,6 @@ func (m *MediaMethods) nvidiaGenai(ctx context.Context, path, prompt string, cou
 	for index := 0; index < min(count, 4); index++ {
 		body := map[string]any{
 			"prompt": prompt, "width": 1024, "height": 1024,
-			"seed": rand.IntN(1_000_000_000),
 		}
 		response, err := m.do(ctx, path, providers.Request{
 			Method: http.MethodPost, JSON: body, Headers: mediaHeader("Accept", "application/json"),

@@ -1102,19 +1102,25 @@ func (s *Service) MarkExhausted(entry Entry, metric string, resetAt *int64, now 
 	return s.setState(scope.Key, metric, Observation{Metric: metric, Limit: limit, Remaining: &zero, ResetAt: reset}, source, nowMS)
 }
 
-// ClearObservedExhaustion drops the "used up until later" marks that refusals
-// left on an account and its models.
+// ClearObservedExhaustion drops the "used up until later" marks on an account
+// and its models: those refusals left, and windows a provider reported as used
+// up (a plan can renew early, and a used-up window gets no requests that would
+// show it). What a person stated stays.
 func (s *Service) ClearObservedExhaustion(accountID string, refs []int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	scopes := observedScopes(accountID, refs)
 	for key, state := range s.states {
 		scope, metric, _ := strings.Cut(key, "|")
-		if state.source != SourceError || !scopes[scope] {
+		if !scopes[scope] || state.source == SourceManual {
+			continue
+		}
+		usedUp := state.remaining != nil && *state.remaining <= 0
+		if state.source != SourceError && !usedUp {
 			continue
 		}
 		delete(s.states, key)
-		if _, err := s.db.W.ExecContext(context.Background(), `DELETE FROM quota_state WHERE scope_key = ? AND metric = ? AND source = ?`, scope, metric, SourceError); err != nil {
+		if _, err := s.db.W.ExecContext(context.Background(), `DELETE FROM quota_state WHERE scope_key = ? AND metric = ? AND source = ?`, scope, metric, state.source); err != nil {
 			return fmt.Errorf("quota: clear exhaustion: %w", err)
 		}
 	}
