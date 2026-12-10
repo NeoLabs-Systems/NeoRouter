@@ -148,19 +148,6 @@ func parseFields(buf []byte) ([]field, error) {
 	return out, nil
 }
 
-func firstString(buf []byte, number uint64) string {
-	fields, err := parseFields(buf)
-	if err != nil {
-		return ""
-	}
-	for _, f := range fields {
-		if f.number == number && f.wire == 2 {
-			return string(f.value)
-		}
-	}
-	return ""
-}
-
 // ---- metadata + auth ----
 
 func encodeMetadata(sessionToken, userJWT string) []byte {
