@@ -177,8 +177,23 @@ func codexFailure(event *transport.Obj) error {
 	if message == "" {
 		message = "The ChatGPT backend reported an error."
 	}
-	status := codexFailureStatus(chatField(errObject, "code"), message)
-	body := transport.NewObj().Set("error", transport.NewObj().Set("message", message))
+	code := chatField(errObject, "code")
+	errType := chatField(errObject, "type")
+	status := codexFailureStatus(code+" "+errType, message)
+	errBody := transport.NewObj().Set("message", message)
+	if code != "" {
+		errBody.Set("code", code)
+	}
+	if errType != "" {
+		errBody.Set("type", errType)
+	}
+	if v := chatGet(errObject, "resets_in_seconds"); v != nil {
+		errBody.Set("resets_in_seconds", v)
+	}
+	if v := chatGet(errObject, "resets_at"); v != nil {
+		errBody.Set("resets_at", v)
+	}
+	body := transport.NewObj().Set("error", errBody)
 	return chatClassifyOrdered(status, body)
 }
 
@@ -217,13 +232,18 @@ func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, erro
 				continue
 			}
 			payload := chatObj(decoded)
+			eventType := chatField(payload, "type")
+			if eventType == "response.failed" || eventType == "error" {
+				yield(nil, codexFailure(payload))
+				return
+			}
 			if !started {
 				started = true
 				if !yield(chatEmit(chunk(transport.NewObj().Set("role", "assistant").Set("content", ""), nil))) {
 					return
 				}
 			}
-			switch chatField(payload, "type") {
+			switch eventType {
 			case "response.output_text.delta":
 				if delta := chatGet(payload, "delta"); chatTruthy(delta) {
 					if !yield(chatEmit(chunk(transport.NewObj().Set("content", delta), nil))) {
@@ -268,9 +288,6 @@ func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, erro
 				if chatField(payload, "type") == "response.incomplete" {
 					finish = "length"
 				}
-			case "response.failed", "error":
-				yield(nil, codexFailure(payload))
-				return
 			}
 		}
 		finalFinish := finish

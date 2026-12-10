@@ -137,9 +137,6 @@ events:
     label: Features in use
     description: Which optional features an installation has switched on.
     props:
-      local_models:
-        label: Local models installed
-        type: bool
       privacy_filter:
         label: Privacy filter on
         type: bool
@@ -193,7 +190,6 @@ sections:
 
   - title: Features
     panels:
-      - {title: Local models installed, event: features_in_use, chart: share, by: local_models}
       - {title: Privacy filter on, event: features_in_use, chart: share, by: privacy_filter}
       - {title: Pools, event: features_in_use, chart: share, by: pools}
       - {title: Mailboxes, event: features_in_use, chart: share, by: mail}

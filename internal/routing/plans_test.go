@@ -91,3 +91,30 @@ func TestTheAllowanceCostsMoreTheFasterItGoesAndNothingWhenItWouldExpireUnused(t
 	notPlan := &Entry{AccountID: "acc-paced", IsPlan: false}
 	approx(t, f.svc.planAllowanceCost(notPlan, now), 0)
 }
+
+func TestPlanQuotaExhaustionMarksWholeAccountUsedUp(t *testing.T) {
+	f := newFixture(t)
+	now := time.Unix(1_700_000_000, 0)
+	codex1 := &Entry{Ref: 1, AccountID: "acc-codex", ID: "gpt-5.2-codex", IsPlan: true}
+	codex2 := &Entry{Ref: 2, AccountID: "acc-codex", ID: "gpt-5.1-codex", IsPlan: true}
+	other := &Entry{Ref: 3, AccountID: "acc-other", ID: "fallback-model"}
+
+	retryAfter := 2 * time.Hour
+	f.svc.OnFailure(codex1, Failure{
+		Kind:       KindQuotaExhausted,
+		Status:     429,
+		RetryAfter: &retryAfter,
+		Message:    "The usage limit has been reached",
+	}, FailureOptions{Now: now})
+
+	if reason := f.svc.planRejection(codex2, now); reason != "plan_used_up" {
+		t.Fatalf("sibling model planRejection = %q, want plan_used_up", reason)
+	}
+	if reason := f.svc.planRejection(other, now); reason != "" {
+		t.Fatalf("other provider planRejection = %q, want empty", reason)
+	}
+	// Once the reset window passes, the plan account is usable again.
+	if reason := f.svc.planRejection(codex2, now.Add(retryAfter+time.Second)); reason != "" {
+		t.Fatalf("after reset planRejection = %q, want empty", reason)
+	}
+}

@@ -133,6 +133,25 @@ func (s *Service) OnFailure(entry *Entry, failure Failure, opts FailureOptions) 
 			resetAt = &at
 		}
 		s.opts.Quota.MarkExhausted(entry, metric, resetAt, now)
+		// Plan-based accounts (e.g. ChatGPT/Codex) share their allowance across
+		// all models on the account. When any model hits quota exhaustion and
+		// response headers did not already mark a plan window used up, record
+		// the account-level plan window as exhausted until resetAt so routing
+		// immediately skips other models on the same account and falls back.
+		if failure.Kind == KindQuotaExhausted && entry.IsPlan && !entry.IsFlatRate && s.planRejection(entry, now) == "" {
+			limit := 100.0
+			remaining := 0.0
+			var resetMs *int64
+			if cooling != nil && cooling.Until > now.UnixMilli() {
+				until := cooling.Until
+				resetMs = &until
+			}
+			s.opts.Quota.SetState("a:"+entry.AccountID, planMetric5h, QuotaWindow{
+				Limit:     &limit,
+				Remaining: &remaining,
+				ResetAt:   resetMs,
+			}, "error", now)
+		}
 	}
 	return policy
 }

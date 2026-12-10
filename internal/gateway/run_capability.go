@@ -266,7 +266,7 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 	overBudget := false
 	// Like chat: when every candidate is only blocked for a moment, wait for the
 	// first one to free up instead of failing.
-	waitUntil, _ := s.queueWindows(plan, key, startedAt, startedAt.Add(config.Routing.TotalBudget))
+	waitUntil, busyUntil := s.queueWindows(plan, key, startedAt, startedAt.Add(config.Routing.TotalBudget))
 	totalBudget := config.Routing.TotalBudget
 	nextChoice := func() *routing.Candidate {
 		defer plan.LeaveQueue()
@@ -276,7 +276,11 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 			}
 			now := time.Now()
 			freesUpAt = plan.FreesUpAt(now, supported)
-			if freesUpAt == nil || time.UnixMilli(*freesUpAt).After(waitUntil) {
+			until := waitUntil
+			if busyUntil.After(waitUntil) && plan.WaitingOnBusy(now, supported) {
+				until = busyUntil
+			}
+			if freesUpAt == nil || !now.Before(until) || time.UnixMilli(*freesUpAt).After(until) {
 				// Better to try what may work again than to answer "no model
 				// available".
 				if plan.EnableLastResort(now, supported) {
@@ -285,10 +289,13 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 				if plan.EnableLongShots(now, supported) {
 					continue
 				}
+				if now.Before(until) && plan.RequeueRateLimited() {
+					continue
+				}
 				return nil
 			}
 			plan.JoinQueue(now, supported)
-			pause := time.Until(waitUntil)
+			pause := time.Until(until)
 			free := time.Until(time.UnixMilli(*freesUpAt))
 			poll := math.Max(queueMinPollMs, math.Min(millis(free), queuePollMs)) * (0.5 + rand.Float64())
 			if wait := time.Duration(poll) * time.Millisecond; wait < pause {

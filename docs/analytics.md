@@ -35,7 +35,7 @@ NeoRouter also sends the events its manifest declares:
 - **Provider attempts and errors**: each upstream attempt by provider and outcome, plus the error class of each failure (for example `rate_limit`, `auth` or `timeout`). The provider is the id from NeoRouter's built-in provider list. Custom connections are reported as `custom`, so a name you gave a connection is never sent. Error messages are never sent.
 - **Request processing**: how many requests the privacy shield redacted, kept on private models, or compressed.
 - **Setup size** (hourly): ranges for the number of accounts, teams, provider connections, distinct providers, active API keys and free-only API keys.
-- **Features in use** (hourly): whether local models, the privacy filter, pools, mailboxes, outbound proxies and your own routing profiles are in use, each as a yes or no.
+- **Features in use** (hourly): whether the privacy filter, pools, mailboxes, outbound proxies and your own routing profiles are in use, each as a yes or no.
 - **Onboarding**: four one-time steps. These are the first admin account, the first provider connection, the first API key and the first answered request.
 
 ## Browsers only talk to your server

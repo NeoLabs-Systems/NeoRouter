@@ -2,9 +2,7 @@
 
 Provider definitions are **data**. They live in
 `internal/providers/definitions.json`, which is embedded in the binary and
-validated at startup (`internal/providers/load.go`). Models that run on the
-server itself (Admin → Local models) have their own catalog in
-`internal/localmodels/catalog.go`.
+validated at startup (`internal/providers/load.go`).
 
 ## Adding an OpenAI-compatible provider
 

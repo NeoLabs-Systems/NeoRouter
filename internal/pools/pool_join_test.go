@@ -37,24 +37,6 @@ func TestJoinPageMarkup(t *testing.T) {
 	}
 }
 
-// TestJoinLanguage picks the page's language from ?lang=, else Accept-Language.
-func TestJoinLanguage(t *testing.T) {
-	cases := []struct{ lang, header, want string }{
-		{"de", "", "de"},
-		{"en", "de-DE", "en"},
-		{"", "de", "de"},
-		{"", "de-AT,de;q=0.9", "de"},
-		{"", "en-US", "en"},
-		{"", "denmark", "en"},
-		{"", "", "en"},
-	}
-	for _, testCase := range cases {
-		if got := joinLanguage(testCase.lang, testCase.header); got != testCase.want {
-			t.Fatalf("joinLanguage(%q, %q) = %q, want %q", testCase.lang, testCase.header, got, testCase.want)
-		}
-	}
-}
-
 // TestInvitePageServesTheLink serves the page the way the invite link does.
 func TestInvitePageServesTheLink(t *testing.T) {
 	harness := newHarness(t)

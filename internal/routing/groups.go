@@ -29,23 +29,28 @@ type Group struct {
 	Fallback         *string  `json:"fallback"`
 	SubagentGroup    *string  `json:"subagentGroup,omitempty"`
 	PreferredAccount *string  `json:"preferredAccount,omitempty"`
-	AllowOutside     *bool    `json:"allowOutside,omitempty"`
-	AllowMetered     *bool    `json:"allowMetered,omitempty"`
+	// AlwaysTryPreferred keeps the preferred account in the running whatever its
+	// health says: a cooldown or an open breaker must not stop it from getting
+	// the first attempt (the fallback still answers the moment it fails).
+	AlwaysTryPreferred *bool `json:"alwaysTryPreferred,omitempty"`
+	AllowOutside       *bool `json:"allowOutside,omitempty"`
+	AllowMetered       *bool `json:"allowMetered,omitempty"`
 }
 
 // GroupInput is a group as the API takes it (groups.schema plus the id on
 // update).
 type GroupInput struct {
-	Name             string   `json:"name"`
-	Accounts         []string `json:"accounts"`
-	Models           []string `json:"models"`
-	Profile          *string  `json:"profile"`
-	MinIntelligence  *float64 `json:"minIntelligence"`
-	Fallback         *string  `json:"fallback"`
-	SubagentGroup    *string  `json:"subagentGroup"`
-	PreferredAccount *string  `json:"preferredAccount"`
-	AllowOutside     *bool    `json:"allowOutside"`
-	AllowMetered     *bool    `json:"allowMetered"`
+	Name               string   `json:"name"`
+	Accounts           []string `json:"accounts"`
+	Models             []string `json:"models"`
+	Profile            *string  `json:"profile"`
+	MinIntelligence    *float64 `json:"minIntelligence"`
+	Fallback           *string  `json:"fallback"`
+	SubagentGroup      *string  `json:"subagentGroup"`
+	PreferredAccount   *string  `json:"preferredAccount"`
+	AlwaysTryPreferred *bool    `json:"alwaysTryPreferred"`
+	AllowOutside       *bool    `json:"allowOutside"`
+	AllowMetered       *bool    `json:"allowMetered"`
 }
 
 // Groups lists a user's routing groups by name.
@@ -117,16 +122,17 @@ func (s *Service) SaveGroup(userID string, input GroupInput, id *string) (*Group
 		}
 	}
 	config := &Group{
-		Name:             input.Name,
-		Accounts:         input.Accounts,
-		Models:           input.Models,
-		Profile:          input.Profile,
-		MinIntelligence:  input.MinIntelligence,
-		Fallback:         input.Fallback,
-		SubagentGroup:    input.SubagentGroup,
-		PreferredAccount: input.PreferredAccount,
-		AllowOutside:     input.AllowOutside,
-		AllowMetered:     input.AllowMetered,
+		Name:               input.Name,
+		Accounts:           input.Accounts,
+		Models:             input.Models,
+		Profile:            input.Profile,
+		MinIntelligence:    input.MinIntelligence,
+		Fallback:           input.Fallback,
+		SubagentGroup:      input.SubagentGroup,
+		PreferredAccount:   input.PreferredAccount,
+		AlwaysTryPreferred: input.AlwaysTryPreferred,
+		AllowOutside:       input.AllowOutside,
+		AllowMetered:       input.AllowMetered,
 	}
 	if config.Accounts == nil {
 		config.Accounts = []string{}
@@ -165,6 +171,9 @@ func (s *Service) SaveGroup(userID string, input GroupInput, id *string) (*Group
 	}
 	if config.PreferredAccount == nil && previous != nil {
 		config.PreferredAccount = previous.PreferredAccount
+	}
+	if config.AlwaysTryPreferred == nil && previous != nil {
+		config.AlwaysTryPreferred = previous.AlwaysTryPreferred
 	}
 	if config.SubagentGroup == nil && previous != nil {
 		config.SubagentGroup = previous.SubagentGroup
@@ -454,10 +463,13 @@ func groupPreference(group *Group, entry *Entry, affinityRef *int64) int {
 	if group == nil || group.PreferredAccount == nil {
 		return 0
 	}
-	if affinityRef != nil && entry.Ref == *affinityRef {
+	// The preferred account ranks first even for a conversation that already
+	// spilled to the fallback: affinity keeps an upstream prompt cache warm, but
+	// it must not pin a session to the fallback for the whole affinity TTL.
+	if entry.AccountID == *group.PreferredAccount {
 		return 0
 	}
-	if entry.AccountID == *group.PreferredAccount {
+	if affinityRef != nil && entry.Ref == *affinityRef {
 		return 1
 	}
 	return 2

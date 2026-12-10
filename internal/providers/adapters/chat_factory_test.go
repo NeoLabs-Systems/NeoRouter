@@ -20,7 +20,7 @@ var (
 )
 
 func TestFactoryBuildsEveryChatDialect(t *testing.T) {
-	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}, Local: &fakeLocalModels{}}
+	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}}
 	cases := map[string]any{
 		"custom_openai":    &openAICompatible{},
 		"opencode":         &openAICompatible{},
@@ -30,7 +30,6 @@ func TestFactoryBuildsEveryChatDialect(t *testing.T) {
 		"chatgpt":          &codexAdapter{},
 		"nous":             &nous{},
 		"workbuddy":        &workBuddy{},
-		"neorouter_local":  &localRuntime{},
 		"custom_anthropic": &anthropic{},
 	}
 	for id, want := range cases {
@@ -66,10 +65,6 @@ func TestFactoryBuildsEveryChatDialect(t *testing.T) {
 			if _, ok := adapter.(*nous); !ok {
 				t.Errorf("%s: built %T", id, adapter)
 			}
-		case *localRuntime:
-			if _, ok := adapter.(*localRuntime); !ok {
-				t.Errorf("%s: built %T", id, adapter)
-			}
 		case *workBuddy:
 			if _, ok := adapter.(*workBuddy); !ok {
 				t.Errorf("%s: built %T", id, adapter)
@@ -99,7 +94,7 @@ func TestFactoryLeavesTheMediaDialectsAlone(t *testing.T) {
 func TestFactoryServesTheRegistry(t *testing.T) {
 	// The registry builds adapters through the factory it was loaded with, which
 	// is how internal/app wires this package.
-	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}, Local: &fakeLocalModels{}}
+	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}}
 	upstream := openAIFake(t)
 	loaded, err := providers.Parse(providersDefinitions(t), factory.AdapterFactory(), nil)
 	if err != nil {
@@ -138,7 +133,7 @@ func providersDefinitions(t *testing.T) []byte {
 }
 
 func TestFactoryChatAdaptersAreStreamers(t *testing.T) {
-	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}, Local: &fakeLocalModels{}}
+	factory := &Factory{Codex: &fakeCodexSignIn{access: "a"}, Nous: &fakeNousSignIn{}}
 	for _, name := range ChatAdapterNames {
 		adapter, err := factory.NewAdapter(providers.Definition{ID: "x", Adapter: name}, chatDeps{}.deps())
 		if err != nil {

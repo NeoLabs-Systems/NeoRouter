@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
+import 'main_learning_insights.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
@@ -74,6 +75,11 @@ class _LearnedViewState extends State<LearnedView> {
     final cells = ((data['cells'] as List?) ?? const <Object>[]).cast<Map>();
     final fastest = ((data['fastest'] as List?) ?? const <Object>[]).cast<Map>();
     final facts = ((data['discoveries'] as List?) ?? const <Object>[]).cast<Map>();
+    final measured = ((data['measured'] as List?) ?? const <Object>[]).cast<Map>();
+    final demand = (data['demand'] as Map?) ?? const <String, Object?>{};
+    final week = ((demand['week'] as List?) ?? const <Object>[]).map(_num).toList();
+    final halfLife = _num((data['memory'] as Map?)?['outcomeHalfLifeHours']);
+    final streamed = measured.any((row) => row['ttftMs'] is num && row['streamTps'] is num);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -99,13 +105,11 @@ class _LearnedViewState extends State<LearnedView> {
             child: _Curve(curve: curve),
           ),
         ],
+        if (streamed) ...<Widget>[const SizedBox(height: 28), LearnedRace(measured: measured, demand: demand)],
+        if (week.length == 168) ...<Widget>[const SizedBox(height: 28), LearnedRhythm(week: week)],
         if (cells.isNotEmpty) ...<Widget>[
           const SizedBox(height: 28),
-          _BestExplorer(
-            cells: cells,
-            tasks: ((data['tasks'] as List?) ?? const <Object>[]).cast<String>(),
-            models: ((data['models'] as List?) ?? const <Object>[]).cast<String>(),
-          ),
+          _BestExplorer(cells: cells, tasks: ((data['tasks'] as List?) ?? const <Object>[]).cast<String>(), models: ((data['models'] as List?) ?? const <Object>[]).cast<String>()),
         ],
         if (fastest.isNotEmpty || facts.isNotEmpty) ...<Widget>[
           const SizedBox(height: 28),
@@ -114,14 +118,7 @@ class _LearnedViewState extends State<LearnedView> {
               final speed = fastest.isEmpty ? null : _Fastest(rows: fastest);
               final found = facts.isEmpty ? null : _Discoveries(facts: facts);
               if (constraints.maxWidth < 860 || speed == null || found == null) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    ?found,
-                    if (speed != null && found != null) const SizedBox(height: 28),
-                    ?speed,
-                  ],
-                );
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[?found, if (speed != null && found != null) const SizedBox(height: 28), ?speed]);
               }
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,6 +131,9 @@ class _LearnedViewState extends State<LearnedView> {
             },
           ),
         ],
+        if (measured.any((row) => _num(row['lastAt']) > 0)) ...<Widget>[const SizedBox(height: 28), LearnedMemory(measured: measured, halfLifeHours: halfLife)],
+        if (data['memory'] is Map && LearnedValue.canShow(data['memory'] as Map)) ...<Widget>[const SizedBox(height: 28), LearnedValue(memory: data['memory'] as Map)],
+        if (measured.isNotEmpty || week.isNotEmpty) ...<Widget>[const SizedBox(height: 28), LearnedAdvanced(data: data)],
       ],
     );
   }
@@ -174,12 +174,7 @@ class _Curve extends StatelessWidget {
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
               leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  interval: 25,
-                  reservedSize: 44,
-                  getTitlesWidget: (value, _) => Text('${value.toInt()} %', style: style),
-                ),
+                sideTitles: SideTitles(showTitles: true, interval: 25, reservedSize: 44, getTitlesWidget: (value, _) => Text('${value.toInt()} %', style: style)),
               ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
@@ -189,7 +184,10 @@ class _Curve extends StatelessWidget {
                   getTitlesWidget: (value, _) {
                     final index = value.toInt();
                     if (index < 0 || index >= curve.length || index % step != 0) return const SizedBox.shrink();
-                    return Padding(padding: const EdgeInsets.only(top: 6), child: Text(day(curve[index]), style: style));
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(day(curve[index]), style: style),
+                    );
                   },
                 ),
               ),
@@ -213,11 +211,7 @@ class _Curve extends StatelessWidget {
                 dotData: const FlDotData(show: false),
                 belowBarData: BarAreaData(
                   show: true,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[palette.accent.withValues(alpha: 0.22), palette.accent.withValues(alpha: 0)],
-                  ),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[palette.accent.withValues(alpha: 0.22), palette.accent.withValues(alpha: 0)]),
                 ),
               ),
             ],
@@ -259,7 +253,10 @@ class _BestExplorerState extends State<_BestExplorer> {
           child: TextButton(
             onPressed: () => setState(() => _position = position),
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? palette.text : palette.textMuted)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? palette.text : palette.textMuted),
+            ),
           ),
         ),
       );
@@ -270,11 +267,7 @@ class _BestExplorerState extends State<_BestExplorer> {
       children: <Widget>[
         SectionCard(
           title: t.learnedTuneTitle,
-          trailing: FilterChip(
-            label: Text(t.learnedTuneFree),
-            selected: _freeOnly,
-            onSelected: (value) => setState(() => _freeOnly = value),
-          ),
+          trailing: FilterChip(label: Text(t.learnedTuneFree), selected: _freeOnly, onSelected: (value) => setState(() => _freeOnly = value)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -291,7 +284,9 @@ class _BestExplorerState extends State<_BestExplorer> {
         ),
         const SizedBox(height: AppSpacing.md),
         if (view.best.isEmpty)
-          AppCard(child: Text(t.learnedTuneNoFree, style: TextStyle(color: palette.textMuted)))
+          AppCard(
+            child: Text(t.learnedTuneNoFree, style: TextStyle(color: palette.textMuted)),
+          )
         else ...<Widget>[
           SectionCard(
             title: t.learnedMapTitle,
@@ -430,7 +425,10 @@ class _ExperienceMap extends StatelessWidget {
                 Container(
                   width: 12,
                   height: 12,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), border: Border.all(color: palette.text, width: 1.4)),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: palette.text, width: 1.4),
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Text(t.learnedLegendBest, style: TextStyle(fontSize: 12, color: palette.textMuted)),
@@ -442,7 +440,10 @@ class _ExperienceMap extends StatelessWidget {
                 Container(
                   width: 12,
                   height: 12,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), border: Border.all(color: palette.error, width: 1.4)),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: palette.error, width: 1.4),
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Text(t.learnedLegendFails, style: TextStyle(fontSize: 12, color: palette.textMuted)),
@@ -571,12 +572,7 @@ class _BestPerTask extends StatelessWidget {
                       const SizedBox(height: 10),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        child: LinearProgressIndicator(
-                          minHeight: 4,
-                          value: _num(item['score']),
-                          backgroundColor: palette.surfaceRaised,
-                          valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
-                        ),
+                        child: LinearProgressIndicator(minHeight: 4, value: _num(item['score']), backgroundColor: palette.surfaceRaised, valueColor: AlwaysStoppedAnimation<Color>(palette.accent)),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -632,7 +628,10 @@ class _Fastest extends StatelessWidget {
                       Text(t.learnedWorked(_percent(_num(row['reliability']))), style: TextStyle(fontSize: 12.5, color: palette.textMuted)),
                       const SizedBox(width: AppSpacing.sm),
                     ],
-                    Text(formatMs(_maybe(row['latencyMs'])), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: palette.accent)),
+                    Text(
+                      formatMs(_maybe(row['latencyMs'])),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: palette.accent),
+                    ),
                   ],
                 ),
               ),

@@ -18,7 +18,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
-	"github.com/NeoLabs-Systems/neorouter/internal/localmodels"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/proxies"
@@ -84,6 +83,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	// needs the session and the space, so it mounts here, not at the root.
 	mux.Handle("POST /api/v1/playground/chat", httpserver.Gzip(d.gatewayMux))
 	d.Processing.Routes(mux)
+	d.Assistant.Routes(mux)
 	d.mountAdmin(mux)
 	// Anything else under /api/v1 is the management 404, not the mux's own text
 	// answer.
@@ -138,7 +138,6 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	d.Settings.Routes(admin)
 	d.mountAdminUsers(admin)
 	(&proxies.Routes{Svc: d.Proxies, Log: d.log, Admin: adminGate(d.Auth)}).Mount(admin)
-	(&localmodels.Routes{Svc: d.Local, Log: d.log, Admin: adminGate(d.Auth), UserID: auth.Actor}).Mount(admin)
 	d.Updates.Routes(admin, func(next http.Handler) http.Handler { return next })
 	d.mountMetadataRefresh(admin)
 	d.mountTelemetryStatus(admin)

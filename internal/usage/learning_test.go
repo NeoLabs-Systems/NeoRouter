@@ -56,6 +56,10 @@ func (fakeRouting) WorthParts(entry CatalogEntry, task string, now time.Time) Pa
 	return Parts{Intelligence: quality, Speed: 0.5}
 }
 
+func (fakeRouting) Demand(string, time.Time) any { return map[string]any{"week": []float64{}} }
+
+func (fakeRouting) Memory() any { return map[string]any{"outcomeHalfLifeHours": 24} }
+
 func (fakeRouting) Worth(parts Parts) float64 {
 	weights := []struct {
 		weight float64

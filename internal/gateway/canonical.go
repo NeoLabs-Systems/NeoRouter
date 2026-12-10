@@ -459,3 +459,37 @@ func invalidAccumulatedCalls(a *Accumulator) bool {
 	}
 	return InvalidToolCalls(calls)
 }
+
+var providerToolErrorPrefixes = []string{
+	"⚠️ could not execute tool(s):",
+	"⚠ could not execute tool(s):",
+	"could not execute tool(s):",
+}
+
+// IsProviderToolError reports whether assistant text is actually a leaked
+// upstream provider tool-call validation failure returned as plain text instead
+// of a tool call or HTTP error.
+func IsProviderToolError(content string) bool {
+	lower := strings.ToLower(strings.TrimSpace(content))
+	for _, prefix := range providerToolErrorPrefixes {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// MayBeProviderToolError reports whether a streamed prefix could still turn
+// into a leaked provider tool-execution error banner.
+func MayBeProviderToolError(content string) bool {
+	lower := strings.ToLower(strings.TrimSpace(content))
+	if lower == "" {
+		return false
+	}
+	for _, prefix := range providerToolErrorPrefixes {
+		if strings.HasPrefix(prefix, lower) || strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	return false
+}

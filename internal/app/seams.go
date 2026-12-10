@@ -37,15 +37,14 @@ func intOr(value *int64) int {
 }
 
 // startReporting runs the boot sequence: the routing initializer, the
-// scheduler, the privacy filter and local models resuming, the pool relays, the
-// sampler the public status page reads, and telemetry.
+// scheduler, the privacy filter resuming, the pool relays, the sampler the
+// public status page reads, and telemetry.
 func (d *deps) startReporting(ctx context.Context) {
 	if err := d.Routing.Initialize(ctx); err != nil {
 		d.log.Warn("routing initialize", "error", err)
 	}
 	d.Scheduler.Start(ctx)
 	d.Processing.Privacy.Resume(ctx)
-	d.Local.Resume(ctx)
 	d.Pools.StartRelays(ctx)
 
 	history := d.Status.History

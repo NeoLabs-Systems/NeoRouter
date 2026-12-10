@@ -6,6 +6,7 @@ import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSidebarButton;
 import 'l10n/gen/app_localizations.dart';
 import 'main_activity.dart';
 import 'main_admin.dart';
+import 'main_assistant.dart';
 import 'main_controller.dart';
 import 'main_dashboard.dart';
 import 'main_keys.dart';
@@ -114,8 +115,10 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
       expanded: _expanded,
       onToggle: (label) => setState(() => _expanded = _expanded == label ? null : label),
     );
-    return AmbientBackdrop(
-      child: Scaffold(
+    return SetupAssistant(
+      controller: controller,
+      child: AmbientBackdrop(
+        child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: wide
             ? null
@@ -150,6 +153,7 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

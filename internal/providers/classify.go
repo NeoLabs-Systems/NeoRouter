@@ -18,8 +18,17 @@ var (
 		regexp.MustCompile(`(?i)exhaust`), regexp.MustCompile(`(?i)\brpd\b`), regexp.MustCompile(`(?i)\btpd\b`),
 		regexp.MustCompile(`(?i)monthly`), regexp.MustCompile(`(?i)(per|/) ?month\b`),
 		regexp.MustCompile(`(?i)insufficient.?(credit|balance|quota)`),
+		regexp.MustCompile(`(?i)usage\s+limit\s+(has\s+been\s+)?(reached|exceeded)`),
+		regexp.MustCompile(`(?i)(hit|reached)\s+(your\s+|the\s+)?(current\s+)?usage\s+(limit|cap)`),
+		regexp.MustCompile(`(?i)usage\s+cap`),
 	}
-	usageLimit      = regexp.MustCompile(`(?i)exceeds? your plan'?s (set )?usage limit|(usage|quota|credit) limit (exceeded|reached)|out of (search )?credits`)
+	quotaErrorTypes = map[string]bool{
+		"usage_limit_reached":  true,
+		"usage_limit_exceeded": true,
+		"insufficient_quota":   true,
+		"quota_exceeded":       true,
+	}
+	usageLimit      = regexp.MustCompile(`(?i)exceeds? your plan'?s (set )?usage limit|(usage|quota|credit) limit (has been )?(exceeded|reached)|(hit|reached) (your |the )?(current )?usage (limit|cap)|out of (search )?credits`)
 	contextPatterns = []*regexp.Regexp{
 		regexp.MustCompile(`(?i)context.?(length|window)`), regexp.MustCompile(`(?i)maximum.?context`),
 		regexp.MustCompile(`(?i)too many tokens`), regexp.MustCompile(`(?i)prompt is too long`),
@@ -166,11 +175,73 @@ func AnnouncedReturn(message string, now time.Time) (time.Duration, bool) {
 	return at.Sub(now), true
 }
 
+// parseBodyRetryAfter extracts a retry delay from JSON error bodies that carry
+// resets_in_seconds or resets_at (Unix seconds), such as ChatGPT/Codex.
+func parseBodyRetryAfter(body any, now time.Time) (time.Duration, bool) {
+	if body == nil {
+		return 0, false
+	}
+	errObj := member(body, "error")
+	for _, src := range []any{errObj, body} {
+		if src == nil {
+			continue
+		}
+		if raw := member(src, "resets_in_seconds"); raw != nil {
+			if sec, ok := floatFromAny(raw); ok && sec > 0 {
+				return time.Duration(sec*1000) * time.Millisecond, true
+			}
+		}
+		if raw := member(src, "resets_at"); raw != nil {
+			if unixSec, ok := floatFromAny(raw); ok && unixSec > 0 {
+				at := time.Unix(int64(unixSec), 0)
+				if d := at.Sub(now); d > 0 {
+					return d, true
+				}
+			}
+		}
+	}
+	return 0, false
+}
+
+func floatFromAny(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case string:
+		return numberFromString(strings.TrimSpace(n))
+	}
+	return 0, false
+}
+
+func hasQuotaErrorType(body any) bool {
+	if body == nil {
+		return false
+	}
+	errObj := member(body, "error")
+	for _, raw := range []any{
+		member(errObj, "type"),
+		member(errObj, "code"),
+		member(body, "type"),
+		member(body, "code"),
+	} {
+		if s, ok := raw.(string); ok && quotaErrorTypes[strings.ToLower(strings.TrimSpace(s))] {
+			return true
+		}
+	}
+	return false
+}
+
 // ClassifyHTTP turns a failed HTTP answer into a classified failure.
 func ClassifyHTTP(status int, body any, headers http.Header) *ProviderError {
 	message := extractMessage(body, status)
 	opts := ErrorOptions{Status: status, Body: body, Headers: headers}
 	if wait, ok := ParseRetryAfter(headers); ok {
+		opts.RetryAfter = &wait
+	} else if wait, ok := parseBodyRetryAfter(body, time.Now()); ok {
 		opts.RetryAfter = &wait
 	}
 	if status == 400 || status == 413 || status == 422 {
@@ -224,10 +295,14 @@ func ClassifyHTTP(status int, body any, headers http.Header) *ProviderError {
 	}
 	if status == 429 {
 		kind := KindRateLimit
-		for _, pattern := range quotaPatterns {
-			if pattern.MatchString(message) {
-				kind = KindQuotaExhausted
-				break
+		if hasQuotaErrorType(body) {
+			kind = KindQuotaExhausted
+		} else {
+			for _, pattern := range quotaPatterns {
+				if pattern.MatchString(message) {
+					kind = KindQuotaExhausted
+					break
+				}
 			}
 		}
 		opts.Learned = LearnFromMessage(message)

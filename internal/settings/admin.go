@@ -19,7 +19,7 @@ import (
 //
 // The rest of the admin API belongs to other domains: /users, /users/{id} and
 // /team-audit (auth and teams), /metadata/refresh (catalog), /proxies
-// (proxies), /local-models (local models), /update (updates).
+// (proxies), /update (updates).
 //
 // These handlers must be registered behind the admin guard (session, space, own
 // space, admin role); they do not authenticate on their own.

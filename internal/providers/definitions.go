@@ -355,6 +355,12 @@ type Quirks struct {
 	SpeechVoicesPath string `json:"speechVoicesPath,omitempty"`
 	// MaxSpeechChars is the most text one speech request takes.
 	MaxSpeechChars int `json:"maxSpeechChars,omitempty"`
+	// ReasoningEfforts are the reasoning_effort values the provider accepts. A
+	// request carrying anything else is mapped to ReasoningEffortFallback, so a
+	// client's own vocabulary never turns into an upstream 400.
+	ReasoningEfforts []string `json:"reasoningEfforts,omitempty"`
+	// ReasoningEffortFallback replaces an effort outside ReasoningEfforts.
+	ReasoningEffortFallback string `json:"reasoningEffortFallback,omitempty"`
 	// SpeechAPI is openai (default) or riva.
 	SpeechAPI         string `json:"speechApi,omitempty"`
 	TranscriptionJSON *bool  `json:"transcriptionJson,omitempty"`

@@ -58,11 +58,19 @@ const (
 	// with more allowance left and more free capacity.
 	siblingFloor = 0.55
 	// Among the leading candidates, a model that is clearly more expensive than
-	// another of about the same quality drops behind it.
+	// another of about the same quality drops behind it. "About the same" widens
+	// with the price gap: each doubling of price asks valuePerDoubling more
+	// quality, up to valueBarMax (10x the price wants about 11% better, a paid
+	// model 15% better than a free one). The
+	// bar scales with how much the style cares about cost, so "smartest" still
+	// pays for the best.
 	cheaperCandidates  = 40
 	similarQuality     = 0.03
 	clearlyCheaper     = 0.05
 	pricierEqualFactor = 0.6
+	valuePerDoubling   = 0.025
+	valueBarMax        = 0.15
+	valueCostShare     = 0.15
 	// Cooldowns that end by themselves; whether waiting helps depends on when.
 	busyRecheckMs = 1000
 	// When nothing else can serve, connections held back only by what the
@@ -169,8 +177,9 @@ type RoutingPlan struct {
 	freeOnly    bool
 	random      func() float64
 
-	tried  map[int64]bool
-	parsed ParsedModel
+	tried     map[int64]bool
+	retryable map[int64]string
+	parsed    ParsedModel
 
 	Group   *Group
 	Alias   *Group
@@ -245,6 +254,7 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 		freeOnly:        opts.FreeOnly,
 		random:          random,
 		tried:           map[int64]bool{},
+		retryable:       map[int64]string{},
 		parsed:          ParseModel(requestedModel),
 		UserID:          opts.UserID,
 		PrimaryRefs:     map[int64]bool{},

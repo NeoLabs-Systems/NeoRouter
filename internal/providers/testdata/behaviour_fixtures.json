@@ -10575,7 +10575,7 @@
       "expect": {
         "id": "custom_openai",
         "label": "Custom OpenAI-compatible",
-        "description": "Any endpoint that speaks /v1/chat/completions (vLLM, LiteLLM, TGI, proxies, \u2026).",
+        "description": "Any endpoint that speaks /v1/chat/completions (vLLM, LiteLLM, TGI, proxies, …).",
         "category": "custom",
         "website": null,
         "keyUrl": null,
@@ -10698,40 +10698,6 @@
           "note": "Free daily points (about 250 calls to mainstream models a day); needs an Alibaba Cloud account with real-name verification. Points cannot be bought, so nothing is charged.",
           "source": "https://www.modelscope.cn/docs/model-service/API-Inference/limits",
           "checkedAt": "2026-11-07",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": false,
-          "planNote": null
-        }
-      }
-    },
-    {
-      "id": "neorouter_local",
-      "expect": {
-        "id": "neorouter_local",
-        "label": "NeoRouter Local",
-        "description": "Models running on this server, managed by your admin.",
-        "category": "local",
-        "website": null,
-        "keyUrl": null,
-        "capabilities": [
-          "chat"
-        ],
-        "baseUrl": "",
-        "editableBaseUrl": false,
-        "keyOptional": true,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Runs on this server: requests cost nothing.",
-          "source": null,
-          "checkedAt": null,
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
@@ -11307,7 +11273,7 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Runs on a partner\u2019s free connections.",
+          "note": "Runs on a partner’s free connections.",
           "source": null,
           "checkedAt": null,
           "flatRate": null,
@@ -11663,7 +11629,7 @@
       "expect": {
         "id": "sealion",
         "label": "SEA-LION",
-        "description": "AI Singapore\u2019s Southeast Asian language models; a free trial key, 10 requests a minute.",
+        "description": "AI Singapore’s Southeast Asian language models; a free trial key, 10 requests a minute.",
         "category": "free",
         "website": "https://sea-lion.ai",
         "keyUrl": "https://playground.sea-lion.ai",
@@ -11731,7 +11697,7 @@
       "expect": {
         "id": "longcat",
         "label": "LongCat",
-        "description": "Meituan\u2019s LongCat models; prepaid, no free tier.",
+        "description": "Meituan’s LongCat models; prepaid, no free tier.",
         "category": "paid",
         "website": "https://longcat.chat",
         "keyUrl": "https://longcat.chat/platform/api_keys",
@@ -11867,7 +11833,7 @@
       "expect": {
         "id": "reka",
         "label": "Reka",
-        "description": "Reka\u2019s own models plus open models; prepaid.",
+        "description": "Reka’s own models plus open models; prepaid.",
         "category": "paid",
         "website": "https://reka.ai",
         "keyUrl": "https://developer.reka.ai/keys",
@@ -11901,7 +11867,7 @@
       "expect": {
         "id": "qianfan",
         "label": "Baidu Qianfan",
-        "description": "Baidu\u2019s ERNIE and hosted open models, billed in CNY.",
+        "description": "Baidu’s ERNIE and hosted open models, billed in CNY.",
         "category": "paid",
         "website": "https://cloud.baidu.com/product-s/qianfan_home",
         "keyUrl": "https://console.bce.baidu.com/iam/#/iam/apikey/list",
@@ -11935,7 +11901,7 @@
       "expect": {
         "id": "volcengine",
         "label": "Volcengine Ark",
-        "description": "ByteDance\u2019s Doubao and hosted open models, billed in CNY.",
+        "description": "ByteDance’s Doubao and hosted open models, billed in CNY.",
         "category": "paid",
         "website": "https://www.volcengine.com/product/ark",
         "keyUrl": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
@@ -11969,7 +11935,7 @@
       "expect": {
         "id": "xfyun",
         "label": "iFlytek Spark",
-        "description": "iFlytek\u2019s Spark models; Spark Lite is free.",
+        "description": "iFlytek’s Spark models; Spark Lite is free.",
         "category": "paid",
         "website": "https://xinghuo.xfyun.cn",
         "keyUrl": "https://console.xfyun.cn/services/cbm",
@@ -12071,7 +12037,7 @@
       "expect": {
         "id": "radeon",
         "label": "AMD Radeon Cloud",
-        "description": "AMD\u2019s free model API on its China site, with a daily cap.",
+        "description": "AMD’s free model API on its China site, with a daily cap.",
         "category": "free",
         "website": "https://developer.amd.com.cn/radeon/",
         "keyUrl": "https://developer.amd.com.cn/radeon/",
@@ -12105,7 +12071,7 @@
       "expect": {
         "id": "agnes",
         "label": "Agnes AI",
-        "description": "Agnes\u2019 own models; the Flash models are free during a promotion.",
+        "description": "Agnes’ own models; the Flash models are free during a promotion.",
         "category": "free",
         "website": "https://agnes-ai.com",
         "keyUrl": "https://platform.agnes-ai.com",
@@ -12207,7 +12173,7 @@
       "expect": {
         "id": "aion",
         "label": "Aion Labs",
-        "description": "Aion Labs\u2019 roleplay and storytelling models with a small daily free allowance.",
+        "description": "Aion Labs’ roleplay and storytelling models with a small daily free allowance.",
         "category": "free",
         "website": "https://www.aionlabs.ai",
         "keyUrl": "https://www.aionlabs.ai/app/api-keys/",
@@ -12580,7 +12546,7 @@
       "id": "clod",
       "expect": {
         "id": "clod",
-        "label": "CL\u014dD",
+        "label": "CLōD",
         "description": "Low-cost inference for 50+ models; 100 free requests a day on 8 open models.",
         "category": "aggregator",
         "website": "https://clod.io",
@@ -12615,7 +12581,7 @@
       "expect": {
         "id": "dreamprompting",
         "label": "DreamPrompting",
-        "description": "Free router over providers\u2019 free tiers; every model is free within a daily quota.",
+        "description": "Free router over providers’ free tiers; every model is free within a daily quota.",
         "category": "free",
         "website": "https://dreamprompting.com",
         "keyUrl": "https://dreamprompting.com/account",
@@ -13391,6 +13357,380 @@
           "planNote": null
         }
       }
+    },
+    {
+      "expect": {
+        "baseUrl": "https://ai-gateway.vercel.sh/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Every team gets a monthly free credit (about 5 USD) for the free-tier models; Vercel may ask for a payment method first. Buying credits moves the team to the paid tier and the monthly credit stops.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://vercel.com/docs/ai-gateway/pricing",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "aggregator",
+        "connect": null,
+        "description": "One key for hundreds of models; a monthly free credit covers a set of them.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "vercel",
+        "keyOptional": false,
+        "keyUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai",
+        "label": "Vercel AI Gateway",
+        "website": "https://vercel.com/ai-gateway"
+      },
+      "id": "vercel"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://api.sambanova.ai/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free tier while no payment method is linked: 20 requests a minute, 20 a day and 200K tokens a day per model. Linking a card moves the account to the Developer tier.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://docs.sambanova.ai/docs/en/models/rate-limits",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "free",
+        "connect": null,
+        "description": "Fast open models on SambaNova chips; a free tier until you add a payment method.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "sambanova",
+        "keyOptional": false,
+        "keyUrl": "https://cloud.sambanova.ai/apis",
+        "label": "SambaNova Cloud",
+        "website": "https://cloud.sambanova.ai"
+      },
+      "id": "sambanova"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://api.ai21.com/studio/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "A one-time trial of 10 USD for 7 days, no card needed; then prepaid. Only the Jamba models.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://www.ai21.com/pricing/",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "paid",
+        "connect": null,
+        "description": "Jamba models with long context; a short trial credit, then pay as you go.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "ai21",
+        "keyOptional": false,
+        "keyUrl": "https://studio.ai21.com/account/api-key",
+        "label": "AI21 Labs",
+        "website": "https://www.ai21.com"
+      },
+      "id": "ai21"
+    },
+    {
+      "expect": {
+        "baseUrl": "https://inference.api.nscale.com/v1",
+        "billing": {
+          "checkedAt": "2026-12-08",
+          "defaultMode": "paid",
+          "flatRate": null,
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Prepaid credits; early users may get a small promotional credit. No published rate limits.",
+          "planAvailable": false,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": "https://docs.nscale.com/docs/manage/credit.md",
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "paid",
+        "connect": null,
+        "description": "European-run serverless open models, chat and images; prepaid credits.",
+        "editableBaseUrl": false,
+        "fields": [],
+        "id": "nscale",
+        "keyOptional": false,
+        "keyUrl": "https://console.nscale.com",
+        "label": "Nscale",
+        "website": "https://www.nscale.com"
+      },
+      "id": "nscale"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by llama-server from llama.cpp on your network.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "llamacpp",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "llama.cpp server (local)",
+        "website": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
+      },
+      "id": "llamacpp"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:1337/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by the Jan desktop app on your network.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "jan",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "Jan (local)",
+        "website": "https://jan.ai"
+      },
+      "id": "jan"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8000/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by vLLM on your own GPU server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "vllm",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "vLLM (local)",
+        "website": "https://docs.vllm.ai"
+      },
+      "id": "vllm"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by mlx_lm.server on an Apple Silicon Mac.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "mlx",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "MLX (local)",
+        "website": "https://github.com/ml-explore/mlx-lm"
+      },
+      "id": "mlx"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "A single-file model and runtime from Mozilla, run with --server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "llamafile",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "llamafile (local)",
+        "website": "https://github.com/Mozilla-Ocho/llamafile"
+      },
+      "id": "llamafile"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:5001/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "A single-file llama.cpp server tuned for long-form writing.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "koboldcpp",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "KoboldCpp (local)",
+        "website": "https://github.com/LostRuins/koboldcpp"
+      },
+      "id": "koboldcpp"
+    },
+    {
+      "expect": {
+        "baseUrl": "http://127.0.0.1:4891/v1",
+        "billing": {
+          "checkedAt": null,
+          "defaultMode": "free_tier",
+          "flatRate": null,
+          "freeTierAvailable": true,
+          "freeTierPartial": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Free only for a server on this machine or your private network.",
+          "planAvailable": true,
+          "planNote": null,
+          "slotMaxWaitMs": 300000,
+          "slotWaitMs": 45000,
+          "source": null,
+          "verified": false
+        },
+        "capabilities": [
+          "chat"
+        ],
+        "category": "local",
+        "connect": null,
+        "description": "Models served by the GPT4All desktop app’s local API server.",
+        "editableBaseUrl": true,
+        "fields": [],
+        "id": "gpt4all",
+        "keyOptional": true,
+        "keyUrl": null,
+        "label": "GPT4All (local)",
+        "website": "https://www.nomic.ai/gpt4all"
+      },
+      "id": "gpt4all"
     },
     {
       "id": "workbuddy",

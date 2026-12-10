@@ -658,7 +658,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get markFixedDone =>
-      'Fresh start: NeoRouter forgot the cooldowns and will try this connection again.';
+      'Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.';
 
   @override
   String markFixedStillFailing(String message) {
@@ -2697,6 +2697,266 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get learnedFoundTitle => 'Found out on its own';
+
+  @override
+  String get learnedRhythmTitle => 'Your weekly rhythm';
+
+  @override
+  String get learnedRhythmHelp =>
+      'When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.';
+
+  @override
+  String learnedRhythmPeak(String when) {
+    return 'Busiest: $when';
+  }
+
+  @override
+  String learnedRhythmCell(String when, String share) {
+    return '$when: $share of your requests';
+  }
+
+  @override
+  String get learnedRhythmQuiet => 'Quiet';
+
+  @override
+  String get learnedRhythmBusy => 'Busy';
+
+  @override
+  String get learnedRhythmNow => 'Now';
+
+  @override
+  String get learnedRaceTitle => 'How long an answer takes';
+
+  @override
+  String get learnedRaceHelp =>
+      'A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.';
+
+  @override
+  String get learnedRaceTypical => 'Typical';
+
+  @override
+  String learnedRaceTokens(String tokens) {
+    return 'About $tokens tokens of answer';
+  }
+
+  @override
+  String get learnedRaceGuess =>
+      'Too little history yet, so this uses a general answer length.';
+
+  @override
+  String get learnedRaceReplay => 'Replay';
+
+  @override
+  String get learnedRaceFirstWord => 'Waiting for the first word';
+
+  @override
+  String get learnedRaceWriting => 'Writing';
+
+  @override
+  String learnedRaceDetail(String first, String tps, String sure) {
+    return '$first until the first word, then $tps tokens a second · $sure sure';
+  }
+
+  @override
+  String get learnedRaceEmpty =>
+      'Streamed answers teach it how fast each model writes. Nothing measured yet.';
+
+  @override
+  String get learnedMemoryTitle => 'How it forgets';
+
+  @override
+  String learnedMemoryHelp(String hours) {
+    return 'Recent answers count most. After $hours hours an answer counts half, so a model that failed yesterday can earn its way back.';
+  }
+
+  @override
+  String get learnedMemoryAge => 'Since its last answer';
+
+  @override
+  String get learnedMemoryWeight => 'Still counts';
+
+  @override
+  String learnedMemoryDot(String name, String ago, String weight) {
+    return '$name: last answer $ago, counts $weight';
+  }
+
+  @override
+  String learnedMemoryHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get learnedAdvancedTitle => 'Advanced';
+
+  @override
+  String get learnedAdvancedHint => 'The raw numbers behind the charts';
+
+  @override
+  String get learnedSpeedMapTitle => 'Speed map';
+
+  @override
+  String get learnedSpeedMapHelp =>
+      'Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.';
+
+  @override
+  String get learnedSpeedMapX => 'Time to first token';
+
+  @override
+  String get learnedSpeedMapY => 'Tokens per second';
+
+  @override
+  String get learnedForecastTitle => 'Expected answer length';
+
+  @override
+  String get learnedForecastHelp =>
+      'Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.';
+
+  @override
+  String get learnedForecastAny => 'Any kind';
+
+  @override
+  String learnedForecastUpTo(String tokens) {
+    return '≤ $tokens';
+  }
+
+  @override
+  String get learnedForecastPrompt => 'Prompt tokens';
+
+  @override
+  String learnedForecastFooter(String samples, String sure) {
+    return '$samples weighted answers · $sure confident';
+  }
+
+  @override
+  String learnedForecastCell(String tokens, String samples) {
+    return '$tokens tokens from $samples weighted answers';
+  }
+
+  @override
+  String get learnedTableTitle => 'Per model';
+
+  @override
+  String get learnedColModel => 'Model';
+
+  @override
+  String get learnedColWorked => 'Worked';
+
+  @override
+  String get learnedColAnswers => 'Answers';
+
+  @override
+  String get learnedColLatency => 'Latency';
+
+  @override
+  String get learnedColFirst => 'First token';
+
+  @override
+  String get learnedColTps => 'Tokens/s';
+
+  @override
+  String get learnedColSure => 'Confidence';
+
+  @override
+  String get learnedColLast => 'Last seen';
+
+  @override
+  String get learnedTableHint => 'Answers are weighted: older ones count less.';
+
+  @override
+  String get learnedSettingsTitle => 'Memory';
+
+  @override
+  String get learnedSetOutcome => 'An answer counts half after';
+
+  @override
+  String get learnedSetPenalty => 'A short outage fades by half after';
+
+  @override
+  String get learnedSetWindow => 'Rhythm and answer lengths come from the last';
+
+  @override
+  String get learnedSetDemandHalf => 'Older requests count half after';
+
+  @override
+  String get learnedSetPrior =>
+      'Answers before its own numbers outweigh the general guess';
+
+  @override
+  String get learnedSetMin => 'Answers before it forecasts at all';
+
+  @override
+  String get learnedSetBlend => 'Weight of your rhythm against an even week';
+
+  @override
+  String learnedMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String learnedDays(String days) {
+    return '$days days';
+  }
+
+  @override
+  String get learnedHoursTitle => 'When models are fastest';
+
+  @override
+  String get learnedHoursHelp =>
+      'Speed at each hour of your day against the model\'s own average. When routing picks a model now, it expects this pattern.';
+
+  @override
+  String get learnedHoursFaster => 'Faster than usual';
+
+  @override
+  String get learnedHoursSlower => 'Slower than usual';
+
+  @override
+  String get learnedHoursNow => 'now';
+
+  @override
+  String learnedHoursCell(String model, String hour, String change) {
+    return '$model at $hour: $change';
+  }
+
+  @override
+  String learnedHoursFasterBy(String percent) {
+    return '$percent faster than usual';
+  }
+
+  @override
+  String learnedHoursSlowerBy(String percent) {
+    return '$percent slower than usual';
+  }
+
+  @override
+  String get learnedHoursUsual => 'as fast as usual';
+
+  @override
+  String get learnedValueTitle => 'Worth the price';
+
+  @override
+  String get learnedValueHelp =>
+      'A pricier model has to be clearly better to be picked over a cheaper one. The bigger the price gap, the bigger the lead it needs.';
+
+  @override
+  String learnedValuePrice(String ratio) {
+    return '$ratio× the price';
+  }
+
+  @override
+  String get learnedValueFree => 'Paid instead of free';
+
+  @override
+  String learnedValueNeeds(String percent) {
+    return '$percent better';
+  }
+
+  @override
+  String get learnedValueStyle =>
+      'On Smartest a smaller lead is enough. On easy prompts it has to be bigger.';
+
+  @override
+  String get learnedSetHourHalf => 'Speed-by-hour half-life';
 
   @override
   String learnedLimitRpm(String name, String value) {
@@ -5768,315 +6028,57 @@ class AppL10nEn extends AppL10n {
   String get lmTab => 'Local models';
 
   @override
-  String get lmIntro =>
-      'Run AI models on this server. NeoRouter shows what fits, downloads it, keeps it running and fixes problems by itself.';
+  String get lmExternalTitle => 'Host local models externally';
 
   @override
-  String get lmThisServer => 'This server';
+  String get lmExternalHint =>
+      'NeoRouter connects to local model servers instead of hosting them directly. Run your models with Ollama, LM Studio, or any OpenAI-compatible server and connect them here.';
 
   @override
-  String get lmProcessor => 'Processor';
+  String get lmConnectOllama => 'Ollama';
 
   @override
-  String lmProcessorValue(String name, String cores) {
-    return '$name · $cores cores';
-  }
+  String get lmConnectOllamaHint => 'Connect a local or remote Ollama server.';
 
   @override
-  String get lmMemory => 'Memory';
+  String get lmConnectLmStudio => 'LM Studio';
 
   @override
-  String lmMemoryModels(String size) {
-    return 'Local models: $size';
-  }
+  String get lmConnectLmStudioHint => 'Connect a local LM Studio server.';
 
   @override
-  String lmMemoryOthers(String size) {
-    return 'Everything else: about $size on average';
-  }
+  String get lmConnectLlamaCppHint => 'Connect a llama-server from llama.cpp.';
 
   @override
-  String get lmMemoryMeasuring => 'Everything else: still measuring';
+  String get lmConnectVllmHint => 'Connect a vLLM server on your own GPU.';
 
   @override
-  String lmMemoryFree(String size) {
-    return 'Free for models: $size';
-  }
+  String get lmConnectMlxHint =>
+      'Connect mlx_lm.server on an Apple Silicon Mac.';
 
   @override
-  String get lmMemoryLimited => 'Limited by the container.';
+  String get lmConnectJanHint => 'Connect the Jan desktop app’s local server.';
 
   @override
-  String get lmGraphics => 'Graphics';
+  String get lmConnectLlamafileHint =>
+      'Connect a llamafile started with --server.';
 
   @override
-  String lmGraphicsValue(String name, String memory) {
-    return '$name · $memory usable';
-  }
+  String get lmConnectKoboldCppHint => 'Connect a KoboldCpp server.';
 
   @override
-  String get lmNoGraphics => 'None found. Models run on the processor.';
+  String get lmConnectGpt4AllHint =>
+      'Connect the GPT4All app’s local API server.';
 
   @override
-  String get lmDisk => 'Free disk space';
+  String get lmConnectCustomOpenAi => 'Custom OpenAI-compatible API';
 
   @override
-  String get lmTextUnsupported =>
-      'Text, safety and embedding models need macOS or Linux. Speech and transcription models work here.';
+  String get lmConnectCustomOpenAiHint =>
+      'Connect LocalAI or any other OpenAI-compatible endpoint.';
 
   @override
-  String get lmInstalledTitle => 'Your models';
-
-  @override
-  String get lmInstalledEmpty =>
-      'No models yet. Pick one below: NeoRouter downloads it and starts it for you.';
-
-  @override
-  String get lmRunning => 'Running';
-
-  @override
-  String get lmRunningGpu => 'Running on the graphics card';
-
-  @override
-  String get lmRunningCpu => 'Running on the processor';
-
-  @override
-  String get lmStarting => 'Starting …';
-
-  @override
-  String get lmRestarting => 'Restarting after a problem …';
-
-  @override
-  String get lmStopped => 'Stopped';
-
-  @override
-  String get lmPreparing => 'Getting ready …';
-
-  @override
-  String lmDownloading(String done, String total) {
-    return 'Downloading · $done of $total';
-  }
-
-  @override
-  String lmGettingEngine(String done, String total) {
-    return 'Setting up the engine · $done of $total';
-  }
-
-  @override
-  String get lmChecking => 'Checking the files …';
-
-  @override
-  String lmDownloadFailed(String reason) {
-    return 'Download stopped. $reason';
-  }
-
-  @override
-  String lmFailed(String reason) {
-    return 'Stopped. $reason';
-  }
-
-  @override
-  String get lmProblemMemory =>
-      'Not enough free memory: stop another model first.';
-
-  @override
-  String get lmProblemDisk => 'Not enough free disk space.';
-
-  @override
-  String get lmProblemCrashed =>
-      'It kept stopping unexpectedly. Repair checks its files and starts it again.';
-
-  @override
-  String get lmProblemNotAnswering =>
-      'It stopped answering. Repair checks its files and starts it again.';
-
-  @override
-  String get lmProblemStart =>
-      'It would not start. Repair checks its files and starts it again.';
-
-  @override
-  String get lmProblemDownload =>
-      'Check the internet connection and try again.';
-
-  @override
-  String get lmRepair => 'Repair';
-
-  @override
-  String get lmRemove => 'Remove';
-
-  @override
-  String get lmCancelDownload => 'Cancel download';
-
-  @override
-  String lmRemoveTitle(String name) {
-    return 'Remove $name?';
-  }
-
-  @override
-  String get lmRemoveConfirm =>
-      'Its files are deleted from this server. You can install it again any time.';
-
-  @override
-  String get lmAccessTitle => 'Who can use them';
-
-  @override
-  String get lmAccessEveryone => 'Everyone on this server';
-
-  @override
-  String get lmAccessHint =>
-      'Off: only admins. On: every user can add \"NeoRouter Local\" under Connections. All requests share this machine.';
-
-  @override
-  String get lmAddTitle => 'Add a model';
-
-  @override
-  String get lmAddHint =>
-      'Picked for this server. The size is the download; memory is what the model needs while it runs.';
-
-  @override
-  String get lmKindAll => 'All';
-
-  @override
-  String get lmKindChat => 'Text';
-
-  @override
-  String get lmKindModeration => 'Safety';
-
-  @override
-  String get lmKindEmbedding => 'Embeddings';
-
-  @override
-  String get lmKindTranscription => 'Transcription';
-
-  @override
-  String get lmKindSpeech => 'Speech';
-
-  @override
-  String get lmRatingGreat => 'Runs great';
-
-  @override
-  String get lmRatingGood => 'Runs well';
-
-  @override
-  String get lmRatingSlow => 'Runs, but slowly';
-
-  @override
-  String get lmRatingTight => 'Tight on memory';
-
-  @override
-  String get lmRatingTooBig => 'Needs more memory';
-
-  @override
-  String get lmRatingUnsupported => 'Not on this system';
-
-  @override
-  String lmSizes(String download, String memory) {
-    return '$download · needs $memory memory';
-  }
-
-  @override
-  String lmSizesMeasured(String download, String memory) {
-    return '$download · used $memory here';
-  }
-
-  @override
-  String get lmTightHint =>
-      'Fits this server, but other programs here usually use so much memory that it may not start.';
-
-  @override
-  String get lmRecommended => 'Recommended';
-
-  @override
-  String get lmReadsImages => 'Reads images';
-
-  @override
-  String get lmManyLanguages => 'Many languages';
-
-  @override
-  String get lmInstall => 'Install';
-
-  @override
-  String get lmInstalled => 'Installed';
-
-  @override
-  String get lmNoDisk => 'Not enough disk space';
-
-  @override
-  String lmInstallTitle(String name) {
-    return 'Install $name?';
-  }
-
-  @override
-  String lmInstallConfirm(String size) {
-    return 'NeoRouter downloads about $size and starts the model when it is ready. You can keep working in the meantime.';
-  }
-
-  @override
-  String lmShowTooBig(String count) {
-    return 'Show $count more that need a bigger server';
-  }
-
-  @override
-  String get lmHideTooBig => 'Hide models that do not fit';
-
-  @override
-  String get lmTurnOff => 'Turn off';
-
-  @override
-  String get lmLeftSeconds => 'less than a minute left';
-
-  @override
-  String lmLeftMinutes(String count) {
-    return 'about $count min left';
-  }
-
-  @override
-  String lmLeftHours(String hours, String minutes) {
-    return 'about $hours h $minutes min left';
-  }
-
-  @override
-  String get lmStarterTitle => 'Quick start';
-
-  @override
-  String lmStarterHint(String models, String size) {
-    return '$models, chosen for this server. Downloads $size and starts by itself.';
-  }
-
-  @override
-  String get lmStarterInstall => 'Install all';
-
-  @override
-  String get lmDetails => 'Details';
-
-  @override
-  String get lmLess => 'Less';
-
-  @override
-  String get lmLanguages => 'Languages';
-
-  @override
-  String get lmLicense => 'License';
-
-  @override
-  String get lmErrTooBig =>
-      'This server does not have enough memory for this model.';
-
-  @override
-  String get lmErrNoDisk =>
-      'There is not enough free disk space for this model.';
-
-  @override
-  String get lmErrUnsupported => 'This system cannot run this model.';
-
-  @override
-  String get lmErrInstalled => 'This model is already installed.';
-
-  @override
-  String get lmErrNoStarter => 'No starter set fits this server.';
-
-  @override
-  String get lmNothingFits => 'Nothing of this kind fits this server.';
+  String get lmConnectButton => 'Add provider';
 
   @override
   String get routingGroups => 'Routing groups';
@@ -6912,4 +6914,124 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get privacyLabelShort => 'Privacy';
+
+  @override
+  String get assistTitle => 'Assistant';
+
+  @override
+  String get assistSubtitle => '/ neorouter';
+
+  @override
+  String get assistMorning => 'Good morning';
+
+  @override
+  String get assistAfternoon => 'Good afternoon';
+
+  @override
+  String get assistEvening => 'Good evening';
+
+  @override
+  String get assistIntro =>
+      'Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.';
+
+  @override
+  String get assistPlaceholder => 'Ask or tell me what to set up…';
+
+  @override
+  String get assistStatus => 'auto:smart · changes need your OK';
+
+  @override
+  String get assistSendHint => '↵ to send';
+
+  @override
+  String get assistOpen => 'Assistant';
+
+  @override
+  String get assistNewChat => 'New chat';
+
+  @override
+  String get assistThinking => 'Thinking…';
+
+  @override
+  String assistSteps(String count) {
+    return '$count steps';
+  }
+
+  @override
+  String get assistWaiting => 'Waiting for your OK:';
+
+  @override
+  String get assistAllow => 'Allow once';
+
+  @override
+  String get assistNotNow => 'Not now';
+
+  @override
+  String get assistCopied => 'Copied';
+
+  @override
+  String get assistFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get assistMessage => 'Message';
+
+  @override
+  String get assistSend => 'Send';
+
+  @override
+  String get assistShownOnce =>
+      'Shown once and no longer visible. Create a new key if you lost it.';
+
+  @override
+  String get assistStepDone => 'Done';
+
+  @override
+  String get assistStepRunning => 'Running';
+
+  @override
+  String get assistStepFailed => 'Failed';
+
+  @override
+  String get assistStepNeedsOk => 'Needs OK';
+
+  @override
+  String get assistApproved => 'Approved';
+
+  @override
+  String get assistDeclined => 'Declined';
+
+  @override
+  String get assistStopped => 'Stopped.';
+
+  @override
+  String get assistLimit =>
+      'That took too many steps. Ask again in smaller parts.';
+
+  @override
+  String get keyAssistant => 'Used by the assistant';
+
+  @override
+  String get assistStartProvider => 'Which providers should I add?';
+
+  @override
+  String get assistStartProviderHint =>
+      'Free, private or fast: based on what you have';
+
+  @override
+  String get assistStartKey => 'Make a key for an app';
+
+  @override
+  String get assistStartKeyHint => 'Cursor, Open WebUI, your scripts';
+
+  @override
+  String get assistStartBest => 'Which models work best for me?';
+
+  @override
+  String get assistStartBestHint => 'From your own usage data';
+
+  @override
+  String get assistStartFailed => 'Why did requests fail?';
+
+  @override
+  String get assistStartFailedHint => 'Errors grouped by cause';
 }

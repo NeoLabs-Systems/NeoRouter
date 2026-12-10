@@ -271,11 +271,12 @@ class _KeyRow extends StatelessWidget {
     final subtitle = <String>[
       if (key.revoked) t.revoked else keyKindsLabel(t, key),
       if (key.isConnectedApp) key.appOrigin == null ? t.connectedApp : t.connectedVia(key.appOrigin!),
+      if (key.isSystem) t.keyAssistant,
       used, if (showCreator) createdByLabel(t, key.createdBy)].join(' · ');
     final actions = <PopupMenuEntry<String>>[
       if (!key.revoked && canEdit) PopupMenuItem<String>(value: 'edit', child: Text(key.expired ? t.keyRenewEdit : t.edit)),
-      if (!key.revoked && canEdit) PopupMenuItem<String>(value: 'revoke', child: Text(t.revoke)),
-      if (canDelete)
+      if (!key.revoked && canEdit && !key.isSystem) PopupMenuItem<String>(value: 'revoke', child: Text(t.revoke)),
+      if (canDelete && !key.isSystem)
         PopupMenuItem<String>(
           value: 'delete',
           child: Text(t.delete, style: TextStyle(color: palette.error)),

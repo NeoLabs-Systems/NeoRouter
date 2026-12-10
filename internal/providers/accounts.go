@@ -22,10 +22,6 @@ import (
 // collect before it is switched off. Transient errors never disable one.
 const AuthFailuresBeforeDisable = 3
 
-// LocalDefinitionID is the definition of this server's own local models: its
-// connections follow an admin's sharing policy, not a listing anyone can add.
-const LocalDefinitionID = "neorouter_local"
-
 // Catalog is the model catalog as the provider accounts use it
 // (internal/catalog): a new connection lists its models at once, a change of
 // billing reclassifies them, and a charge for a "free" model is recorded.
@@ -59,17 +55,6 @@ type QuotaObservation struct {
 	Limit     *float64
 	Remaining *float64
 	ResetAt   *int64
-}
-
-// LocalModels is this server's local-model sharing policy
-// (internal/localmodels): admins always may use the models, everyone else only
-// when an admin shares them.
-type LocalModels interface {
-	// Allowed reports whether this person may reach the local models.
-	Allowed(userID string) bool
-	// Offered reports whether "NeoRouter Local" is offered to them: allowed and
-	// at least one model installed.
-	Offered(userID string) bool
 }
 
 // FixedResult is what marking a connection as fixed did
@@ -138,8 +123,6 @@ type Service struct {
 	// unknown (routing's concurrency.limitFor); slotPlan is the plan the account
 	// selected, when it selected one.
 	Concurrency func(accountID, definitionID, slotPlan string) *ConcurrencyLimit
-	// LocalModels is this server's local-model sharing policy.
-	LocalModels LocalModels
 	// SlotWatch is told when an account's traffic limits change, so routing can
 	// take a utilization snapshot around the write (slot_utilization.watch).
 	SlotWatch func(accountID string)

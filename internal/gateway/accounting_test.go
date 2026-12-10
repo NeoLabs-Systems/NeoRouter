@@ -194,8 +194,8 @@ func TestAReportedChargeReachesBilling(t *testing.T) {
 	}
 }
 
-// A busy model is worth the configured wait, or a plan slot's longer one, even
-// while a user who is short of capacity otherwise waits less.
+// Even while a user is short of capacity, requests wait up to the configured
+// queue window (or a plan slot's longer one) instead of refusing early.
 func TestQueueWindows(t *testing.T) {
 	f := newFixture(t, nil)
 	f.account("plan", "paid")
@@ -223,7 +223,7 @@ func TestQueueWindows(t *testing.T) {
 	if busyUntil.Sub(now) != 2*time.Minute {
 		t.Fatalf("busy wait = %v", busyUntil.Sub(now))
 	}
-	if !waitUntil.Before(busyUntil) {
+	if !waitUntil.Equal(busyUntil) {
 		t.Fatalf("short of capacity: wait %v, busy %v", waitUntil.Sub(now), busyUntil.Sub(now))
 	}
 }
@@ -246,4 +246,17 @@ func TestResponsesStreamItemHasNoOutput(t *testing.T) {
 		return
 	}
 	t.Fatal("no output_item.added event")
+}
+
+func TestPartnerFailureKeepsReasonCodesOnly(t *testing.T) {
+	got := partnerReason(map[string]int{"quota_rpd": 11, "kept_for_owner": 2, "not_shared": 0}, 0)
+	if got != "Partner request: quota_rpd 11, kept_for_owner 2." {
+		t.Fatalf("reason = %q", got)
+	}
+	if got := partnerReason(nil, 3); got != "Partner request: 3 attempt(s) failed." {
+		t.Fatalf("attempts = %q", got)
+	}
+	if got := partnerReason(nil, 0); got != "Partner request: no shared model matched." {
+		t.Fatalf("empty = %q", got)
+	}
 }

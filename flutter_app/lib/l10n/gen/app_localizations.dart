@@ -1282,7 +1282,7 @@ abstract class AppL10n {
   /// No description provided for @markFixedDone.
   ///
   /// In en, this message translates to:
-  /// **'Fresh start: NeoRouter forgot the cooldowns and will try this connection again.'**
+  /// **'Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.'**
   String get markFixedDone;
 
   /// No description provided for @markFixedStillFailing.
@@ -4788,6 +4788,438 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Found out on its own'**
   String get learnedFoundTitle;
+
+  /// No description provided for @learnedRhythmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly rhythm'**
+  String get learnedRhythmTitle;
+
+  /// No description provided for @learnedRhythmHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.'**
+  String get learnedRhythmHelp;
+
+  /// No description provided for @learnedRhythmPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest: {when}'**
+  String learnedRhythmPeak(String when);
+
+  /// No description provided for @learnedRhythmCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{when}: {share} of your requests'**
+  String learnedRhythmCell(String when, String share);
+
+  /// No description provided for @learnedRhythmQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get learnedRhythmQuiet;
+
+  /// No description provided for @learnedRhythmBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get learnedRhythmBusy;
+
+  /// No description provided for @learnedRhythmNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get learnedRhythmNow;
+
+  /// No description provided for @learnedRaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long an answer takes'**
+  String get learnedRaceTitle;
+
+  /// No description provided for @learnedRaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.'**
+  String get learnedRaceHelp;
+
+  /// No description provided for @learnedRaceTypical.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical'**
+  String get learnedRaceTypical;
+
+  /// No description provided for @learnedRaceTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'About {tokens} tokens of answer'**
+  String learnedRaceTokens(String tokens);
+
+  /// No description provided for @learnedRaceGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Too little history yet, so this uses a general answer length.'**
+  String get learnedRaceGuess;
+
+  /// No description provided for @learnedRaceReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get learnedRaceReplay;
+
+  /// No description provided for @learnedRaceFirstWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the first word'**
+  String get learnedRaceFirstWord;
+
+  /// No description provided for @learnedRaceWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get learnedRaceWriting;
+
+  /// No description provided for @learnedRaceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} until the first word, then {tps} tokens a second · {sure} sure'**
+  String learnedRaceDetail(String first, String tps, String sure);
+
+  /// No description provided for @learnedRaceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamed answers teach it how fast each model writes. Nothing measured yet.'**
+  String get learnedRaceEmpty;
+
+  /// No description provided for @learnedMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it forgets'**
+  String get learnedMemoryTitle;
+
+  /// No description provided for @learnedMemoryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent answers count most. After {hours} hours an answer counts half, so a model that failed yesterday can earn its way back.'**
+  String learnedMemoryHelp(String hours);
+
+  /// No description provided for @learnedMemoryAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Since its last answer'**
+  String get learnedMemoryAge;
+
+  /// No description provided for @learnedMemoryWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Still counts'**
+  String get learnedMemoryWeight;
+
+  /// No description provided for @learnedMemoryDot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: last answer {ago}, counts {weight}'**
+  String learnedMemoryDot(String name, String ago, String weight);
+
+  /// No description provided for @learnedMemoryHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String learnedMemoryHours(String hours);
+
+  /// No description provided for @learnedAdvancedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get learnedAdvancedTitle;
+
+  /// No description provided for @learnedAdvancedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The raw numbers behind the charts'**
+  String get learnedAdvancedHint;
+
+  /// No description provided for @learnedSpeedMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed map'**
+  String get learnedSpeedMapTitle;
+
+  /// No description provided for @learnedSpeedMapHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.'**
+  String get learnedSpeedMapHelp;
+
+  /// No description provided for @learnedSpeedMapX.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to first token'**
+  String get learnedSpeedMapX;
+
+  /// No description provided for @learnedSpeedMapY.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens per second'**
+  String get learnedSpeedMapY;
+
+  /// No description provided for @learnedForecastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected answer length'**
+  String get learnedForecastTitle;
+
+  /// No description provided for @learnedForecastHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.'**
+  String get learnedForecastHelp;
+
+  /// No description provided for @learnedForecastAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any kind'**
+  String get learnedForecastAny;
+
+  /// No description provided for @learnedForecastUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'≤ {tokens}'**
+  String learnedForecastUpTo(String tokens);
+
+  /// No description provided for @learnedForecastPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt tokens'**
+  String get learnedForecastPrompt;
+
+  /// No description provided for @learnedForecastFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} weighted answers · {sure} confident'**
+  String learnedForecastFooter(String samples, String sure);
+
+  /// No description provided for @learnedForecastCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens from {samples} weighted answers'**
+  String learnedForecastCell(String tokens, String samples);
+
+  /// No description provided for @learnedTableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Per model'**
+  String get learnedTableTitle;
+
+  /// No description provided for @learnedColModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get learnedColModel;
+
+  /// No description provided for @learnedColWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked'**
+  String get learnedColWorked;
+
+  /// No description provided for @learnedColAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get learnedColAnswers;
+
+  /// No description provided for @learnedColLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get learnedColLatency;
+
+  /// No description provided for @learnedColFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First token'**
+  String get learnedColFirst;
+
+  /// No description provided for @learnedColTps.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens/s'**
+  String get learnedColTps;
+
+  /// No description provided for @learnedColSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get learnedColSure;
+
+  /// No description provided for @learnedColLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get learnedColLast;
+
+  /// No description provided for @learnedTableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers are weighted: older ones count less.'**
+  String get learnedTableHint;
+
+  /// No description provided for @learnedSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get learnedSettingsTitle;
+
+  /// No description provided for @learnedSetOutcome.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer counts half after'**
+  String get learnedSetOutcome;
+
+  /// No description provided for @learnedSetPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'A short outage fades by half after'**
+  String get learnedSetPenalty;
+
+  /// No description provided for @learnedSetWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythm and answer lengths come from the last'**
+  String get learnedSetWindow;
+
+  /// No description provided for @learnedSetDemandHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Older requests count half after'**
+  String get learnedSetDemandHalf;
+
+  /// No description provided for @learnedSetPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers before its own numbers outweigh the general guess'**
+  String get learnedSetPrior;
+
+  /// No description provided for @learnedSetMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers before it forecasts at all'**
+  String get learnedSetMin;
+
+  /// No description provided for @learnedSetBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of your rhythm against an even week'**
+  String get learnedSetBlend;
+
+  /// No description provided for @learnedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String learnedMinutes(String minutes);
+
+  /// No description provided for @learnedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String learnedDays(String days);
+
+  /// No description provided for @learnedHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When models are fastest'**
+  String get learnedHoursTitle;
+
+  /// No description provided for @learnedHoursHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed at each hour of your day against the model\'s own average. When routing picks a model now, it expects this pattern.'**
+  String get learnedHoursHelp;
+
+  /// No description provided for @learnedHoursFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster than usual'**
+  String get learnedHoursFaster;
+
+  /// No description provided for @learnedHoursSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower than usual'**
+  String get learnedHoursSlower;
+
+  /// No description provided for @learnedHoursNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get learnedHoursNow;
+
+  /// No description provided for @learnedHoursCell.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} at {hour}: {change}'**
+  String learnedHoursCell(String model, String hour, String change);
+
+  /// No description provided for @learnedHoursFasterBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} faster than usual'**
+  String learnedHoursFasterBy(String percent);
+
+  /// No description provided for @learnedHoursSlowerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} slower than usual'**
+  String learnedHoursSlowerBy(String percent);
+
+  /// No description provided for @learnedHoursUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'as fast as usual'**
+  String get learnedHoursUsual;
+
+  /// No description provided for @learnedValueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth the price'**
+  String get learnedValueTitle;
+
+  /// No description provided for @learnedValueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A pricier model has to be clearly better to be picked over a cheaper one. The bigger the price gap, the bigger the lead it needs.'**
+  String get learnedValueHelp;
+
+  /// No description provided for @learnedValuePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{ratio}× the price'**
+  String learnedValuePrice(String ratio);
+
+  /// No description provided for @learnedValueFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid instead of free'**
+  String get learnedValueFree;
+
+  /// No description provided for @learnedValueNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} better'**
+  String learnedValueNeeds(String percent);
+
+  /// No description provided for @learnedValueStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'On Smartest a smaller lead is enough. On easy prompts it has to be bigger.'**
+  String get learnedValueStyle;
+
+  /// No description provided for @learnedSetHourHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed-by-hour half-life'**
+  String get learnedSetHourHalf;
 
   /// No description provided for @learnedLimitRpm.
   ///
@@ -10087,527 +10519,101 @@ abstract class AppL10n {
   /// **'Local models'**
   String get lmTab;
 
-  /// No description provided for @lmIntro.
+  /// No description provided for @lmExternalTitle.
   ///
   /// In en, this message translates to:
-  /// **'Run AI models on this server. NeoRouter shows what fits, downloads it, keeps it running and fixes problems by itself.'**
-  String get lmIntro;
+  /// **'Host local models externally'**
+  String get lmExternalTitle;
 
-  /// No description provided for @lmThisServer.
+  /// No description provided for @lmExternalHint.
   ///
   /// In en, this message translates to:
-  /// **'This server'**
-  String get lmThisServer;
+  /// **'NeoRouter connects to local model servers instead of hosting them directly. Run your models with Ollama, LM Studio, or any OpenAI-compatible server and connect them here.'**
+  String get lmExternalHint;
 
-  /// No description provided for @lmProcessor.
+  /// No description provided for @lmConnectOllama.
   ///
   /// In en, this message translates to:
-  /// **'Processor'**
-  String get lmProcessor;
+  /// **'Ollama'**
+  String get lmConnectOllama;
 
-  /// No description provided for @lmProcessorValue.
+  /// No description provided for @lmConnectOllamaHint.
   ///
   /// In en, this message translates to:
-  /// **'{name} · {cores} cores'**
-  String lmProcessorValue(String name, String cores);
+  /// **'Connect a local or remote Ollama server.'**
+  String get lmConnectOllamaHint;
 
-  /// No description provided for @lmMemory.
+  /// No description provided for @lmConnectLmStudio.
   ///
   /// In en, this message translates to:
-  /// **'Memory'**
-  String get lmMemory;
+  /// **'LM Studio'**
+  String get lmConnectLmStudio;
 
-  /// No description provided for @lmMemoryModels.
+  /// No description provided for @lmConnectLmStudioHint.
   ///
   /// In en, this message translates to:
-  /// **'Local models: {size}'**
-  String lmMemoryModels(String size);
+  /// **'Connect a local LM Studio server.'**
+  String get lmConnectLmStudioHint;
 
-  /// No description provided for @lmMemoryOthers.
+  /// No description provided for @lmConnectLlamaCppHint.
   ///
   /// In en, this message translates to:
-  /// **'Everything else: about {size} on average'**
-  String lmMemoryOthers(String size);
+  /// **'Connect a llama-server from llama.cpp.'**
+  String get lmConnectLlamaCppHint;
 
-  /// No description provided for @lmMemoryMeasuring.
+  /// No description provided for @lmConnectVllmHint.
   ///
   /// In en, this message translates to:
-  /// **'Everything else: still measuring'**
-  String get lmMemoryMeasuring;
+  /// **'Connect a vLLM server on your own GPU.'**
+  String get lmConnectVllmHint;
 
-  /// No description provided for @lmMemoryFree.
+  /// No description provided for @lmConnectMlxHint.
   ///
   /// In en, this message translates to:
-  /// **'Free for models: {size}'**
-  String lmMemoryFree(String size);
+  /// **'Connect mlx_lm.server on an Apple Silicon Mac.'**
+  String get lmConnectMlxHint;
 
-  /// No description provided for @lmMemoryLimited.
+  /// No description provided for @lmConnectJanHint.
   ///
   /// In en, this message translates to:
-  /// **'Limited by the container.'**
-  String get lmMemoryLimited;
+  /// **'Connect the Jan desktop app’s local server.'**
+  String get lmConnectJanHint;
 
-  /// No description provided for @lmGraphics.
+  /// No description provided for @lmConnectLlamafileHint.
   ///
   /// In en, this message translates to:
-  /// **'Graphics'**
-  String get lmGraphics;
+  /// **'Connect a llamafile started with --server.'**
+  String get lmConnectLlamafileHint;
 
-  /// No description provided for @lmGraphicsValue.
+  /// No description provided for @lmConnectKoboldCppHint.
   ///
   /// In en, this message translates to:
-  /// **'{name} · {memory} usable'**
-  String lmGraphicsValue(String name, String memory);
+  /// **'Connect a KoboldCpp server.'**
+  String get lmConnectKoboldCppHint;
 
-  /// No description provided for @lmNoGraphics.
+  /// No description provided for @lmConnectGpt4AllHint.
   ///
   /// In en, this message translates to:
-  /// **'None found. Models run on the processor.'**
-  String get lmNoGraphics;
+  /// **'Connect the GPT4All app’s local API server.'**
+  String get lmConnectGpt4AllHint;
 
-  /// No description provided for @lmDisk.
+  /// No description provided for @lmConnectCustomOpenAi.
   ///
   /// In en, this message translates to:
-  /// **'Free disk space'**
-  String get lmDisk;
+  /// **'Custom OpenAI-compatible API'**
+  String get lmConnectCustomOpenAi;
 
-  /// No description provided for @lmTextUnsupported.
+  /// No description provided for @lmConnectCustomOpenAiHint.
   ///
   /// In en, this message translates to:
-  /// **'Text, safety and embedding models need macOS or Linux. Speech and transcription models work here.'**
-  String get lmTextUnsupported;
+  /// **'Connect LocalAI or any other OpenAI-compatible endpoint.'**
+  String get lmConnectCustomOpenAiHint;
 
-  /// No description provided for @lmInstalledTitle.
+  /// No description provided for @lmConnectButton.
   ///
   /// In en, this message translates to:
-  /// **'Your models'**
-  String get lmInstalledTitle;
-
-  /// No description provided for @lmInstalledEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No models yet. Pick one below: NeoRouter downloads it and starts it for you.'**
-  String get lmInstalledEmpty;
-
-  /// No description provided for @lmRunning.
-  ///
-  /// In en, this message translates to:
-  /// **'Running'**
-  String get lmRunning;
-
-  /// No description provided for @lmRunningGpu.
-  ///
-  /// In en, this message translates to:
-  /// **'Running on the graphics card'**
-  String get lmRunningGpu;
-
-  /// No description provided for @lmRunningCpu.
-  ///
-  /// In en, this message translates to:
-  /// **'Running on the processor'**
-  String get lmRunningCpu;
-
-  /// No description provided for @lmStarting.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting …'**
-  String get lmStarting;
-
-  /// No description provided for @lmRestarting.
-  ///
-  /// In en, this message translates to:
-  /// **'Restarting after a problem …'**
-  String get lmRestarting;
-
-  /// No description provided for @lmStopped.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped'**
-  String get lmStopped;
-
-  /// No description provided for @lmPreparing.
-  ///
-  /// In en, this message translates to:
-  /// **'Getting ready …'**
-  String get lmPreparing;
-
-  /// No description provided for @lmDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading · {done} of {total}'**
-  String lmDownloading(String done, String total);
-
-  /// No description provided for @lmGettingEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'Setting up the engine · {done} of {total}'**
-  String lmGettingEngine(String done, String total);
-
-  /// No description provided for @lmChecking.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking the files …'**
-  String get lmChecking;
-
-  /// No description provided for @lmDownloadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Download stopped. {reason}'**
-  String lmDownloadFailed(String reason);
-
-  /// No description provided for @lmFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped. {reason}'**
-  String lmFailed(String reason);
-
-  /// No description provided for @lmProblemMemory.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough free memory: stop another model first.'**
-  String get lmProblemMemory;
-
-  /// No description provided for @lmProblemDisk.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough free disk space.'**
-  String get lmProblemDisk;
-
-  /// No description provided for @lmProblemCrashed.
-  ///
-  /// In en, this message translates to:
-  /// **'It kept stopping unexpectedly. Repair checks its files and starts it again.'**
-  String get lmProblemCrashed;
-
-  /// No description provided for @lmProblemNotAnswering.
-  ///
-  /// In en, this message translates to:
-  /// **'It stopped answering. Repair checks its files and starts it again.'**
-  String get lmProblemNotAnswering;
-
-  /// No description provided for @lmProblemStart.
-  ///
-  /// In en, this message translates to:
-  /// **'It would not start. Repair checks its files and starts it again.'**
-  String get lmProblemStart;
-
-  /// No description provided for @lmProblemDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the internet connection and try again.'**
-  String get lmProblemDownload;
-
-  /// No description provided for @lmRepair.
-  ///
-  /// In en, this message translates to:
-  /// **'Repair'**
-  String get lmRepair;
-
-  /// No description provided for @lmRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get lmRemove;
-
-  /// No description provided for @lmCancelDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel download'**
-  String get lmCancelDownload;
-
-  /// No description provided for @lmRemoveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {name}?'**
-  String lmRemoveTitle(String name);
-
-  /// No description provided for @lmRemoveConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Its files are deleted from this server. You can install it again any time.'**
-  String get lmRemoveConfirm;
-
-  /// No description provided for @lmAccessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Who can use them'**
-  String get lmAccessTitle;
-
-  /// No description provided for @lmAccessEveryone.
-  ///
-  /// In en, this message translates to:
-  /// **'Everyone on this server'**
-  String get lmAccessEveryone;
-
-  /// No description provided for @lmAccessHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Off: only admins. On: every user can add \"NeoRouter Local\" under Connections. All requests share this machine.'**
-  String get lmAccessHint;
-
-  /// No description provided for @lmAddTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a model'**
-  String get lmAddTitle;
-
-  /// No description provided for @lmAddHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Picked for this server. The size is the download; memory is what the model needs while it runs.'**
-  String get lmAddHint;
-
-  /// No description provided for @lmKindAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get lmKindAll;
-
-  /// No description provided for @lmKindChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Text'**
-  String get lmKindChat;
-
-  /// No description provided for @lmKindModeration.
-  ///
-  /// In en, this message translates to:
-  /// **'Safety'**
-  String get lmKindModeration;
-
-  /// No description provided for @lmKindEmbedding.
-  ///
-  /// In en, this message translates to:
-  /// **'Embeddings'**
-  String get lmKindEmbedding;
-
-  /// No description provided for @lmKindTranscription.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcription'**
-  String get lmKindTranscription;
-
-  /// No description provided for @lmKindSpeech.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech'**
-  String get lmKindSpeech;
-
-  /// No description provided for @lmRatingGreat.
-  ///
-  /// In en, this message translates to:
-  /// **'Runs great'**
-  String get lmRatingGreat;
-
-  /// No description provided for @lmRatingGood.
-  ///
-  /// In en, this message translates to:
-  /// **'Runs well'**
-  String get lmRatingGood;
-
-  /// No description provided for @lmRatingSlow.
-  ///
-  /// In en, this message translates to:
-  /// **'Runs, but slowly'**
-  String get lmRatingSlow;
-
-  /// No description provided for @lmRatingTight.
-  ///
-  /// In en, this message translates to:
-  /// **'Tight on memory'**
-  String get lmRatingTight;
-
-  /// No description provided for @lmRatingTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs more memory'**
-  String get lmRatingTooBig;
-
-  /// No description provided for @lmRatingUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'Not on this system'**
-  String get lmRatingUnsupported;
-
-  /// No description provided for @lmSizes.
-  ///
-  /// In en, this message translates to:
-  /// **'{download} · needs {memory} memory'**
-  String lmSizes(String download, String memory);
-
-  /// No description provided for @lmSizesMeasured.
-  ///
-  /// In en, this message translates to:
-  /// **'{download} · used {memory} here'**
-  String lmSizesMeasured(String download, String memory);
-
-  /// No description provided for @lmTightHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Fits this server, but other programs here usually use so much memory that it may not start.'**
-  String get lmTightHint;
-
-  /// No description provided for @lmRecommended.
-  ///
-  /// In en, this message translates to:
-  /// **'Recommended'**
-  String get lmRecommended;
-
-  /// No description provided for @lmReadsImages.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads images'**
-  String get lmReadsImages;
-
-  /// No description provided for @lmManyLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Many languages'**
-  String get lmManyLanguages;
-
-  /// No description provided for @lmInstall.
-  ///
-  /// In en, this message translates to:
-  /// **'Install'**
-  String get lmInstall;
-
-  /// No description provided for @lmInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'Installed'**
-  String get lmInstalled;
-
-  /// No description provided for @lmNoDisk.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough disk space'**
-  String get lmNoDisk;
-
-  /// No description provided for @lmInstallTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Install {name}?'**
-  String lmInstallTitle(String name);
-
-  /// No description provided for @lmInstallConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'NeoRouter downloads about {size} and starts the model when it is ready. You can keep working in the meantime.'**
-  String lmInstallConfirm(String size);
-
-  /// No description provided for @lmShowTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'Show {count} more that need a bigger server'**
-  String lmShowTooBig(String count);
-
-  /// No description provided for @lmHideTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide models that do not fit'**
-  String get lmHideTooBig;
-
-  /// No description provided for @lmTurnOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn off'**
-  String get lmTurnOff;
-
-  /// No description provided for @lmLeftSeconds.
-  ///
-  /// In en, this message translates to:
-  /// **'less than a minute left'**
-  String get lmLeftSeconds;
-
-  /// No description provided for @lmLeftMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'about {count} min left'**
-  String lmLeftMinutes(String count);
-
-  /// No description provided for @lmLeftHours.
-  ///
-  /// In en, this message translates to:
-  /// **'about {hours} h {minutes} min left'**
-  String lmLeftHours(String hours, String minutes);
-
-  /// No description provided for @lmStarterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick start'**
-  String get lmStarterTitle;
-
-  /// No description provided for @lmStarterHint.
-  ///
-  /// In en, this message translates to:
-  /// **'{models}, chosen for this server. Downloads {size} and starts by itself.'**
-  String lmStarterHint(String models, String size);
-
-  /// No description provided for @lmStarterInstall.
-  ///
-  /// In en, this message translates to:
-  /// **'Install all'**
-  String get lmStarterInstall;
-
-  /// No description provided for @lmDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get lmDetails;
-
-  /// No description provided for @lmLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Less'**
-  String get lmLess;
-
-  /// No description provided for @lmLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Languages'**
-  String get lmLanguages;
-
-  /// No description provided for @lmLicense.
-  ///
-  /// In en, this message translates to:
-  /// **'License'**
-  String get lmLicense;
-
-  /// No description provided for @lmErrTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'This server does not have enough memory for this model.'**
-  String get lmErrTooBig;
-
-  /// No description provided for @lmErrNoDisk.
-  ///
-  /// In en, this message translates to:
-  /// **'There is not enough free disk space for this model.'**
-  String get lmErrNoDisk;
-
-  /// No description provided for @lmErrUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This system cannot run this model.'**
-  String get lmErrUnsupported;
-
-  /// No description provided for @lmErrInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'This model is already installed.'**
-  String get lmErrInstalled;
-
-  /// No description provided for @lmErrNoStarter.
-  ///
-  /// In en, this message translates to:
-  /// **'No starter set fits this server.'**
-  String get lmErrNoStarter;
-
-  /// No description provided for @lmNothingFits.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing of this kind fits this server.'**
-  String get lmNothingFits;
+  /// **'Add provider'**
+  String get lmConnectButton;
 
   /// No description provided for @routingGroups.
   ///
@@ -12072,6 +12078,234 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Privacy'**
   String get privacyLabelShort;
+
+  /// No description provided for @assistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistTitle;
+
+  /// No description provided for @assistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/ neorouter'**
+  String get assistSubtitle;
+
+  /// No description provided for @assistMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get assistMorning;
+
+  /// No description provided for @assistAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get assistAfternoon;
+
+  /// No description provided for @assistEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get assistEvening;
+
+  /// No description provided for @assistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.'**
+  String get assistIntro;
+
+  /// No description provided for @assistPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask or tell me what to set up…'**
+  String get assistPlaceholder;
+
+  /// No description provided for @assistStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'auto:smart · changes need your OK'**
+  String get assistStatus;
+
+  /// No description provided for @assistSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'↵ to send'**
+  String get assistSendHint;
+
+  /// No description provided for @assistOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get assistOpen;
+
+  /// No description provided for @assistNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get assistNewChat;
+
+  /// No description provided for @assistThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get assistThinking;
+
+  /// No description provided for @assistSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} steps'**
+  String assistSteps(String count);
+
+  /// No description provided for @assistWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your OK:'**
+  String get assistWaiting;
+
+  /// No description provided for @assistAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow once'**
+  String get assistAllow;
+
+  /// No description provided for @assistNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get assistNotNow;
+
+  /// No description provided for @assistCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get assistCopied;
+
+  /// No description provided for @assistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get assistFailed;
+
+  /// No description provided for @assistMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get assistMessage;
+
+  /// No description provided for @assistSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistSend;
+
+  /// No description provided for @assistShownOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown once and no longer visible. Create a new key if you lost it.'**
+  String get assistShownOnce;
+
+  /// No description provided for @assistStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get assistStepDone;
+
+  /// No description provided for @assistStepRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get assistStepRunning;
+
+  /// No description provided for @assistStepFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get assistStepFailed;
+
+  /// No description provided for @assistStepNeedsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs OK'**
+  String get assistStepNeedsOk;
+
+  /// No description provided for @assistApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get assistApproved;
+
+  /// No description provided for @assistDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get assistDeclined;
+
+  /// No description provided for @assistStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped.'**
+  String get assistStopped;
+
+  /// No description provided for @assistLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'That took too many steps. Ask again in smaller parts.'**
+  String get assistLimit;
+
+  /// No description provided for @keyAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the assistant'**
+  String get keyAssistant;
+
+  /// No description provided for @assistStartProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Which providers should I add?'**
+  String get assistStartProvider;
+
+  /// No description provided for @assistStartProviderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free, private or fast: based on what you have'**
+  String get assistStartProviderHint;
+
+  /// No description provided for @assistStartKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a key for an app'**
+  String get assistStartKey;
+
+  /// No description provided for @assistStartKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor, Open WebUI, your scripts'**
+  String get assistStartKeyHint;
+
+  /// No description provided for @assistStartBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Which models work best for me?'**
+  String get assistStartBest;
+
+  /// No description provided for @assistStartBestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From your own usage data'**
+  String get assistStartBestHint;
+
+  /// No description provided for @assistStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Why did requests fail?'**
+  String get assistStartFailed;
+
+  /// No description provided for @assistStartFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors grouped by cause'**
+  String get assistStartFailedHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -160,15 +160,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ? t.homeStatusIssue
         : t.homeStatusIssues('${problems.length + failing.length}');
     final padding = pagePadding(context);
-    // The live view fills the window; everything else waits below it.
-    final heroHeight = (MediaQuery.sizeOf(context).height - padding.top - 20).clamp(460.0, 1100.0);
-    return ListView(
-      controller: _scroll,
-      padding: padding,
-      children: <Widget>[
-        SizedBox(
-          height: heroHeight,
-          child: LiveTrafficHero(
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        // The live view fills the visible viewport; everything else waits below it.
+        final heroHeight = (viewport.maxHeight - padding.top - 16).clamp(440.0, 1100.0);
+        return ListView(
+          controller: _scroll,
+          padding: padding,
+          children: <Widget>[
+            SizedBox(
+              height: heroHeight,
+              child: LiveTrafficHero(
             controller: controller,
             accounts: _accounts,
             keys: _keys,
@@ -249,7 +251,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
-      ],
+        ],
+      );
+      },
     );
   }
 }

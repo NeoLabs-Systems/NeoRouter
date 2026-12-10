@@ -126,13 +126,10 @@ func (s *Service) validateImport(file ImportFile) error {
 }
 
 // refusal is why a key cannot be imported here at all, or nil.
-func (s *Service) refusal(ownerID, definitionID string) *FailedKey {
+func (s *Service) refusal(_ string, definitionID string) *FailedKey {
 	definition, ok := s.Registry.Get(definitionID)
 	if !ok || definition.Category == CategoryPool {
 		return &FailedKey{Code: "UNKNOWN_PROVIDER", Message: "This provider is not available on this server."}
-	}
-	if definition.ID == LocalDefinitionID && (s.LocalModels == nil || !s.LocalModels.Allowed(ownerID)) {
-		return &FailedKey{Code: "LOCAL_MODELS_NOT_SHARED", Message: "Local models are not shared with you."}
 	}
 	return nil
 }

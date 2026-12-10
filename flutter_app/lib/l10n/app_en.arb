@@ -308,7 +308,7 @@
   "syncModels": "Refresh models",
   "probeQuota": "Check balance",
   "markFixed": "Mark as fixed",
-  "markFixedDone": "Fresh start: NeoRouter forgot the cooldowns and will try this connection again.",
+  "markFixedDone": "Fresh start: NeoRouter forgot the cooldowns and used-up limits, read the limits again and will try this connection again.",
   "markFixedStillFailing": "Fresh start, but the key check says: {message}",
   "@markFixedStillFailing": {
     "placeholders": {
@@ -1627,6 +1627,224 @@
     }
   },
   "learnedFoundTitle": "Found out on its own",
+  "learnedRhythmTitle": "Your weekly rhythm",
+  "learnedRhythmHelp": "When you send requests, learned from the last two weeks. Free limits are paced so they last through your busy hours.",
+  "learnedRhythmPeak": "Busiest: {when}",
+  "@learnedRhythmPeak": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRhythmCell": "{when}: {share} of your requests",
+  "@learnedRhythmCell": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRhythmQuiet": "Quiet",
+  "learnedRhythmBusy": "Busy",
+  "learnedRhythmNow": "Now",
+  "learnedRaceTitle": "How long an answer takes",
+  "learnedRaceHelp": "A typical request of yours, timed from what each model measured while streaming: the wait for the first word, then the writing. Routing prefers models that finish sooner.",
+  "learnedRaceTypical": "Typical",
+  "learnedRaceTokens": "About {tokens} tokens of answer",
+  "@learnedRaceTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRaceGuess": "Too little history yet, so this uses a general answer length.",
+  "learnedRaceReplay": "Replay",
+  "learnedRaceFirstWord": "Waiting for the first word",
+  "learnedRaceWriting": "Writing",
+  "learnedRaceDetail": "{first} until the first word, then {tps} tokens a second · {sure} sure",
+  "@learnedRaceDetail": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "tps": {
+        "type": "String"
+      },
+      "sure": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedRaceEmpty": "Streamed answers teach it how fast each model writes. Nothing measured yet.",
+  "learnedMemoryTitle": "How it forgets",
+  "learnedMemoryHelp": "Recent answers count most. After {hours} hours an answer counts half, so a model that failed yesterday can earn its way back.",
+  "@learnedMemoryHelp": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedMemoryAge": "Since its last answer",
+  "learnedMemoryWeight": "Still counts",
+  "learnedMemoryDot": "{name}: last answer {ago}, counts {weight}",
+  "@learnedMemoryDot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedMemoryHours": "{hours} h",
+  "@learnedMemoryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedAdvancedTitle": "Advanced",
+  "learnedAdvancedHint": "The raw numbers behind the charts",
+  "learnedSpeedMapTitle": "Speed map",
+  "learnedSpeedMapHelp": "Each dot is a model. Further left starts sooner, higher writes faster. Bigger dots have more measurements, faint ones are few or old.",
+  "learnedSpeedMapX": "Time to first token",
+  "learnedSpeedMapY": "Tokens per second",
+  "learnedForecastTitle": "Expected answer length",
+  "learnedForecastHelp": "Tokens of answer it expects, by kind of work and prompt length. Faint cells rest on few answers and lean on the broader estimate.",
+  "learnedForecastAny": "Any kind",
+  "learnedForecastUpTo": "≤ {tokens}",
+  "@learnedForecastUpTo": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedForecastPrompt": "Prompt tokens",
+  "learnedForecastFooter": "{samples} weighted answers · {sure} confident",
+  "@learnedForecastFooter": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      },
+      "sure": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedForecastCell": "{tokens} tokens from {samples} weighted answers",
+  "@learnedForecastCell": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      },
+      "samples": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedTableTitle": "Per model",
+  "learnedColModel": "Model",
+  "learnedColWorked": "Worked",
+  "learnedColAnswers": "Answers",
+  "learnedColLatency": "Latency",
+  "learnedColFirst": "First token",
+  "learnedColTps": "Tokens/s",
+  "learnedColSure": "Confidence",
+  "learnedColLast": "Last seen",
+  "learnedTableHint": "Answers are weighted: older ones count less.",
+  "learnedSettingsTitle": "Memory",
+  "learnedSetOutcome": "An answer counts half after",
+  "learnedSetPenalty": "A short outage fades by half after",
+  "learnedSetWindow": "Rhythm and answer lengths come from the last",
+  "learnedSetDemandHalf": "Older requests count half after",
+  "learnedSetPrior": "Answers before its own numbers outweigh the general guess",
+  "learnedSetMin": "Answers before it forecasts at all",
+  "learnedSetBlend": "Weight of your rhythm against an even week",
+  "learnedMinutes": "{minutes} min",
+  "@learnedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedDays": "{days} days",
+  "@learnedDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedHoursTitle": "When models are fastest",
+  "learnedHoursHelp": "Speed at each hour of your day against the model's own average. When routing picks a model now, it expects this pattern.",
+  "learnedHoursFaster": "Faster than usual",
+  "learnedHoursSlower": "Slower than usual",
+  "learnedHoursNow": "now",
+  "learnedHoursCell": "{model} at {hour}: {change}",
+  "@learnedHoursCell": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "hour": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedHoursFasterBy": "{percent} faster than usual",
+  "@learnedHoursFasterBy": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedHoursSlowerBy": "{percent} slower than usual",
+  "@learnedHoursSlowerBy": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedHoursUsual": "as fast as usual",
+  "learnedValueTitle": "Worth the price",
+  "learnedValueHelp": "A pricier model has to be clearly better to be picked over a cheaper one. The bigger the price gap, the bigger the lead it needs.",
+  "learnedValuePrice": "{ratio}× the price",
+  "@learnedValuePrice": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedValueFree": "Paid instead of free",
+  "learnedValueNeeds": "{percent} better",
+  "@learnedValueNeeds": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedValueStyle": "On Smartest a smaller lead is enough. On easy prompts it has to be bigger.",
+  "learnedSetHourHalf": "Speed-by-hour half-life",
   "learnedLimitRpm": "{name} allows {value} requests a minute",
   "@learnedLimitRpm": {
     "placeholders": {
@@ -3614,243 +3832,22 @@
   "priorityNormalLabel": "Normal priority",
   "priorityLowLabel": "Low priority",
   "lmTab": "Local models",
-  "lmIntro": "Run AI models on this server. NeoRouter shows what fits, downloads it, keeps it running and fixes problems by itself.",
-  "lmThisServer": "This server",
-  "lmProcessor": "Processor",
-  "lmProcessorValue": "{name} · {cores} cores",
-  "@lmProcessorValue": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "cores": {
-        "type": "String"
-      }
-    }
-  },
-  "lmMemory": "Memory",
-  "lmMemoryModels": "Local models: {size}",
-  "@lmMemoryModels": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "lmMemoryOthers": "Everything else: about {size} on average",
-  "@lmMemoryOthers": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "lmMemoryMeasuring": "Everything else: still measuring",
-  "lmMemoryFree": "Free for models: {size}",
-  "@lmMemoryFree": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "lmMemoryLimited": "Limited by the container.",
-  "lmGraphics": "Graphics",
-  "lmGraphicsValue": "{name} · {memory} usable",
-  "@lmGraphicsValue": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "memory": {
-        "type": "String"
-      }
-    }
-  },
-  "lmNoGraphics": "None found. Models run on the processor.",
-  "lmDisk": "Free disk space",
-  "lmTextUnsupported": "Text, safety and embedding models need macOS or Linux. Speech and transcription models work here.",
-  "lmInstalledTitle": "Your models",
-  "lmInstalledEmpty": "No models yet. Pick one below: NeoRouter downloads it and starts it for you.",
-  "lmRunning": "Running",
-  "lmRunningGpu": "Running on the graphics card",
-  "lmRunningCpu": "Running on the processor",
-  "lmStarting": "Starting …",
-  "lmRestarting": "Restarting after a problem …",
-  "lmStopped": "Stopped",
-  "lmPreparing": "Getting ready …",
-  "lmDownloading": "Downloading · {done} of {total}",
-  "@lmDownloading": {
-    "placeholders": {
-      "done": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
-  "lmGettingEngine": "Setting up the engine · {done} of {total}",
-  "@lmGettingEngine": {
-    "placeholders": {
-      "done": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
-  "lmChecking": "Checking the files …",
-  "lmDownloadFailed": "Download stopped. {reason}",
-  "@lmDownloadFailed": {
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "lmFailed": "Stopped. {reason}",
-  "@lmFailed": {
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "lmProblemMemory": "Not enough free memory: stop another model first.",
-  "lmProblemDisk": "Not enough free disk space.",
-  "lmProblemCrashed": "It kept stopping unexpectedly. Repair checks its files and starts it again.",
-  "lmProblemNotAnswering": "It stopped answering. Repair checks its files and starts it again.",
-  "lmProblemStart": "It would not start. Repair checks its files and starts it again.",
-  "lmProblemDownload": "Check the internet connection and try again.",
-  "lmRepair": "Repair",
-  "lmRemove": "Remove",
-  "lmCancelDownload": "Cancel download",
-  "lmRemoveTitle": "Remove {name}?",
-  "@lmRemoveTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "lmRemoveConfirm": "Its files are deleted from this server. You can install it again any time.",
-  "lmAccessTitle": "Who can use them",
-  "lmAccessEveryone": "Everyone on this server",
-  "lmAccessHint": "Off: only admins. On: every user can add \"NeoRouter Local\" under Connections. All requests share this machine.",
-  "lmAddTitle": "Add a model",
-  "lmAddHint": "Picked for this server. The size is the download; memory is what the model needs while it runs.",
-  "lmKindAll": "All",
-  "lmKindChat": "Text",
-  "lmKindModeration": "Safety",
-  "lmKindEmbedding": "Embeddings",
-  "lmKindTranscription": "Transcription",
-  "lmKindSpeech": "Speech",
-  "lmRatingGreat": "Runs great",
-  "lmRatingGood": "Runs well",
-  "lmRatingSlow": "Runs, but slowly",
-  "lmRatingTight": "Tight on memory",
-  "lmRatingTooBig": "Needs more memory",
-  "lmRatingUnsupported": "Not on this system",
-  "lmSizes": "{download} · needs {memory} memory",
-  "@lmSizes": {
-    "placeholders": {
-      "download": {
-        "type": "String"
-      },
-      "memory": {
-        "type": "String"
-      }
-    }
-  },
-  "lmSizesMeasured": "{download} · used {memory} here",
-  "@lmSizesMeasured": {
-    "placeholders": {
-      "download": {
-        "type": "String"
-      },
-      "memory": {
-        "type": "String"
-      }
-    }
-  },
-  "lmTightHint": "Fits this server, but other programs here usually use so much memory that it may not start.",
-  "lmRecommended": "Recommended",
-  "lmReadsImages": "Reads images",
-  "lmManyLanguages": "Many languages",
-  "lmInstall": "Install",
-  "lmInstalled": "Installed",
-  "lmNoDisk": "Not enough disk space",
-  "lmInstallTitle": "Install {name}?",
-  "@lmInstallTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "lmInstallConfirm": "NeoRouter downloads about {size} and starts the model when it is ready. You can keep working in the meantime.",
-  "@lmInstallConfirm": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "lmShowTooBig": "Show {count} more that need a bigger server",
-  "@lmShowTooBig": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "lmHideTooBig": "Hide models that do not fit",
-  "lmTurnOff": "Turn off",
-  "lmLeftSeconds": "less than a minute left",
-  "lmLeftMinutes": "about {count} min left",
-  "@lmLeftMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "lmLeftHours": "about {hours} h {minutes} min left",
-  "@lmLeftHours": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "lmStarterTitle": "Quick start",
-  "lmStarterHint": "{models}, chosen for this server. Downloads {size} and starts by itself.",
-  "@lmStarterHint": {
-    "placeholders": {
-      "models": {
-        "type": "String"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "lmStarterInstall": "Install all",
-  "lmDetails": "Details",
-  "lmLess": "Less",
-  "lmLanguages": "Languages",
-  "lmLicense": "License",
-  "lmErrTooBig": "This server does not have enough memory for this model.",
-  "lmErrNoDisk": "There is not enough free disk space for this model.",
-  "lmErrUnsupported": "This system cannot run this model.",
-  "lmErrInstalled": "This model is already installed.",
-  "lmErrNoStarter": "No starter set fits this server.",
-  "lmNothingFits": "Nothing of this kind fits this server.",
+  "lmExternalTitle": "Host local models externally",
+  "lmExternalHint": "NeoRouter connects to local model servers instead of hosting them directly. Run your models with Ollama, LM Studio, or any OpenAI-compatible server and connect them here.",
+  "lmConnectOllama": "Ollama",
+  "lmConnectOllamaHint": "Connect a local or remote Ollama server.",
+  "lmConnectLmStudio": "LM Studio",
+  "lmConnectLmStudioHint": "Connect a local LM Studio server.",
+  "lmConnectLlamaCppHint": "Connect a llama-server from llama.cpp.",
+  "lmConnectVllmHint": "Connect a vLLM server on your own GPU.",
+  "lmConnectMlxHint": "Connect mlx_lm.server on an Apple Silicon Mac.",
+  "lmConnectJanHint": "Connect the Jan desktop app’s local server.",
+  "lmConnectLlamafileHint": "Connect a llamafile started with --server.",
+  "lmConnectKoboldCppHint": "Connect a KoboldCpp server.",
+  "lmConnectGpt4AllHint": "Connect the GPT4All app’s local API server.",
+  "lmConnectCustomOpenAi": "Custom OpenAI-compatible API",
+  "lmConnectCustomOpenAiHint": "Connect LocalAI or any other OpenAI-compatible endpoint.",
+  "lmConnectButton": "Add provider",
   "routingGroups": "Routing groups",
   "createRoutingGroup": "Create group",
   "routingGroupName": "Name",
@@ -4301,5 +4298,50 @@
   "privacyPerModel": "Per model",
   "privacySourceProviderApi": "Provider API",
   "privacySourcePerModel": "Varies per model",
-  "privacyLabelShort": "Privacy"
+  "privacyLabelShort": "Privacy",
+  "assistTitle": "Assistant",
+  "assistSubtitle": "/ neorouter",
+  "assistMorning": "Good morning",
+  "assistAfternoon": "Good afternoon",
+  "assistEvening": "Good evening",
+  "assistIntro": "Ask about NeoRouter or your setup. I can also set things up for you: every change waits for your OK.",
+  "assistPlaceholder": "Ask or tell me what to set up…",
+  "assistStatus": "auto:smart · changes need your OK",
+  "assistSendHint": "↵ to send",
+  "assistOpen": "Assistant",
+  "assistNewChat": "New chat",
+  "assistThinking": "Thinking…",
+  "assistSteps": "{count} steps",
+  "@assistSteps": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "assistWaiting": "Waiting for your OK:",
+  "assistAllow": "Allow once",
+  "assistNotNow": "Not now",
+  "assistCopied": "Copied",
+  "assistFailed": "Something went wrong. Please try again.",
+  "assistMessage": "Message",
+  "assistSend": "Send",
+  "assistShownOnce": "Shown once and no longer visible. Create a new key if you lost it.",
+  "assistStepDone": "Done",
+  "assistStepRunning": "Running",
+  "assistStepFailed": "Failed",
+  "assistStepNeedsOk": "Needs OK",
+  "assistApproved": "Approved",
+  "assistDeclined": "Declined",
+  "assistStopped": "Stopped.",
+  "assistLimit": "That took too many steps. Ask again in smaller parts.",
+  "keyAssistant": "Used by the assistant",
+  "assistStartProvider": "Which providers should I add?",
+  "assistStartProviderHint": "Free, private or fast: based on what you have",
+  "assistStartKey": "Make a key for an app",
+  "assistStartKeyHint": "Cursor, Open WebUI, your scripts",
+  "assistStartBest": "Which models work best for me?",
+  "assistStartBestHint": "From your own usage data",
+  "assistStartFailed": "Why did requests fail?",
+  "assistStartFailedHint": "Errors grouped by cause"
 }

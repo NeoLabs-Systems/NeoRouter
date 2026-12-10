@@ -96,7 +96,7 @@ func TestPlaygroundRefusesARevokedKey(t *testing.T) {
 	f.mockProvider("mock", "free_tier", "ok-alpha")
 	playgroundFixtures(f)
 	_, public := f.key(nil)
-	if _, err := f.keys.Revoke(f.userID, public.ID); err != nil {
+	if _, err := f.keys.Revoke(routerkeys.Space{OwnerID: f.userID, ActorID: f.userID}, public.ID); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}
 	response := f.do(http.MethodPost, "/api/v1/playground/chat", "", newObjOf(
