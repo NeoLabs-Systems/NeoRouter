@@ -3,7 +3,6 @@ package adapters
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"iter"
 	"net/http"
 	"net/url"
@@ -31,8 +30,10 @@ import (
 //   - Every chat carries the desktop client's identity and per-send ids. Without
 //     them the request is counted under no client and refused (11128); the
 //     conversation id is what ties the turns of one chat together.
-//   - A chat whose first message is not a system message is refused on the China
-//     build, so one is added when the caller gave none.
+//   - A chat without a system message is refused, so a neutral one is added
+//     when the caller gave none.
+//   - A refusal can come back with status 200 as `{"code": …, "msg": …}`, so
+//     that shape is read as an error, not as an empty answer.
 //
 // The model listing is the product config (`GET /v3/config`), not a `/models`
 // endpoint: it names the CLI agent's models with their context window, output
@@ -41,13 +42,9 @@ type workBuddy struct {
 	openAICompatible
 }
 
-// workBuddyFreeModel is the model a key check probes: free in the config, so a
-// validation spends nothing.
-const workBuddyFreeModel = "hy4flash-free"
-
-// workBuddySystem is the default system message, the one WorkBuddy's own client
-// puts in front of a chat that has none.
-const workBuddySystem = "You are WorkBuddy, a helpful AI assistant."
+// workBuddySystem is the system message a chat without one gets. It is neutral,
+// so the model answers as itself rather than as WorkBuddy's product persona.
+const workBuddySystem = "You are a helpful assistant."
 
 // newWorkBuddy builds the WorkBuddy dialect.
 func newWorkBuddy(def providers.Definition, deps providers.AdapterDeps) *workBuddy {
@@ -73,16 +70,6 @@ func (a *workBuddy) authHeaders() map[string]string {
 		"X-API-Key":     key,
 		"X-User-Id":     "anonymous_" + tail,
 	}
-}
-
-// headers are the definition's headers with the chat host added: WorkBuddy
-// routes on `X-Domain`, which is the host the account is configured for.
-func (a *workBuddy) headers(extra map[string]string) map[string]string {
-	headers := a.openAICompatible.headers(extra)
-	if parsed, err := url.Parse(a.baseURL); err == nil && parsed.Host != "" {
-		headers["X-Domain"] = parsed.Host
-	}
-	return headers
 }
 
 // callHeaders are the ids of one send. WorkBuddy counts a send by
@@ -126,20 +113,15 @@ func (a *workBuddy) body(canonical *transport.Obj, modelID string) *transport.Ob
 			translated.Set("messages", workBuddyMessages(list))
 		}
 	}
-	// An object tool_choice is sent as the string form WorkBuddy takes.
-	if choice, ok := translated.Get("tool_choice"); ok {
-		if object := chatObj(choice); object != nil {
-			translated.Set("tool_choice", workBuddyToolChoice(object))
-		}
-	}
 	return a.openAICompatible.buildBody(translated, modelID, true, nil)
 }
 
 // workBuddyMessages rewrites the message list: developer becomes system, an
-// assistant turn's reasoning_content becomes reasoning, and a chat that opens
-// without a system message gets the client's default one.
+// assistant turn's reasoning_content becomes reasoning, and a chat without any
+// system message gets the neutral one in front.
 func workBuddyMessages(list []any) []any {
 	out := make([]any, 0, len(list)+1)
+	hasSystem := false
 	for _, raw := range list {
 		message := chatObj(raw)
 		if message == nil {
@@ -149,6 +131,9 @@ func workBuddyMessages(list []any) []any {
 		rewritten := message.Clone()
 		if chatField(rewritten, "role") == "developer" {
 			rewritten.Set("role", "system")
+		}
+		if chatField(rewritten, "role") == "system" {
+			hasSystem = true
 		}
 		if chatField(rewritten, "role") == "assistant" {
 			if reasoning, ok := rewritten.Get("reasoning_content"); ok {
@@ -160,23 +145,10 @@ func workBuddyMessages(list []any) []any {
 		}
 		out = append(out, rewritten)
 	}
-	if len(out) == 0 || chatField(chatObj(out[0]), "role") != "system" {
+	if !hasSystem {
 		out = append([]any{transport.NewObj().Set("role", "system").Set("content", workBuddySystem)}, out...)
 	}
 	return out
-}
-
-// workBuddyToolChoice reads the string form of a tool_choice object.
-func workBuddyToolChoice(object *transport.Obj) any {
-	if function := chatObj(chatGet(object, "function")); function != nil {
-		if name := chatField(function, "name"); name != "" {
-			return name
-		}
-	}
-	if kind := chatField(object, "type"); kind != "" {
-		return kind
-	}
-	return object
 }
 
 // ListModels reads the product config and returns the CLI agent's models.
@@ -323,67 +295,68 @@ func workBuddyPaywalledModels(value any) map[string]bool {
 	return gated
 }
 
-// Validate proves the key with a one-line chat, because the product config is
-// public and a GET of it proves nothing. An empty answer still proves the key:
-// the host only spends a reasoning model's budget on a good one.
+// Validate proves the key with a one-line chat to the definition's free probe
+// model, because the product config is public and a GET of it proves nothing.
 func (a *workBuddy) Validate(ctx context.Context) (providers.Validation, error) {
+	spec := a.def.Validate
+	if spec == nil || len(spec.ProbeModels) == 0 {
+		return providers.UnknownKey("No model to check the key with."), nil
+	}
 	probe, err := chatMarshal(transport.NewObj().
-		Set("messages", []any{
-			transport.NewObj().Set("role", "system").Set("content", workBuddySystem),
-			transport.NewObj().Set("role", "user").Set("content", "ping"),
-		}).
+		Set("messages", []any{transport.NewObj().Set("role", "user").Set("content", "ping")}).
 		Set("max_tokens", 8))
 	if err != nil {
 		return providers.UnknownKey("The key could not be checked."), nil
 	}
-	model := workBuddyFreeModel
-	if spec := a.def.Validate; spec != nil && len(spec.ProbeModels) > 0 {
-		model = spec.ProbeModels[0]
+	if _, err := a.Chat(ctx, probe, providers.Call{ModelID: spec.ProbeModels[0], Timeout: 60 * time.Second}); err != nil {
+		return validationVerdict(err, true)
 	}
-	_, err = a.Chat(ctx, probe, providers.Call{ModelID: model, Timeout: 60 * time.Second})
-	if err == nil {
-		return providers.ValidKey(), nil
-	}
-	switch providers.KindOf(err) {
-	case providers.KindAuth:
-		return providers.InvalidKey(err.Error()), nil
-	case providers.KindEmpty, providers.KindTruncated, providers.KindNotFound,
-		providers.KindRateLimit, providers.KindQuotaExhausted, providers.KindPayment:
-		// The host took the key and answered; nothing about the key is wrong.
-		return providers.ValidKey(), nil
-	}
-	return providers.UnknownKey(err.Error()), nil
+	return providers.ValidKey(), nil
 }
 
-// Chat asks for a stream and folds it into one completion, because WorkBuddy
-// refuses a chat that does not stream.
+// Chat reads a stream into one completion, because WorkBuddy refuses a chat
+// that does not stream. The whole answer is bounded by the call's timeout.
 func (a *workBuddy) Chat(ctx context.Context, req json.RawMessage, call providers.Call) (*providers.ChatResult, error) {
+	canonical, err := chatParseBody(req)
+	if err != nil {
+		return nil, err
+	}
+	var responseHeaders http.Header
+	onHeaders := call.OnHeaders
+	call.OnHeaders = func(headers http.Header) {
+		responseHeaders = headers
+		if onHeaders != nil {
+			onHeaders(headers)
+		}
+	}
 	accumulator := &chatStreamAccumulator{}
-	for chunk, err := range a.Stream(ctx, req, call) {
+	var streamErr error
+	a.streamChat(ctx, call, a.stream(canonical, call, a.timeoutFor(call)), func(chunk json.RawMessage, err error) bool {
 		if err != nil {
-			return nil, err
+			streamErr = err
+			return false
 		}
-		decoded, decodeErr := chatDecodeJSON(chunk)
-		if decodeErr != nil {
-			continue
+		if decoded, decodeErr := chatDecodeJSON(chunk); decodeErr == nil {
+			accumulator.push(chatObj(decoded))
 		}
-		accumulator.push(chatObj(decoded))
+		return true
+	})
+	if streamErr != nil {
+		return nil, streamErr
 	}
 	if !accumulator.hasAnswer() {
-		return nil, providers.NewError(providers.KindEmpty, "WorkBuddy returned an empty response.", providers.ErrorOptions{})
+		return nil, providers.NewError(providers.KindEmpty, "WorkBuddy returned an empty response.", providers.ErrorOptions{Headers: responseHeaders})
 	}
 	completion := chatBuildResponse("", call.ModelID, accumulator.message(), accumulator.finishReason(), accumulator.usage)
 	body, err := chatMarshal(completion)
 	if err != nil {
 		return nil, providers.NewError(providers.KindInvalidOutput, "The answer could not be encoded.", providers.ErrorOptions{})
 	}
-	return &providers.ChatResult{Body: body}, nil
+	return &providers.ChatResult{Body: body, Headers: responseHeaders}, nil
 }
 
-// Stream sends one canonical request and yields WorkBuddy's chunks. The empty
-// `tool_calls: []` WorkBuddy puts on every delta is removed: a client that reads
-// a present tool_calls field as the end of the reasoning block would otherwise
-// see one answer arrive in thousands of parts.
+// Stream sends one canonical request and yields WorkBuddy's chunks for as long
+// as the caller's context allows.
 func (a *workBuddy) Stream(ctx context.Context, req json.RawMessage, call providers.Call) iter.Seq2[json.RawMessage, error] {
 	canonical, parseErr := chatParseBody(req)
 	return func(yield func(json.RawMessage, error) bool) {
@@ -391,68 +364,55 @@ func (a *workBuddy) Stream(ctx context.Context, req json.RawMessage, call provid
 			yield(nil, parseErr)
 			return
 		}
-		headers := a.headers(chatMerge(
+		a.streamChat(ctx, call, a.stream(canonical, call, 0), yield)
+	}
+}
+
+// stream is one WorkBuddy chat call: the client's identity and fresh per-send
+// ids, WorkBuddy's body, its refusal shape, and its chunks tidied.
+func (a *workBuddy) stream(canonical *transport.Obj, call providers.Call, timeout time.Duration) chatStream {
+	return chatStream{
+		headers: a.headers(chatMerge(
 			map[string]string{"Accept": "text/event-stream"},
 			a.sessionHeaders(canonical, call.SessionID),
 			a.callHeaders(),
-		))
-		response, err := a.requestRaw(ctx, a.chatPath(), providers.Request{
-			Method:  http.MethodPost,
-			Headers: httpHeaders(headers),
-			JSON:    a.body(canonical, call.ModelID),
-		}, a.timeoutFor(call))
-		if err != nil {
-			yield(nil, err)
-			return
-		}
-		defer response.Body.Close()
-		if call.OnHeaders != nil {
-			call.OnHeaders(response.Header)
-		}
-		if strings.Contains(response.Header.Get("Content-Type"), "application/json") {
-			// A refusal can arrive as one JSON body whatever stream was asked for.
-			raw, readErr := io.ReadAll(response.Body)
-			if readErr != nil {
-				yield(nil, providers.FromNetwork(readErr))
-				return
-			}
-			decoded, decodeErr := chatDecodeJSON(raw)
-			if decodeErr != nil {
-				yield(nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a non-JSON response.", providers.ErrorOptions{}))
-				return
-			}
-			if embedded := providers.AssertNoEmbeddedError(decoded); embedded != nil {
-				yield(nil, embedded)
-				return
-			}
-			for _, chunk := range chatCompletionAsChunks(chatObj(decoded)) {
-				if !yield(chunk, nil) {
-					return
-				}
-			}
-			return
-		}
-		for event, streamErr := range providers.SSE(response.Body) {
-			if streamErr != nil {
-				yield(nil, streamErr)
-				return
-			}
-			if event.Data == "[DONE]" {
-				return
-			}
-			decoded, decodeErr := chatDecodeJSON([]byte(event.Data))
-			if decodeErr != nil {
-				continue
-			}
-			if embedded := providers.AssertNoEmbeddedError(decoded); embedded != nil {
-				yield(nil, embedded)
-				return
-			}
-			if !yield(workBuddyChunk(decoded, event.Data), nil) {
-				return
-			}
-		}
+		)),
+		body:    a.body(canonical, call.ModelID),
+		timeout: timeout,
+		refusal: workBuddyRefusal,
+		chunk:   workBuddyChunk,
 	}
+}
+
+// workBuddyRefusal reads WorkBuddy's own error shape, `{"code": n, "msg": …}`
+// with a non-zero code and no answer, which it may send with status 200.
+func workBuddyRefusal(decoded any) error {
+	object := chatObj(decoded)
+	if object == nil || chatGet(object, "choices") != nil {
+		return nil
+	}
+	code, ok := chatGet(object, "code").(float64)
+	if !ok || code == 0 {
+		return nil
+	}
+	message := chatField(object, "msg")
+	if message == "" {
+		message = chatField(object, "message")
+	}
+	if message == "" {
+		message = "WorkBuddy refused the request."
+	}
+	kind := providers.KindServer
+	lower := strings.ToLower(message)
+	switch {
+	case strings.Contains(lower, "key") || strings.Contains(lower, "auth") || strings.Contains(lower, "login") || strings.Contains(lower, "token"):
+		kind = providers.KindAuth
+	case strings.Contains(lower, "limit") || strings.Contains(lower, "frequen") || strings.Contains(lower, "too many"):
+		kind = providers.KindRateLimit
+	case strings.Contains(lower, "credit") || strings.Contains(lower, "quota") || strings.Contains(lower, "balance"):
+		kind = providers.KindQuotaExhausted
+	}
+	return providers.NewError(kind, "WorkBuddy: "+message+" ("+strconv.Itoa(int(code))+")", providers.ErrorOptions{})
 }
 
 // workBuddyChunk removes the empty tool_calls list from one delta, and returns

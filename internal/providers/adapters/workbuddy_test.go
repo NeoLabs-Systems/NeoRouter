@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
@@ -69,8 +70,8 @@ func TestWorkBuddySendsTheKeyThreeWays(t *testing.T) {
 	if got := call.headers.Get("X-User-Id"); got != "anonymous_"+tail {
 		t.Errorf("X-User-Id = %q, want anonymous_%s", got, tail)
 	}
-	if got := call.headers.Get("X-Domain"); !strings.Contains(got, "127.0.0.1") {
-		t.Errorf("X-Domain = %q, want the chat host", got)
+	if got := call.headers.Get("X-Domain"); got != "www.workbuddy.ai" {
+		t.Errorf("X-Domain = %q", got)
 	}
 	if got := call.headers.Get("X-Product"); got != "SaaS" {
 		t.Errorf("X-Product = %q", got)
@@ -212,7 +213,7 @@ func TestWorkBuddyValidateReadsTheAnswer(t *testing.T) {
 	if verdict.Status != providers.ValidationHealthy {
 		t.Fatalf("verdict = %v %v", verdict.Status, verdict.Message)
 	}
-	if got := upstream.last(t).body["model"]; got != workBuddyFreeModel {
+	if got := upstream.last(t).body["model"]; got != "hy4flash-free" {
 		t.Errorf("probe model = %v", got)
 	}
 
@@ -226,5 +227,123 @@ func TestWorkBuddyValidateReadsTheAnswer(t *testing.T) {
 	}
 	if verdict.Status != providers.ValidationInvalid {
 		t.Fatalf("verdict = %v, want invalid", verdict.Status)
+	}
+}
+
+func TestWorkBuddyStreamOutlivesTheCallTimeout(t *testing.T) {
+	// A stream is bounded by the caller's context, not the upstream timeout, so
+	// a long answer is never cut off while it is still arriving.
+	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher := w.(http.Flusher)
+		for _, part := range []string{"one ", "two ", "three"} {
+			_, _ = w.Write([]byte(`data: {"choices":[{"index":0,"delta":{"content":"` + part + `"}}]}` + "\n\n"))
+			flusher.Flush()
+			time.Sleep(60 * time.Millisecond)
+		}
+		_, _ = w.Write([]byte("data: [DONE]\n\n"))
+	})
+	adapter := workBuddyAdapter(t, upstream.url())
+	request := chatRequest(t, `{"messages":[{"role":"user","content":"hi"}]}`)
+	chunks := chatChunks(t, func(yield func(json.RawMessage, error) bool) {
+		adapter.Stream(context.Background(), request, providers.Call{ModelID: "hy4flash-free", Timeout: 50 * time.Millisecond})(yield)
+	})
+	if len(chunks) != 3 {
+		t.Fatalf("chunks = %d, want the whole stream", len(chunks))
+	}
+}
+
+func TestWorkBuddyRefusalWithStatus200IsAnError(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		kind providers.Kind
+		msg  string
+	}{
+		{"key", providers.KindAuth, "invalid api key"},
+		{"client", providers.KindServer, "request is not counted under any client"},
+	} {
+		upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+			chatJSON(w, http.StatusOK, `{"code":11128,"msg":"`+tc.msg+`"}`)
+		})
+		adapter := workBuddyAdapter(t, upstream.url())
+		_, err := adapter.Chat(context.Background(), chatRequest(t, `{"messages":[{"role":"user","content":"hi"}]}`), providers.Call{ModelID: "hy4flash-free"})
+		if providers.KindOf(err) != tc.kind {
+			t.Errorf("%s: kind = %q: %v", tc.name, providers.KindOf(err), err)
+		}
+		verdict, _ := adapter.Validate(context.Background())
+		if verdict.Status == providers.ValidationHealthy {
+			t.Errorf("%s: a refusal was read as a good key", tc.name)
+		}
+	}
+	// The same shape mid-stream ends the stream with the error.
+	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		chatSSE(w, []string{`{"choices":[{"index":0,"delta":{"content":"hi"}}]}`, `{"code":5001,"msg":"rate limit exceeded"}`}, true)
+	})
+	adapter := workBuddyAdapter(t, upstream.url())
+	var streamErr error
+	adapter.Stream(context.Background(), chatRequest(t, `{"messages":[]}`), providers.Call{ModelID: "m"})(func(_ json.RawMessage, err error) bool {
+		if err != nil {
+			streamErr = err
+		}
+		return true
+	})
+	if providers.KindOf(streamErr) != providers.KindRateLimit {
+		t.Errorf("mid-stream kind = %q: %v", providers.KindOf(streamErr), streamErr)
+	}
+}
+
+func TestWorkBuddyChatReturnsTheResponseHeaders(t *testing.T) {
+	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		w.Header().Set("X-Ratelimit-Remaining-Requests", "41")
+		chatSSE(w, []string{`{"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}`}, true)
+	})
+	adapter := workBuddyAdapter(t, upstream.url())
+	seen := ""
+	result, err := adapter.Chat(context.Background(), chatRequest(t, `{"messages":[]}`), providers.Call{ModelID: "m", OnHeaders: func(h http.Header) { seen = h.Get("X-Ratelimit-Remaining-Requests") }})
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	if result.Headers.Get("X-Ratelimit-Remaining-Requests") != "41" || seen != "41" {
+		t.Errorf("headers = %v, seen = %q", result.Headers, seen)
+	}
+}
+
+func TestWorkBuddyBodyKeepsTheCallersChoices(t *testing.T) {
+	upstream := workBuddyFake(t)
+	adapter := workBuddyAdapter(t, upstream.url())
+	request := chatRequest(t, `{"messages":[{"role":"user","content":"hi"},{"role":"system","content":"late"},`+
+		`{"role":"assistant","content":"ok","reasoning_content":"thought"}],`+
+		`"tool_choice":{"type":"function","function":{"name":"get"}}}`)
+	if _, err := adapter.Chat(context.Background(), request, providers.Call{ModelID: "hy4flash-free"}); err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	body := upstream.last(t).body
+	messages := chatList(body["messages"])
+	if len(messages) != 3 {
+		t.Fatalf("messages = %v: a chat with a system message gets no second one", messages)
+	}
+	assistant := chatObj(messages[2])
+	if chatField(assistant, "reasoning") != "thought" || assistant.Has("reasoning_content") {
+		t.Errorf("assistant = %v", assistant)
+	}
+	choice, _ := body["tool_choice"].(map[string]any)
+	if choice == nil || choice["type"] != "function" {
+		t.Errorf("tool_choice = %v, want the object unchanged", body["tool_choice"])
+	}
+}
+
+func TestWorkBuddyShortKeyIsSentWhole(t *testing.T) {
+	adapter := newWorkBuddy(chatDefinition(t, "workbuddy"), chatDeps{baseURL: "https://example.test/v2", secret: "ck_a.b"}.deps())
+	if got := adapter.authHeaders()["X-User-Id"]; got != "anonymous_ck_a.b" {
+		t.Errorf("X-User-Id = %q", got)
+	}
+}
+
+func TestWorkBuddyClientVersionIsStatedOnce(t *testing.T) {
+	// The user agent and X-IDE-Version name the same desktop client version.
+	def := chatDefinition(t, "workbuddy")
+	version := def.Headers["X-IDE-Version"]
+	if version == "" || !strings.HasPrefix(def.Quirks.UserAgent, "WorkBuddy/"+version+" ") {
+		t.Errorf("X-IDE-Version %q and user agent %q disagree", version, def.Quirks.UserAgent)
 	}
 }

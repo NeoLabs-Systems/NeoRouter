@@ -360,71 +360,107 @@ func (a *openAICompatible) Chat(ctx context.Context, req json.RawMessage, call p
 // chunks as they arrive.
 func (a *openAICompatible) Stream(ctx context.Context, req json.RawMessage, call providers.Call) iter.Seq2[json.RawMessage, error] {
 	canonical, err := chatParseBody(req)
-	body := (*transport.Obj)(nil)
-	if err == nil {
-		body = canonical
-	}
 	return func(yield func(json.RawMessage, error) bool) {
 		if err != nil {
 			yield(nil, err)
 			return
 		}
-		headers := a.headers(chatMerge(map[string]string{"Accept": "text/event-stream"}, a.sessionHeaders(canonical, call.SessionID)))
-		response, callErr := a.requestStream(ctx, a.chatPath(), providers.Request{
-			Method:  http.MethodPost,
-			Headers: httpHeaders(headers),
-			JSON:    a.buildBody(body, call.ModelID, true, call.MinPrivacyScore),
-		})
-		if callErr != nil {
-			yield(nil, callErr)
+		a.streamChat(ctx, call, chatStream{
+			headers: a.headers(chatMerge(map[string]string{"Accept": "text/event-stream"}, a.sessionHeaders(canonical, call.SessionID))),
+			body:    a.buildBody(canonical, call.ModelID, true, call.MinPrivacyScore),
+		}, yield)
+	}
+}
+
+// chatStream is one streamed chat call: what a dialect sends, and how it reads
+// the provider's chunks where they differ from OpenAI's.
+type chatStream struct {
+	headers map[string]string
+	body    *transport.Obj
+	// timeout bounds the whole answer when the stream is read into one; zero
+	// leaves a stream to the caller's context, so a long answer is never cut
+	// off while it is still arriving.
+	timeout time.Duration
+	// refusal reads a provider's own error shape in a chunk or body, besides the
+	// OpenAI one; nil when there is none.
+	refusal func(decoded any) error
+	// chunk rewrites one chunk; nil passes the provider's bytes on.
+	chunk func(decoded any, raw string) json.RawMessage
+}
+
+// streamChat performs one streamed chat call and yields its chunks. A provider
+// that answers with one JSON body instead is turned into chunks.
+func (a *openAICompatible) streamChat(ctx context.Context, call providers.Call, s chatStream, yield func(json.RawMessage, error) bool) {
+	request := providers.Request{Method: http.MethodPost, Headers: httpHeaders(s.headers), JSON: s.body}
+	var response *http.Response
+	var err error
+	if s.timeout > 0 {
+		response, err = a.requestRaw(ctx, a.chatPath(), request, s.timeout)
+	} else {
+		response, err = a.requestStream(ctx, a.chatPath(), request)
+	}
+	if err != nil {
+		yield(nil, err)
+		return
+	}
+	defer response.Body.Close()
+	if call.OnHeaders != nil {
+		call.OnHeaders(response.Header)
+	}
+	refused := func(decoded any) error {
+		if embedded := providers.AssertNoEmbeddedError(decoded); embedded != nil {
+			return embedded
+		}
+		if s.refusal != nil {
+			return s.refusal(decoded)
+		}
+		return nil
+	}
+	if strings.Contains(response.Header.Get("Content-Type"), "application/json") {
+		// Some upstreams ignore stream=true and answer with one JSON body.
+		raw, readErr := io.ReadAll(response.Body)
+		if readErr != nil {
+			yield(nil, providers.FromNetwork(readErr))
 			return
 		}
-		defer response.Body.Close()
-		if call.OnHeaders != nil {
-			call.OnHeaders(response.Header)
-		}
-		if strings.Contains(response.Header.Get("Content-Type"), "application/json") {
-			// Some upstreams ignore stream=true and answer with one JSON body.
-			raw, readErr := io.ReadAll(response.Body)
-			if readErr != nil {
-				yield(nil, providers.FromNetwork(readErr))
-				return
-			}
-			decoded, decodeErr := chatDecodeJSON(raw)
-			if decodeErr != nil {
-				yield(nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a non-JSON response.", providers.ErrorOptions{}))
-				return
-			}
-			if embedded := providers.AssertNoEmbeddedError(decoded); embedded != nil {
-				yield(nil, embedded)
-				return
-			}
-			for _, chunk := range chatCompletionAsChunks(chatObj(decoded)) {
-				if !yield(chunk, nil) {
-					return
-				}
-			}
+		decoded, decodeErr := chatDecodeJSON(raw)
+		if decodeErr != nil {
+			yield(nil, providers.NewError(providers.KindInvalidOutput, "The provider returned a non-JSON response.", providers.ErrorOptions{}))
 			return
 		}
-		for event, streamErr := range providers.SSE(response.Body) {
-			if streamErr != nil {
-				yield(nil, streamErr)
+		if err := refused(decoded); err != nil {
+			yield(nil, err)
+			return
+		}
+		for _, chunk := range chatCompletionAsChunks(chatObj(decoded)) {
+			if !yield(chunk, nil) {
 				return
 			}
-			if event.Data == "[DONE]" {
-				return
-			}
-			decoded, decodeErr := chatDecodeJSON([]byte(event.Data))
-			if decodeErr != nil {
-				continue
-			}
-			if embedded := providers.AssertNoEmbeddedError(decoded); embedded != nil {
-				yield(nil, embedded)
-				return
-			}
-			if !yield(json.RawMessage(event.Data), nil) {
-				return
-			}
+		}
+		return
+	}
+	for event, streamErr := range providers.SSE(response.Body) {
+		if streamErr != nil {
+			yield(nil, streamErr)
+			return
+		}
+		if event.Data == "[DONE]" {
+			return
+		}
+		decoded, decodeErr := chatDecodeJSON([]byte(event.Data))
+		if decodeErr != nil {
+			continue
+		}
+		if err := refused(decoded); err != nil {
+			yield(nil, err)
+			return
+		}
+		chunk := json.RawMessage(event.Data)
+		if s.chunk != nil {
+			chunk = s.chunk(decoded, event.Data)
+		}
+		if !yield(chunk, nil) {
+			return
 		}
 	}
 }

@@ -7922,6 +7922,7 @@
       "X-Agent-Purpose": "conversation",
       "X-Agent-Runtime": "local-agent",
       "X-Agent-Type": "main",
+      "X-Domain": "www.workbuddy.ai",
       "X-IDE-Name": "WorkBuddy",
       "X-IDE-Type": "WorkBuddy",
       "X-IDE-Version": "5.9.3",
@@ -7931,13 +7932,11 @@
     },
     "sessionHeader": "X-Conversation-ID",
     "models": {
-      "path": "https://www.workbuddy.ai/v3/config",
       "extraPaths": [],
       "optIn": []
     },
     "extraModels": [],
     "validate": {
-      "chatProbe": true,
       "probeModels": [
         "hy4flash-free"
       ]
@@ -7970,6 +7969,10 @@
     "quirks": {
       "timeoutMs": 600000,
       "userAgent": "WorkBuddy/5.9.3 workbuddy-ai/5.9.3 CLI/2.165.0"
+    },
+    "privacy": {
+      "retention": "unknown",
+      "notes": "A Tencent service; its terms on storing and training on prompts were not reviewed."
     }
   }
 ]
