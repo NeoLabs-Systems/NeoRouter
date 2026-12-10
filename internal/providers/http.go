@@ -344,7 +344,7 @@ func buildRedirect(from *http.Request, to *url.URL, status int) (*http.Request, 
 	}
 	next.Header = from.Header.Clone()
 	if from.URL.Host != to.Host || from.URL.Scheme != to.Scheme {
-		for _, name := range []string{"Authorization", "X-Api-Key", "X-Goog-Api-Key", "Cookie"} {
+		for _, name := range []string{"Authorization", "X-Api-Key", "X-Goog-Api-Key", "X-User-Id", "Cookie"} {
 			next.Header.Del(name)
 		}
 	}
