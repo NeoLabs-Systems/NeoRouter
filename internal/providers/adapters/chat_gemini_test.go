@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -457,6 +458,40 @@ func TestGeminiTranscribe(t *testing.T) {
 	translated := upstream.last(t).body["contents"].([]any)[0].(map[string]any)["parts"].([]any)[0].(map[string]any)["text"].(string)
 	if !strings.Contains(translated, "Translate the speech") {
 		t.Errorf("instruction = %q", translated)
+	}
+}
+
+func TestGeminiTranscribeSilence(t *testing.T) {
+	cases := []struct {
+		name, body string
+		wantErr    bool
+	}{
+		{"finished with no text is silence", `{"candidates":[{"content":{"role":"model","parts":[{"text":""}]},"finishReason":"STOP"}]}`, false},
+		{"finished with no parts is silence", `{"candidates":[{"finishReason":"STOP"}]}`, false},
+		{"cut off with no text stays a failure", `{"candidates":[{"finishReason":"MAX_TOKENS"}]}`, true},
+		{"no candidate stays a failure", `{"candidates":[]}`, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+				chatJSON(w, http.StatusOK, tc.body)
+			})
+			adapter := geminiAdapter(t, upstream.url())
+			result, err := adapter.Transcribe(context.Background(), providers.TranscribeRequest{File: []byte("audio"), Mime: "audio/wav"}, providers.Call{ModelID: "gemini-3-flash"})
+			if tc.wantErr {
+				var pe *providers.ProviderError
+				if !errors.As(err, &pe) || pe.Kind != providers.KindEmpty {
+					t.Fatalf("err = %v, want an empty-response failure", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("transcribe: %v", err)
+			}
+			if result.Text != "" {
+				t.Errorf("text = %q, want empty", result.Text)
+			}
+		})
 	}
 }
 

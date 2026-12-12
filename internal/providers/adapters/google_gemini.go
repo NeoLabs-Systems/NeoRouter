@@ -428,10 +428,23 @@ func (a *googleGemini) Transcribe(ctx context.Context, req providers.TranscribeR
 		}
 	}
 	text := strings.TrimSpace(transcript.String())
-	if text == "" {
+	if text == "" && !geminiFinishedNormally(data) {
 		return nil, providers.EmptyResponseError()
 	}
+	// A candidate that finished normally with no text is silence: an empty
+	// transcript, not a failure. Treating it as one made every account answer
+	// "empty", put them all on cooldown and left real audio untranscribed.
 	return &providers.Transcript{Text: text, Language: req.Language, Headers: response.Headers}, nil
+}
+
+// geminiFinishedNormally reports whether the first candidate ended on its own
+// (finishReason STOP), as opposed to being cut off, blocked or missing.
+func geminiFinishedNormally(data *transport.Obj) bool {
+	candidates := chatList(chatGet(data, "candidates"))
+	if len(candidates) == 0 {
+		return false
+	}
+	return strings.EqualFold(chatField(chatObj(candidates[0]), "finishReason"), "STOP")
 }
 
 // geminiCandidateParts is the first candidate's parts.
