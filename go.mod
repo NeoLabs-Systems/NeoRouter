@@ -1,6 +1,6 @@
 module github.com/NeoLabs-Systems/neorouter
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261210145953-e135ad828ceb
@@ -13,8 +13,8 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/wneessen/go-mail v0.8.2
 	github.com/yuin/goldmark v1.8.7
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.62.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/text v0.44.0
 	modernc.org/sqlite v1.63.0
 )
