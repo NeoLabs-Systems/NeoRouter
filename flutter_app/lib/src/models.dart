@@ -474,6 +474,8 @@ class PoolsSummary {
   List<ShareableAccount> get shareableFree => shareable.where((account) => account.freeModels > 0).toList();
   bool get keepSensitivePrivate => _map(raw['privacy'])['keepSensitivePrivate'] != false;
   int get maxPools => _int(raw['maxPools']) ?? 10;
+  /// Active keys set to own connections only: they never reach a partner.
+  int get keysWithoutPool => _int(raw['keysWithoutPool']) ?? 0;
 }
 
 /// Text in the dashboard's language, from a server value with en and de.

@@ -283,6 +283,8 @@ class RouterApi {
       PoolsSummary(await client.putJson('$_base/pools/partners/$linkId/paused', <String, Object>{'paused': paused}));
   Future<PoolsSummary> removePoolMember(String poolId, String memberId) async => PoolsSummary(await client.deleteJson('$_base/pools/$poolId/members/$memberId'));
   Future<PoolsSummary> leavePool(String poolId) async => PoolsSummary(await client.post('$_base/pools/$poolId/leave'));
+  /// Lets every active key that uses only own connections use the pools too.
+  Future<PoolsSummary> usePoolOnAllKeys() async => PoolsSummary(await client.post('$_base/pools/keys/use-pool'));
   Future<void> setPoolPrivacy(bool keepSensitivePrivate) => client.put('$_base/pools/privacy', <String, Object>{'keepSensitivePrivate': keepSensitivePrivate});
   Future<Map<String, dynamic>> previewInvite(String link) => client.post('$_base/teams/invites/preview', <String, Object>{'link': link});
   Future<TeamSummary> redeemInvite(String link) async => TeamSummary(await client.post('$_base/teams/invites/redeem', <String, Object>{'link': link}));

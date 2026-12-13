@@ -23,6 +23,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/pools/preview", s.guard(s.poolPreview))
 	mux.HandleFunc("POST /api/v1/pools/join", s.guard(s.poolJoin))
 	mux.HandleFunc("PUT /api/v1/pools/privacy", s.guard(s.poolPrivacy))
+	mux.HandleFunc("POST /api/v1/pools/keys/use-pool", s.guard(s.poolUseOnAllKeys))
 	mux.HandleFunc("PUT /api/v1/pools/partners/{linkId}/paused", s.guard(s.poolPartnerPaused))
 	mux.HandleFunc("POST /api/v1/pools/{poolId}/invites", s.guard(s.poolCreateInvite))
 	mux.HandleFunc("DELETE /api/v1/pools/{poolId}/invites/{id}", s.guard(s.poolRevokeInvite))
@@ -241,6 +242,22 @@ func (s *Service) poolSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	summary, err := s.summary(r.Context(), space.OwnerID, space.IsOwner)
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, summary)
+}
+
+// poolUseOnAllKeys is POST /api/v1/pools/keys/use-pool: every active key that
+// uses only own connections starts using the pools too.
+func (s *Service) poolUseOnAllKeys(w http.ResponseWriter, r *http.Request) {
+	owner, ownerErr := s.owner(r)
+	if ownerErr != nil {
+		s.writeError(w, r, ownerErr)
+		return
+	}
+	summary, err := s.useOnAllKeys(r.Context(), owner, true)
 	if err != nil {
 		s.writeError(w, r, err)
 		return

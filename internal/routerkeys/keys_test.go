@@ -122,7 +122,7 @@ func TestCreateAndListAKey(t *testing.T) {
 	if created.Key["priority"] != "normal" || created.Key["profile"] != "balanced" || created.Key["budgetPeriod"] != "total" || created.Key["tokenPeriod"] != "monthly" {
 		t.Fatalf("defaults = %v", created.Key)
 	}
-	if created.Key["poolAccess"] != "own" || created.Key["spentUsd"] != float64(0) {
+	if created.Key["poolAccess"] != "pool" || created.Key["spentUsd"] != float64(0) {
 		t.Fatalf("key = %v", created.Key)
 	}
 	// The secret is never stored: only its digest.
@@ -157,7 +157,7 @@ func TestCreatedKeyKeepsItsJSONShape(t *testing.T) {
 	want := fmt.Sprintf(`{"id":"`+"%s"+`","name":"shape","prefix":"nrt_`+"%s"+`","mode":"both","allowFree":true,"allowPlan":true,"allowPaid":true,`+
 		`"budgetUsd":null,"budgetPeriod":"total","spentUsd":0,"remainingUsd":null,"periodResetsAt":null,"pacing":null,`+
 		`"rpmLimit":null,"concurrentLimit":null,"priority":"normal","maxPricePerMillion":null,"minPrivacyScore":null,"tokenLimit":null,`+
-		`"tokenPeriod":"monthly","tokensUsed":null,"tokenResetsAt":null,"allowedModels":[],"poolAccess":"own",`+
+		`"tokenPeriod":"monthly","tokensUsed":null,"tokenResetsAt":null,"allowedModels":[],"poolAccess":"pool",`+
 		`"routingGroup":null,"profile":"balanced","expiresAt":null,"expired":false,"revoked":false,"lastUsedAt":null,`+
 		`"createdAt":"%s","createdBy":null,"app":null,"mailAccess":null,"system":null}`, idOf(t, keys), prefixOf(t, keys), createdAt)
 	if keyJSON != want {

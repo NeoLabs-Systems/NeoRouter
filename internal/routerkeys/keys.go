@@ -437,9 +437,12 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 	if in.Priority.Value != nil {
 		priority = *in.Priority.Value
 	}
-	poolAccess := PoolOwn
-	if in.PoolAccess.Value != nil && *in.PoolAccess.Value == PoolAlso {
-		poolAccess = PoolAlso
+	// A key uses the person's pools unless they turn that off for it: joining a
+	// pool is the choice to use it. Very sensitive requests still stay on own
+	// connections (pool privacy), whatever the key says.
+	poolAccess := PoolAlso
+	if in.PoolAccess.Value != nil && *in.PoolAccess.Value == PoolOwn {
+		poolAccess = PoolOwn
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(), `INSERT INTO router_keys
 		(id, user_id, name, prefix, key_hash, mode, budget_usd, budget_period, rpm_limit, concurrent_limit, allowed_models_json,

@@ -20,8 +20,14 @@ import 'src/capabilities.dart';
 import 'src/models.dart';
 
 /// "Free · Plans · Paid" for the kinds of models a key may use.
-String keyKindsLabel(AppL10n t, RouterKey key) =>
-    <String>[if (key.allowFree) t.kindFreeShort, if (key.allowPlan) t.kindPlanShort, if (key.allowPaid) t.kindPaidShort, if (key.usesPool) t.keyPoolChip].join(' · ');
+/// "Pool" is added only while the space is in a pool: a key's pool choice means
+/// nothing outside one.
+String keyKindsLabel(AppL10n t, RouterKey key, {bool inPool = false}) => <String>[
+  if (key.allowFree) t.kindFreeShort,
+  if (key.allowPlan) t.kindPlanShort,
+  if (key.allowPaid) t.kindPaidShort,
+  if (inPool && key.usesPool) t.keyPoolChip,
+].join(' · ');
 
 class KeysScreen extends StatefulWidget {
   const KeysScreen({super.key, required this.controller});
@@ -165,6 +171,7 @@ class _KeysScreenState extends State<KeysScreen> {
       routerKey: key,
       profiles: _profiles,
       showCreator: controller.showCreators,
+      inPool: controller.inPool,
       canEdit: controller.can('keys.edit'),
       canDelete: controller.can('keys.delete'),
       onAction: (action) => switch (action) {
@@ -249,6 +256,7 @@ class _KeyRow extends StatelessWidget {
     required this.onAction,
     required this.onPriority,
     this.showCreator = false,
+    this.inPool = false,
     this.canEdit = true,
     this.canDelete = true,
   });
@@ -258,6 +266,7 @@ class _KeyRow extends StatelessWidget {
   final ValueChanged<String> onAction;
   final ValueChanged<String> onPriority;
   final bool showCreator;
+  final bool inPool;
   final bool canEdit;
   final bool canDelete;
 
@@ -269,7 +278,7 @@ class _KeyRow extends StatelessWidget {
     final budget = key.budgetUsd;
     final used = key.lastUsedAt == null ? t.keyNeverUsed : t.keyUsed(formatAgo(t, DateTime.parse(key.lastUsedAt!).toLocal()));
     final subtitle = <String>[
-      if (key.revoked) t.revoked else keyKindsLabel(t, key),
+      if (key.revoked) t.revoked else keyKindsLabel(t, key, inPool: inPool),
       if (key.isConnectedApp) key.appOrigin == null ? t.connectedApp : t.connectedVia(key.appOrigin!),
       if (key.isSystem) t.keyAssistant,
       used, if (showCreator) createdByLabel(t, key.createdBy)].join(' · ');
@@ -505,7 +514,8 @@ class _KeyFormState extends State<_KeyForm> {
   late bool _free = widget.existing?.allowFree ?? true;
   late bool _plan = widget.existing?.allowPlan ?? true;
   late bool _paid = widget.existing?.allowPaid ?? false;
-  late bool _pool = widget.existing?.usesPool ?? false;
+  // New keys use the pool: joining one is the choice to use it.
+  late bool _pool = widget.existing?.usesPool ?? true;
   late String _period = widget.existing?.budgetPeriod ?? 'monthly';
   late String _routingGroup = widget.existing?.raw['routingGroup'] as String? ?? '';
   List<Map<String, dynamic>> _groups = [];

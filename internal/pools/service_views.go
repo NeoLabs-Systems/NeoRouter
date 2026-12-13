@@ -16,6 +16,9 @@ type Summary struct {
 	Shareable []ShareableAccount `json:"shareable"`
 	Defaults  ShareDefaults      `json:"defaults"`
 	MaxPools  int                `json:"maxPools"`
+	// KeysWithoutPool counts this person's active keys set to own connections
+	// only: they never reach a partner, so the page offers to switch them.
+	KeysWithoutPool int `json:"keysWithoutPool"`
 }
 
 // ShareDefaults is the automatic share and how the balance scales it.
@@ -295,6 +298,13 @@ func (s *Service) summary(ctx context.Context, userID string, canManage bool) (*
 			return nil, err
 		}
 		result.Pools = append(result.Pools, view)
+	}
+	if len(result.Pools) > 0 {
+		count, err := s.keysWithoutPool(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		result.KeysWithoutPool = count
 	}
 	if canManage {
 		shareable, err := s.shareableAccounts(ctx, userID)
@@ -903,4 +913,27 @@ func (s *Service) handleSharedChanged(ctx context.Context, message *peerMessage)
 	}
 	s.refreshPartner(ctx, link, false)
 	return map[string]any{"ok": true}, nil
+}
+
+// activeOwnKeys is the condition of a person's active keys that use only their
+// own connections (pool partners' inbound keys are not theirs to use).
+const activeOwnKeys = `user_id = ? AND pool_access = 'own' AND peer_link_id IS NULL
+	AND revoked_at IS NULL AND (expires_at IS NULL OR datetime(expires_at) > datetime('now'))`
+
+// keysWithoutPool counts the person's active keys that never reach a partner.
+func (s *Service) keysWithoutPool(ctx context.Context, userID string) (int, error) {
+	var count int
+	if err := s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM router_keys WHERE `+activeOwnKeys, userID).
+		Scan(&count); err != nil {
+		return 0, fmt.Errorf("pools: count keys without the pool: %w", err)
+	}
+	return count, nil
+}
+
+// useOnAllKeys lets every active key of the person use their pools.
+func (s *Service) useOnAllKeys(ctx context.Context, userID string, canManage bool) (*Summary, error) {
+	if _, err := s.DB.W.ExecContext(ctx, `UPDATE router_keys SET pool_access = 'pool' WHERE `+activeOwnKeys, userID); err != nil {
+		return nil, fmt.Errorf("pools: let keys use the pool: %w", err)
+	}
+	return s.summary(ctx, userID, canManage)
 }

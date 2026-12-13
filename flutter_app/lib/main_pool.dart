@@ -320,6 +320,22 @@ class _PoolTabState extends State<PoolTab> {
     });
   }
 
+  bool _usingOnAllKeys = false;
+
+  /// Lets every key that uses only own connections use the pool too.
+  Future<void> _useOnAllKeys() async {
+    setState(() => _usingOnAllKeys = true);
+    try {
+      final updated = await controller.api.usePoolOnAllKeys();
+      controller.updatePools(updated);
+      if (mounted) showSnack(context, AppL10n.of(context).poolKeysUsePoolDone);
+    } on ApiException catch (error) {
+      if (mounted) showSnack(context, error.message);
+    } finally {
+      if (mounted) setState(() => _usingOnAllKeys = false);
+    }
+  }
+
   Future<void> _create() async {
     final created = await showDialog<PoolsSummary>(
       context: context,
@@ -372,6 +388,16 @@ class _PoolTabState extends State<PoolTab> {
                     if (controller.canManagePool && roomForMore) ...<Widget>[const SizedBox(width: 8), _StartOrJoin(onCreate: _create, onJoin: _join)],
                   ],
                 ),
+                if (summary.keysWithoutPool > 0) ...<Widget>[
+                  const SizedBox(height: AppSpacing.lg),
+                  InlineHint(
+                    icon: Icons.key_outlined,
+                    message: summary.keysWithoutPool == 1 ? t.poolKeysWithoutPoolOne : t.poolKeysWithoutPool('${summary.keysWithoutPool}'),
+                    action: controller.canManagePool && controller.can('keys.edit')
+                        ? TextButton(onPressed: _usingOnAllKeys ? null : _useOnAllKeys, child: Text(t.poolKeysUsePool))
+                        : null,
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 _PoolPage(key: ValueKey<String>(open.id), controller: controller, pool: open, onLeft: () => _openPool(null)),
               ],

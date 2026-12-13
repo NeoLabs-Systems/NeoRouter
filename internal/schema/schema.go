@@ -44,7 +44,7 @@ func Steps() []dbx.Step {
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -474,6 +474,19 @@ CREATE TABLE assistant_threads (
 `)
 	if err != nil {
 		return fmt.Errorf("schema: assistant: %w", err)
+	}
+	return nil
+}
+
+// keysUsePools (step 52) lets every person's keys use their pools. Keys used to
+// start on "own connections only", and a key made before its owner joined a
+// pool could never reach a partner, so pools looked broken. Joining a pool is
+// now the choice to use it; a key can still be set back to own connections.
+// Pool partners' own inbound keys are left alone.
+func keysUsePools(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE router_keys SET pool_access = 'pool' WHERE pool_access = 'own' AND peer_link_id IS NULL`); err != nil {
+		return fmt.Errorf("schema: keys use pools: %w", err)
 	}
 	return nil
 }

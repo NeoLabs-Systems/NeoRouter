@@ -2999,6 +2999,17 @@
   "keyPoolLabel": "Use the pool",
   "keyPoolHint": "Also uses partners' free models, mostly when yours are busy.",
   "keyPoolChip": "Pool",
+  "poolKeysWithoutPoolOne": "1 API key uses only your own connections, so it never reaches the pool.",
+  "poolKeysWithoutPool": "{count} API keys use only your own connections, so they never reach the pool.",
+  "@poolKeysWithoutPool": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "poolKeysUsePool": "Use the pool on all",
+  "poolKeysUsePoolDone": "All keys now use the pool.",
   "settingsPoolTitle": "Pool",
   "settingsKeepSensitive": "Keep very sensitive requests off the pool",
   "settingsKeepSensitiveHint": "Requests with passwords, keys, card or ID numbers, or many people's personal data stay on your own connections. Clear cases are caught, not every secret.",

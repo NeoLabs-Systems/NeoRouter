@@ -4811,6 +4811,21 @@ class AppL10nEn extends AppL10n {
   String get keyPoolChip => 'Pool';
 
   @override
+  String get poolKeysWithoutPoolOne =>
+      '1 API key uses only your own connections, so it never reaches the pool.';
+
+  @override
+  String poolKeysWithoutPool(String count) {
+    return '$count API keys use only your own connections, so they never reach the pool.';
+  }
+
+  @override
+  String get poolKeysUsePool => 'Use the pool on all';
+
+  @override
+  String get poolKeysUsePoolDone => 'All keys now use the pool.';
+
+  @override
   String get settingsPoolTitle => 'Pool';
 
   @override

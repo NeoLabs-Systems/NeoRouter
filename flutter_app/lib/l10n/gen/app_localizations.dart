@@ -8389,6 +8389,30 @@ abstract class AppL10n {
   /// **'Pool'**
   String get keyPoolChip;
 
+  /// No description provided for @poolKeysWithoutPoolOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 API key uses only your own connections, so it never reaches the pool.'**
+  String get poolKeysWithoutPoolOne;
+
+  /// No description provided for @poolKeysWithoutPool.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} API keys use only your own connections, so they never reach the pool.'**
+  String poolKeysWithoutPool(String count);
+
+  /// No description provided for @poolKeysUsePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the pool on all'**
+  String get poolKeysUsePool;
+
+  /// No description provided for @poolKeysUsePoolDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All keys now use the pool.'**
+  String get poolKeysUsePoolDone;
+
   /// No description provided for @settingsPoolTitle.
   ///
   /// In en, this message translates to:

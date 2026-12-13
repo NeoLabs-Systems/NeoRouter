@@ -4847,6 +4847,21 @@ class AppL10nDe extends AppL10n {
   String get keyPoolChip => 'Pool';
 
   @override
+  String get poolKeysWithoutPoolOne =>
+      '1 API-Schlüssel nutzt nur Ihre eigenen Verbindungen und erreicht den Pool daher nie.';
+
+  @override
+  String poolKeysWithoutPool(String count) {
+    return '$count API-Schlüssel nutzen nur Ihre eigenen Verbindungen und erreichen den Pool daher nie.';
+  }
+
+  @override
+  String get poolKeysUsePool => 'Überall Pool nutzen';
+
+  @override
+  String get poolKeysUsePoolDone => 'Alle Schlüssel nutzen jetzt den Pool.';
+
+  @override
   String get settingsPoolTitle => 'Pool';
 
   @override
