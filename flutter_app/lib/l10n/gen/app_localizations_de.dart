@@ -6087,66 +6087,6 @@ class AppL10nDe extends AppL10n {
   String get priorityLowLabel => 'Niedrige Priorität';
 
   @override
-  String get lmTab => 'Lokale Modelle';
-
-  @override
-  String get lmExternalTitle => 'Lokale Modelle extern hosten';
-
-  @override
-  String get lmExternalHint =>
-      'NeoRouter verbindet sich mit lokalen Modellservern, statt Modelle selbst zu hosten. Starten Sie Ihre Modelle mit Ollama, LM Studio oder einem OpenAI-kompatiblen Server und verbinden Sie sie hier.';
-
-  @override
-  String get lmConnectOllama => 'Ollama';
-
-  @override
-  String get lmConnectOllamaHint =>
-      'Lokalen oder entfernten Ollama-Server verbinden.';
-
-  @override
-  String get lmConnectLmStudio => 'LM Studio';
-
-  @override
-  String get lmConnectLmStudioHint => 'Lokalen LM-Studio-Server verbinden.';
-
-  @override
-  String get lmConnectLlamaCppHint =>
-      'Einen llama-server aus llama.cpp verbinden.';
-
-  @override
-  String get lmConnectVllmHint =>
-      'Einen vLLM-Server auf Ihrer eigenen GPU verbinden.';
-
-  @override
-  String get lmConnectMlxHint =>
-      'mlx_lm.server auf einem Mac mit Apple Silicon verbinden.';
-
-  @override
-  String get lmConnectJanHint =>
-      'Den lokalen Server der Jan-Desktop-App verbinden.';
-
-  @override
-  String get lmConnectLlamafileHint =>
-      'Eine mit --server gestartete llamafile verbinden.';
-
-  @override
-  String get lmConnectKoboldCppHint => 'Einen KoboldCpp-Server verbinden.';
-
-  @override
-  String get lmConnectGpt4AllHint =>
-      'Den lokalen API-Server der GPT4All-App verbinden.';
-
-  @override
-  String get lmConnectCustomOpenAi => 'Eigene OpenAI-kompatible API';
-
-  @override
-  String get lmConnectCustomOpenAiHint =>
-      'LocalAI oder einen anderen OpenAI-kompatiblen Endpunkt verbinden.';
-
-  @override
-  String get lmConnectButton => 'Provider hinzufügen';
-
-  @override
   String get routingGroups => 'Routing-Gruppen';
 
   @override
@@ -6624,17 +6564,10 @@ class AppL10nDe extends AppL10n {
       'Proxy-Verbindung fehlgeschlagen; pausiert vorübergehend.';
 
   @override
-  String get navMail => 'E-Mail';
-
-  @override
   String get permMailManage => 'Hinzufügen und ändern';
 
   @override
   String get mailTitle => 'E-Mail';
-
-  @override
-  String get mailDescription =>
-      'Verbinden Sie Ihre Postfächer, damit Ihre API-Schlüssel E-Mails lesen, senden und sortieren können. Jeder Schlüssel erreicht nur die Postfächer, die Sie erlauben.';
 
   @override
   String get mailAdd => 'Postfach hinzufügen';
@@ -6652,6 +6585,184 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get mailOpenKeys => 'API-Schlüssel öffnen';
+
+  @override
+  String get mailboxesHeading => 'Ihre Postfächer';
+
+  @override
+  String get extMailSummary =>
+      'Ihre API-Schlüssel lesen, senden und sortieren E-Mails in Postfächern, die Sie verbinden.';
+
+  @override
+  String get extMailStatusNone => 'Noch kein Postfach';
+
+  @override
+  String get extMailStatusOne => '1 Postfach';
+
+  @override
+  String extMailStatusMany(String count) {
+    return '$count Postfächer';
+  }
+
+  @override
+  String get navExtensions => 'Erweiterungen';
+
+  @override
+  String get extensionsTitle => 'Erweiterungen';
+
+  @override
+  String get extensionsDescription =>
+      'Zusätzliche Funktionen, die Sie bei Bedarf einschalten. Alles dazu richten Sie direkt hier ein, damit der Rest von NeoRouter übersichtlich bleibt.';
+
+  @override
+  String get extensionsAdminHint =>
+      'Als Admin legen Sie bei jeder Erweiterung außerdem fest, wer sie auf diesem Server nutzen darf.';
+
+  @override
+  String get extensionsEmptyTitle => 'Keine Erweiterungen';
+
+  @override
+  String get extensionsEmptyMessage =>
+      'Dieser Server bietet gerade keine Erweiterungen an. Fragen Sie Ihren Admin, wenn Ihnen eine fehlt.';
+
+  @override
+  String get extensionCategoryServices => 'Dienste';
+
+  @override
+  String get extensionCategoryLocalModels => 'Lokale Modelle';
+
+  @override
+  String get extensionOn => 'An';
+
+  @override
+  String get extensionTurnOn => 'Einschalten';
+
+  @override
+  String get extensionTurnOff => 'Ausschalten';
+
+  @override
+  String extensionTurnOffTitle(String name) {
+    return '$name ausschalten?';
+  }
+
+  @override
+  String get extensionTurnOffMessage =>
+      'Sie funktioniert für Ihr Konto nicht mehr und der Zugriff Ihrer API-Schlüssel pausiert. Nichts wird gelöscht: Wenn Sie sie wieder einschalten, ist alles wie vorher.';
+
+  @override
+  String extensionAvailabilityOffTitle(String name) {
+    return '$name für alle ausschalten?';
+  }
+
+  @override
+  String get extensionAvailabilityOffMessage =>
+      'Niemand auf diesem Server kann sie mehr nutzen, und sie verschwindet für alle außer Admins. Was eingerichtet ist, bleibt gespeichert und kommt zurück, wenn Sie sie wieder erlauben.';
+
+  @override
+  String get extensionAvailabilityOffConfirm => 'Für alle ausschalten';
+
+  @override
+  String get extensionGone => 'Diese Erweiterung ist nicht mehr verfügbar.';
+
+  @override
+  String get extensionScopePersonal => 'Für Sie';
+
+  @override
+  String get extensionScopeServer => 'Für alle auf diesem Server';
+
+  @override
+  String get extensionForYou => 'Für Sie';
+
+  @override
+  String extensionForSpace(String name) {
+    return 'Für $name';
+  }
+
+  @override
+  String get extensionForEveryone => 'Für alle auf diesem Server';
+
+  @override
+  String get extensionOnlyAdminsSee => 'Sehen nur Admins';
+
+  @override
+  String get extensionTurnOnHint =>
+      'Sie wird nur für Ihr Konto eingeschaltet. Sie richten sie hier ein und können sie jederzeit wieder ausschalten.';
+
+  @override
+  String get extensionOwnerTurnsOn =>
+      'Diese Erweiterung ist hier ausgeschaltet. Nur der Inhaber dieses Bereichs kann sie einschalten.';
+
+  @override
+  String get extensionOnForYou => 'Für Ihr Konto eingeschaltet';
+
+  @override
+  String get extensionPauseHint =>
+      'Ausschalten pausiert sie. Ihre Einstellungen und der Zugriff Ihrer API-Schlüssel bleiben gespeichert.';
+
+  @override
+  String get extensionUnavailableForYou =>
+      'Sie ist auf diesem Server gerade ausgeschaltet. Erlauben Sie sie unten unter „Für alle auf diesem Server“, um sie zu nutzen.';
+
+  @override
+  String get extensionWhoMayUse => 'Wer sie nutzen darf';
+
+  @override
+  String get extensionAvailabilityEveryone => 'Alle';
+
+  @override
+  String get extensionAvailabilityAdmins => 'Nur Admins';
+
+  @override
+  String get extensionAvailabilityOff => 'Niemand';
+
+  @override
+  String get extensionAvailabilityEveryoneShort => 'Für alle erlaubt';
+
+  @override
+  String get extensionAvailabilityAdminsShort => 'Nur für Admins';
+
+  @override
+  String get extensionAvailabilityOffShort => 'Für alle aus';
+
+  @override
+  String get extensionAvailabilityEveryoneHint =>
+      'Alle auf diesem Server sehen sie und können sie für ihr eigenes Konto einschalten.';
+
+  @override
+  String get extensionAvailabilityEveryoneServerHint =>
+      'Alle auf diesem Server können sie nutzen.';
+
+  @override
+  String get extensionAvailabilityAdminsHint =>
+      'Nur Admins sehen sie und können sie nutzen. Für alle anderen gibt es sie nicht.';
+
+  @override
+  String get extensionAvailabilityOffHint =>
+      'Niemand kann sie nutzen, und nur Admins sehen sie hier. Was eingerichtet ist, bleibt gespeichert.';
+
+  @override
+  String get extensionServerTurnOnHint =>
+      'Für Ihr Konto ist sie ausgeschaltet. Schalten Sie sie ein, um zu nutzen, was Ihr Admin eingerichtet hat.';
+
+  @override
+  String get extensionServerUseForYou => 'Für Ihr Konto nutzen';
+
+  @override
+  String get extensionServerPauseHint =>
+      'Ausgeschaltet nutzen Ihre Anfragen sie nicht mehr. Für alle anderen ändert sich nichts.';
+
+  @override
+  String get modelSharedByAdmin => 'vom Admin freigegeben';
+
+  @override
+  String get adminExtensionsTitle => 'Erweiterungen';
+
+  @override
+  String get adminExtensionsHint =>
+      'Wer eine Erweiterung nutzen darf, legen Sie direkt bei der Erweiterung fest, auf der Seite Erweiterungen.';
+
+  @override
+  String get adminExtensionsOpen => 'Erweiterungen öffnen';
 
   @override
   String get mailTest => 'Verbindung testen';

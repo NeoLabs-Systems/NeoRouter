@@ -92,9 +92,18 @@ class _SetupAssistantState extends State<SetupAssistant> {
 
   /// Opens a page a link element names (an AppPage name).
   void _open(String target) {
-    final page = AppPage.values.where((p) => p.name == target).firstOrNull;
-    if (page == null) return;
-    app.go(page);
+    // "extensions/<id>" opens one extension's panel.
+    if (target.startsWith('extensions/')) {
+      app.openExtension(target.substring('extensions/'.length));
+    } else {
+      final page = pageNamed(target);
+      if (page == null) return;
+      if (page == AppPage.extensions && target == 'mail') {
+        app.openExtension('mail');
+      } else {
+        app.go(page);
+      }
+    }
     // On a phone the sheet covers the page it just opened.
     if (MediaQuery.sizeOf(context).width < NeoBreakpoints.mobile) {
       _session?.controller.hide();

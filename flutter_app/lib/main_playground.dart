@@ -83,8 +83,11 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         // Every routable kind, set up or not, so each one can be tried or
         // connected from here. Live voice is a WebSocket for apps, not a playground.
         _modes = sortCapabilities((results[1] as List<CapabilitySummary>).where((item) => item.routable && item.id != 'live').toList());
-        // Email is no kind of model: it uses the key's mailboxes, so it is always offered.
-        _modes.add(CapabilitySummary(<String, dynamic>{'id': 'email', 'total': 1, 'routable': true}));
+        // Email is no kind of model: it uses the key's mailboxes, so it is
+        // offered wherever the Email extension is on.
+        if (widget.controller.extensionActive('mail')) {
+          _modes.add(CapabilitySummary(<String, dynamic>{'id': 'email', 'total': 1, 'routable': true}));
+        }
         if (!_modes.any((mode) => mode.id == _mode)) _mode = 'chat';
         // ?page=playground&mode=image opens a mode directly.
         final linked = Uri.base.queryParameters['mode'];

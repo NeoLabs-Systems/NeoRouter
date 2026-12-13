@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
-	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -33,7 +32,7 @@ func grants(caller Caller) map[string]bool {
 	if caller.Access == nil {
 		return out
 	}
-	if caller.Access.Mode == routerkeys.MailModeAll {
+	if caller.Access.Mode == ModeAll {
 		for _, p := range caller.Access.Permissions {
 			out[p] = true
 		}
@@ -163,7 +162,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 			}
 			return nil, map[string]any{"mailboxes": list}, nil
 		})
-	if can[routerkeys.MailRead] {
+	if can[PermRead] {
 		sdk.AddTool(server, &sdk.Tool{Name: "mail_list_folders", Description: "List the folders of a mailbox, with their roles (inbox, sent, drafts, trash, junk, archive).", Annotations: ro},
 			func(ctx context.Context, _ *sdk.CallToolRequest, in mailboxArg) (*sdk.CallToolResult, any, error) {
 				folders, err := s.Folders(ctx, caller, in.MailboxID)
@@ -209,7 +208,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 				return nil, map[string]any{"attachment": info, "content": base64.StdEncoding.EncodeToString(content)}, nil
 			})
 	}
-	if can[routerkeys.MailSend] {
+	if can[PermSend] {
 		sdk.AddTool(server, &sdk.Tool{Name: "mail_send", Description: "Send a new email from a mailbox."},
 			func(ctx context.Context, _ *sdk.CallToolRequest, in sendArgs) (*sdk.CallToolResult, any, error) {
 				result, err := s.Send(ctx, caller, in.MailboxID, in.outgoing())
@@ -228,7 +227,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 				return nil, result, nil
 			})
 	}
-	if can[routerkeys.MailOrganize] {
+	if can[PermOrganize] {
 		idempotent := &sdk.ToolAnnotations{IdempotentHint: true}
 		sdk.AddTool(server, &sdk.Tool{Name: "mail_update", Description: "Mark a message read or unread, flag or unflag it, or move it to another folder.", Annotations: idempotent},
 			func(ctx context.Context, _ *sdk.CallToolRequest, in updateArgs) (*sdk.CallToolResult, any, error) {
@@ -248,7 +247,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 				return nil, result, nil
 			})
 	}
-	if can[routerkeys.MailDelete] {
+	if can[PermDelete] {
 		destructive := true
 		sdk.AddTool(server, &sdk.Tool{Name: "mail_delete", Description: "Move a message to Trash, or delete it for good with permanent.",
 			Annotations: &sdk.ToolAnnotations{DestructiveHint: &destructive}},

@@ -19,8 +19,8 @@ type CapabilityCount struct {
 // embedding, image, …) so the UI can show kinds that are not routable yet.
 func (s *Service) CapabilitySummary(ctx context.Context, userID string) ([]CapabilityCount, error) {
 	rows, err := s.DB.R.QueryContext(ctx, `SELECT m.capability, COUNT(*) total, SUM(m.is_free) free FROM models m
-		JOIN provider_accounts a ON a.id = m.account_id WHERE a.user_id = ? AND m.available = 1 AND a.enabled = 1
-		GROUP BY m.capability ORDER BY total DESC`, userID)
+		JOIN provider_accounts a ON a.id = m.account_id WHERE `+ownedOrShared+` AND m.available = 1 AND a.enabled = 1
+		GROUP BY m.capability ORDER BY total DESC`, userID, s.sharedWith(ctx, userID))
 	if err != nil {
 		return nil, fmt.Errorf("catalog: capability summary: %w", err)
 	}

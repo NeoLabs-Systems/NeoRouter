@@ -241,8 +241,8 @@ func (h *harness) createMailbox(t *testing.T, owner string) *Mailbox {
 	return box
 }
 
-func everything() *routerkeys.MailAccess {
-	return &routerkeys.MailAccess{Mode: routerkeys.MailModeAll, Permissions: routerkeys.MailPermissions}
+func everything() *Access {
+	return &Access{Mode: ModeAll, Permissions: Permissions}
 }
 
 func codeOf(err error) string {
@@ -522,8 +522,8 @@ func TestAccessMatrix(t *testing.T) {
 	bobs := h.createMailbox(t, "u-bob")
 	ctx := context.Background()
 
-	readOnly := Caller{UserID: "u-ada", Access: &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
-		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}}}
+	readOnly := Caller{UserID: "u-ada", Access: &Access{Mode: ModeSelected,
+		Mailboxes: []Grant{{ID: h.box.ID, Permissions: []string{PermRead}}}}}
 	if _, err := h.svc.Search(ctx, readOnly, h.box.ID, SearchQuery{}); err != nil {
 		t.Fatalf("read with read: %v", err)
 	}
@@ -565,16 +565,16 @@ func TestAccessMatrix(t *testing.T) {
 func second[T any](_ T, err error) error { return err }
 
 func TestKeyRowsOfPartnersHaveNoMail(t *testing.T) {
-	access := `{"mode":"all","permissions":["read"]}`
+	access := `{"mail":{"mode":"all","permissions":["read"]}}`
 	app := "Some app"
 	peer := "peer"
-	if (&routerkeys.Row{MailAccessJSON: &access, AppName: &app}).MailAccess() == nil {
+	if CallerOf(&routerkeys.Row{ExtensionAccessJSON: &access, AppName: &app}).Access == nil {
 		t.Error("a connected app's key lost the mail access it was given")
 	}
-	if (&routerkeys.Row{MailAccessJSON: &access, PeerLinkID: &peer}).MailAccess() != nil {
+	if CallerOf(&routerkeys.Row{ExtensionAccessJSON: &access, PeerLinkID: &peer}).Access != nil {
 		t.Error("a pool partner key has mail access")
 	}
-	if (&routerkeys.Row{MailAccessJSON: &access}).MailAccess() == nil {
+	if CallerOf(&routerkeys.Row{ExtensionAccessJSON: &access}).Access == nil {
 		t.Error("a normal key lost its mail access")
 	}
 }
@@ -668,13 +668,13 @@ func (f fakeKeyAuth) Require(next http.Handler) http.Handler {
 }
 func (f fakeKeyAuth) Key(*http.Request) (*routerkeys.Row, bool) { return f.row, f.row != nil }
 
-func keyRow(t *testing.T, access *routerkeys.MailAccess) *routerkeys.Row {
+func keyRow(t *testing.T, access *Access) *routerkeys.Row {
 	t.Helper()
 	row := &routerkeys.Row{ID: "k1", UserID: "u-ada"}
 	if access != nil {
-		raw, _ := json.Marshal(access)
+		raw, _ := json.Marshal(map[string]any{ExtensionID: access})
 		text := string(raw)
-		row.MailAccessJSON = &text
+		row.ExtensionAccessJSON = &text
 	}
 	return row
 }
@@ -682,8 +682,8 @@ func keyRow(t *testing.T, access *routerkeys.MailAccess) *routerkeys.Row {
 func TestRESTAndMCP(t *testing.T) {
 	h := newHarness(t)
 	h.imap.deliver(t, "INBOX", welcome)
-	readOnly := &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
-		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}}
+	readOnly := &Access{Mode: ModeSelected,
+		Mailboxes: []Grant{{ID: h.box.ID, Permissions: []string{PermRead}}}}
 	h.svc.KeyAuth = fakeKeyAuth{row: keyRow(t, readOnly)}
 	mux := http.NewServeMux()
 	h.svc.APIRoutes(mux)
@@ -775,8 +775,8 @@ func TestRESTAndMCP(t *testing.T) {
 func TestPlaygroundActsAsTheChosenKey(t *testing.T) {
 	h := newHarness(t)
 	h.imap.deliver(t, "INBOX", welcome)
-	readOnly := keyRow(t, &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
-		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}})
+	readOnly := keyRow(t, &Access{Mode: ModeSelected,
+		Mailboxes: []Grant{{ID: h.box.ID, Permissions: []string{PermRead}}}})
 	h.svc.Space = func(*http.Request) (Space, bool) {
 		return Space{OwnerID: "u-ada", ActorID: "u-ada", IsOwner: true}, true
 	}

@@ -73,7 +73,7 @@ func TestListPrepareAndUpdate(t *testing.T) {
 		t.Fatalf("list = %+v", res)
 	}
 	res = run(t, ctx, "prepare_mailbox", map[string]any{"emailAddress": "jo@gmail.com"})
-	if res.UI[1].Type != "link" || res.UI[1].Target != "mail" || res.UI[0].Facts[1].Value != "Gmail" {
+	if res.UI[1].Type != "link" || res.UI[1].Target != "extensions/mail" || res.UI[0].Facts[1].Value != "Gmail" {
 		t.Fatalf("prepare = %+v", res.UI)
 	}
 	res = run(t, ctx, "prepare_mailbox", map[string]any{"emailAddress": "jo@example.org"})

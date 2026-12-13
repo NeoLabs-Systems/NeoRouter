@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
+	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 	"github.com/emersion/go-imap/v2/imapclient"
 )
@@ -58,6 +59,9 @@ type Service struct {
 	Space func(r *http.Request) (Space, bool)
 	// Require wraps a management handler with a team permission check.
 	Require func(permission string) func(http.Handler) http.Handler
+	// Active reports whether the mail extension is on for a space owner
+	// (internal/extensions); nil: always on.
+	Active func(ctx context.Context, ownerID string) bool
 	// KeyRow reads one of a person's router keys, for the playground.
 	KeyRow func(userID, keyID string) (*routerkeys.Row, error)
 	// MaxBodyBytes bounds JSON bodies (0: 32 MB, room for attachments).
@@ -181,3 +185,13 @@ func closeClient(client *imapConn) {
 	_ = client.Logout().Wait()
 	_ = client.Close()
 }
+
+// active reports whether mail is on for the owner.
+func (s *Service) active(ctx context.Context, ownerID string) bool {
+	return s.Active == nil || s.Active(ctx, ownerID)
+}
+
+// errMailOff answers mail calls while the mail extension is off for the key's
+// owner: the access stays stored and works again once it is switched on.
+var errMailOff = httpserver.New(http.StatusForbidden, "EXTENSION_OFF",
+	"Email is turned off for this account. Turn it on under Extensions.", map[string]any{"extension": ExtensionID})

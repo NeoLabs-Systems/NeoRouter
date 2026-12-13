@@ -16,12 +16,16 @@ import (
 // Caller is a router key using mail: whose mailboxes and what it may do.
 type Caller struct {
 	UserID string
-	Access *routerkeys.MailAccess
+	Access *Access
 }
+
+// ExtensionID is the mail extension's id: router keys store their mail access
+// under it, and the extension registry switches mail on and off by it.
+const ExtensionID = "mail"
 
 // CallerOf is the caller a router key makes.
 func CallerOf(row *routerkeys.Row) Caller {
-	return Caller{UserID: row.UserID, Access: row.MailAccess()}
+	return Caller{UserID: row.UserID, Access: ParseAccess(row.ExtensionAccess(ExtensionID))}
 }
 
 // KeyMailbox is a mailbox as a router key sees it, with what it may do there.
@@ -47,7 +51,7 @@ func (s *Service) Mailboxes(ctx context.Context, caller Caller) ([]KeyMailbox, e
 	}
 	out := []KeyMailbox{}
 	for _, m := range all {
-		perms := caller.Access.MailPermissionsFor(m.ID)
+		perms := caller.Access.PermissionsFor(m.ID)
 		if !m.Enabled || len(perms) == 0 {
 			continue
 		}
@@ -58,8 +62,8 @@ func (s *Service) Mailboxes(ctx context.Context, caller Caller) ([]KeyMailbox, e
 }
 
 var permissionVerbs = map[string]string{
-	routerkeys.MailRead: "read mail", routerkeys.MailSend: "send mail",
-	routerkeys.MailOrganize: "organize mail", routerkeys.MailDelete: "delete mail",
+	PermRead: "read mail", PermSend: "send mail",
+	PermOrganize: "organize mail", PermDelete: "delete mail",
 }
 
 // open finds a mailbox the caller may use with perm.
@@ -67,7 +71,7 @@ func (s *Service) open(ctx context.Context, caller Caller, mailboxID, perm strin
 	if caller.Access == nil {
 		return nil, errNoMailAccess
 	}
-	perms := caller.Access.MailPermissionsFor(mailboxID)
+	perms := caller.Access.PermissionsFor(mailboxID)
 	if len(perms) == 0 {
 		return nil, errMailboxNotFound
 	}
@@ -89,7 +93,7 @@ func (s *Service) open(ctx context.Context, caller Caller, mailboxID, perm strin
 
 // Folders lists a mailbox's folders.
 func (s *Service) Folders(ctx context.Context, caller Caller, mailboxID string) ([]Folder, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailRead)
+	m, err := s.open(ctx, caller, mailboxID, PermRead)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +107,7 @@ func (s *Service) Folders(ctx context.Context, caller Caller, mailboxID string) 
 
 // Search lists a folder's messages matching a query, newest first.
 func (s *Service) Search(ctx context.Context, caller Caller, mailboxID string, q SearchQuery) (*SearchResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailRead)
+	m, err := s.open(ctx, caller, mailboxID, PermRead)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +130,7 @@ func (s *Service) Search(ctx context.Context, caller Caller, mailboxID string, q
 
 // Read returns one message in full. Reading does not mark it seen.
 func (s *Service) Read(ctx context.Context, caller Caller, mailboxID, messageID string) (*Message, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailRead)
+	m, err := s.open(ctx, caller, mailboxID, PermRead)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +155,7 @@ func (s *Service) Read(ctx context.Context, caller Caller, mailboxID, messageID 
 
 // Attachment returns one attachment of a message.
 func (s *Service) Attachment(ctx context.Context, caller Caller, mailboxID, messageID string, index int) (*Attachment, []byte, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailRead)
+	m, err := s.open(ctx, caller, mailboxID, PermRead)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -184,7 +188,7 @@ type SendResult struct {
 // Send sends a message from a mailbox and files a copy in its Sent folder
 // unless the provider does that itself.
 func (s *Service) Send(ctx context.Context, caller Caller, mailboxID string, out Outgoing) (*SendResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailSend)
+	m, err := s.open(ctx, caller, mailboxID, PermSend)
 	if err != nil {
 		return nil, err
 	}
@@ -242,7 +246,7 @@ type ReplyInput struct {
 // other recipients), with the threading headers set and the original marked
 // answered.
 func (s *Service) Reply(ctx context.Context, caller Caller, mailboxID, messageID string, in ReplyInput) (*SendResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailSend)
+	m, err := s.open(ctx, caller, mailboxID, PermSend)
 	if err != nil {
 		return nil, err
 	}
@@ -354,7 +358,7 @@ type UpdateResult struct {
 
 // UpdateMessage marks or moves a message.
 func (s *Service) UpdateMessage(ctx context.Context, caller Caller, mailboxID, messageID string, in UpdateInput) (*UpdateResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailOrganize)
+	m, err := s.open(ctx, caller, mailboxID, PermOrganize)
 	if err != nil {
 		return nil, err
 	}
@@ -417,7 +421,7 @@ func moveMessage(c *imapConn, ref MessageRef, folder string) (string, error) {
 
 // SaveDraft files a message in the Drafts folder.
 func (s *Service) SaveDraft(ctx context.Context, caller Caller, mailboxID string, out Outgoing) (*UpdateResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailOrganize)
+	m, err := s.open(ctx, caller, mailboxID, PermOrganize)
 	if err != nil {
 		return nil, err
 	}
@@ -462,7 +466,7 @@ type DeleteResult struct {
 // DeleteMessage moves a message to Trash, or removes it for good when permanent is
 // set or it already is in Trash.
 func (s *Service) DeleteMessage(ctx context.Context, caller Caller, mailboxID, messageID string, permanent bool) (*DeleteResult, error) {
-	m, err := s.open(ctx, caller, mailboxID, routerkeys.MailDelete)
+	m, err := s.open(ctx, caller, mailboxID, PermDelete)
 	if err != nil {
 		return nil, err
 	}

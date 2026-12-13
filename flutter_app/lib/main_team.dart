@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
+import 'extensions/app_extension.dart';
 import 'main_controller.dart';
 import 'main_pool.dart';
 import 'main_shared.dart';
@@ -12,7 +13,9 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 
 /// Permission rows grouped by area, in the order the server lists them.
-List<(String, List<(String, String)>)> permissionGroups(AppL10n t) => <(String, List<(String, String)>)>[
+/// Extensions bring their own areas; [extensions] limits them to those ids
+/// (the ones that are on), null shows every extension's area.
+List<(String, List<(String, String)>)> permissionGroups(AppL10n t, {Set<String>? extensions}) => <(String, List<(String, String)>)>[
       (t.navActivity, <(String, String)>[('activity.view', t.permActivityView)]),
       (t.navPlayground, <(String, String)>[('playground.use', t.permPlaygroundUse)]),
       (t.navKeys, <(String, String)>[
@@ -27,11 +30,9 @@ List<(String, List<(String, String)>)> permissionGroups(AppL10n t) => <(String, 
         ('providers.delete', t.permDelete),
         ('models.manage', t.permModelsManage),
       ]),
-      (t.navMail, <(String, String)>[
-        ('mail.view', t.permView),
-        ('mail.manage', t.permMailManage),
-        ('mail.delete', t.permDelete),
-      ]),
+      for (final extension in appExtensions)
+        if (extension.teamPermissions(t).isNotEmpty && (extensions == null || extensions.contains(extension.id)))
+          (extension.title(t), extension.teamPermissions(t)),
       (t.navRouting, <(String, String)>[('routing.view', t.permView), ('routing.edit', t.permEdit)]),
       (t.navProcessing, <(String, String)>[('processing.view', t.permView), ('processing.edit', t.permEdit)]),
     ];
@@ -167,7 +168,7 @@ class _TeamScreenState extends State<TeamScreen> {
     if (team == null) return;
     final next = await showDialog<List<String>>(
       context: context,
-      builder: (_) => _PermissionsDialog(title: member.user.displayName, team: team, initial: member.permissions.toSet()),
+      builder: (_) => _PermissionsDialog(title: member.user.displayName, team: team, initial: member.permissions.toSet(), extensions: activeExtensionIds(controller)),
     );
     if (next != null) await _apply(() => controller.api.setMemberPermissions(member.user.id, next));
   }
@@ -380,9 +381,12 @@ class _PermissionSummary extends StatelessWidget {
 /// Presets plus one checkbox per right. Ticking a change right also ticks
 /// its view right; unticking a view right clears what depends on it.
 class _PermissionPicker extends StatelessWidget {
-  const _PermissionPicker({required this.team, required this.selected, required this.onChanged});
+  const _PermissionPicker({required this.team, required this.selected, required this.onChanged, required this.extensions});
 
   final TeamSummary team;
+
+  /// Extensions that are on: only their rights are offered.
+  final Set<String> extensions;
   final Set<String> selected;
   final ValueChanged<Set<String>> onChanged;
 
@@ -419,7 +423,7 @@ class _PermissionPicker extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        for (final (area, rows) in permissionGroups(t)) ...<Widget>[
+        for (final (area, rows) in permissionGroups(t, extensions: extensions)) ...<Widget>[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 2),
             child: Text(area, style: TextStyle(color: palette.textMuted, fontSize: 12.5, fontWeight: FontWeight.w600)),
@@ -442,10 +446,11 @@ class _PermissionPicker extends StatelessWidget {
 }
 
 class _PermissionsDialog extends StatefulWidget {
-  const _PermissionsDialog({required this.title, required this.team, required this.initial});
+  const _PermissionsDialog({required this.title, required this.team, required this.initial, required this.extensions});
 
   final String title;
   final TeamSummary team;
+  final Set<String> extensions;
   final Set<String> initial;
 
   @override
@@ -462,7 +467,7 @@ class _PermissionsDialogState extends State<_PermissionsDialog> {
       title: Text(t.permissionsFor(widget.title)),
       content: SizedBox(
         width: 520,
-        child: SingleChildScrollView(child: _PermissionPicker(team: widget.team, selected: _selected, onChanged: (next) => setState(() => _selected = next))),
+        child: SingleChildScrollView(child: _PermissionPicker(team: widget.team, selected: _selected, extensions: widget.extensions, onChanged: (next) => setState(() => _selected = next))),
       ),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.cancel)),
@@ -554,7 +559,7 @@ class _CreateInviteDialogState extends State<_CreateInviteDialog> {
               const SizedBox(height: AppSpacing.sm),
               Text(t.invitePermissionsLabel, style: sectionTitleStyle(neoRouterPaletteOf(context))),
               const SizedBox(height: AppSpacing.sm),
-              _PermissionPicker(team: widget.team, selected: _selected, onChanged: (next) => setState(() => _selected = next)),
+              _PermissionPicker(team: widget.team, selected: _selected, extensions: activeExtensionIds(widget.controller), onChanged: (next) => setState(() => _selected = next)),
               if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.md), InlineError(message: _error!)],
             ],
           ),

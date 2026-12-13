@@ -218,7 +218,7 @@ func (a *AccountData) listRoutingProfiles(ctx context.Context, userID string) ([
 func (a *AccountData) listRouterKeys(ctx context.Context, userID string) ([]ExportRouterKey, error) {
 	rows, err := a.DB.R.QueryContext(ctx, `SELECT id, name, prefix, mode, budget_usd, budget_period, rpm_limit,
 		concurrent_limit, allowed_models_json, profile, routing_group, expires_at, revoked_at, last_used_at,
-		created_at, app_name, token_limit, token_period, priority, mail_access_json
+		created_at, app_name, token_limit, token_period, priority, extension_access_json
 		FROM router_keys WHERE user_id = ? ORDER BY created_at`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("settings: list router keys: %w", err)
@@ -229,16 +229,16 @@ func (a *AccountData) listRouterKeys(ctx context.Context, userID string) ([]Expo
 		var (
 			key           ExportRouterKey
 			allowedModels string
-			mailAccess    *string
+			access        *string
 		)
 		if err := rows.Scan(&key.ID, &key.Name, &key.Prefix, &key.Mode, &key.BudgetUSD, &key.BudgetPeriod,
 			&key.RPMLimit, &key.Concurrent, &allowedModels, &key.Profile, &key.RoutingGroup, &key.ExpiresAt,
 			&key.RevokedAt, &key.LastUsedAt, &key.CreatedAt, &key.AppName, &key.TokenLimit, &key.TokenPeriod,
-			&key.Priority, &mailAccess); err != nil {
+			&key.Priority, &access); err != nil {
 			return nil, fmt.Errorf("settings: list router keys: %w", err)
 		}
 		key.AllowedModels = jsonOr(&allowedModels, jsonNull)
-		key.MailAccess = jsonOr(mailAccess, jsonNull)
+		key.Access = jsonOr(access, jsonNull)
 		out = append(out, key)
 	}
 	if err := rows.Err(); err != nil {

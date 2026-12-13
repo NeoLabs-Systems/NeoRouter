@@ -204,6 +204,9 @@ class CatalogModel {
   String get accountId => raw['accountId'] as String;
   /// Offered by a pool partner (providerName is the partner).
   bool get fromPool => definitionId == 'neorouter_peer';
+  /// Shared by an admin with everyone: it routes
+  /// like an own model, but only the admin can change it.
+  bool get shared => raw['shared'] == true;
   bool get enabled => raw['enabled'] == true;
   bool get isFree => raw['isFree'] == true;
   bool get isPlan => raw['isPlan'] == true;
@@ -286,8 +289,60 @@ class RouterKey {
   bool get isConnectedApp => appName != null;
   /// NeoRouter keeps this key for itself (the assistant): it cannot be revoked or deleted.
   bool get isSystem => raw['system'] != null;
+  /// The key's rights on extensions that are on, by extension id (each
+  /// extension reads its own entry).
+  Map<String, Object?> get access => Map<String, Object?>.from((raw['access'] as Map?) ?? const <String, Object?>{});
   /// Which mailboxes the key may use and how; null when it has no email access.
-  MailAccess? get mailAccess => MailAccess.from(raw['mailAccess']);
+  MailAccess? get mailAccess => MailAccess.from(access['mail']);
+}
+
+/// One extension as the Extensions page lists it for the space that is shown.
+class ExtensionInfo {
+  ExtensionInfo(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get id => raw['id'] as String;
+
+  /// "personal": everyone turns it on for themselves; "server": an admin sets
+  /// it up once for everyone.
+  bool get serverWide => raw['scope'] == 'server';
+
+  /// The server offers it to the space owner.
+  bool get available => raw['available'] == true;
+
+  /// Switched on (a server extension always is, where it is available).
+  bool get enabled => raw['enabled'] == true;
+
+  /// Available and switched on: the rest of the app shows it.
+  bool get active => raw['active'] == true;
+
+  /// Who may use it on this server: everyone, admins or off. Only admins get it.
+  String? get availability => raw['availability'] as String?;
+
+  bool get keyAccess => raw['keyAccess'] == true;
+  Map<String, dynamic> get status => Map<String, dynamic>.from((raw['status'] as Map?) ?? const <String, dynamic>{});
+  List<String> get teamPermissions => <String>[for (final item in (raw['teamPermissions'] as List?) ?? const <Object>[]) '$item'];
+}
+
+/// GET /api/v1/extensions: the list plus what the caller may change.
+class ExtensionsState {
+  ExtensionsState(Map<String, dynamic> raw)
+    : items = <ExtensionInfo>[for (final item in (raw['extensions'] as List?) ?? const <Object>[]) ExtensionInfo(Map<String, dynamic>.from(item as Map))],
+      isAdmin = raw['isAdmin'] == true,
+      canManage = raw['canManage'] == true;
+
+  ExtensionsState.empty() : items = const <ExtensionInfo>[], isAdmin = false, canManage = false;
+
+  final List<ExtensionInfo> items;
+
+  /// May change who can use an extension (admin, own space).
+  final bool isAdmin;
+
+  /// May switch extensions on and off (own space).
+  final bool canManage;
+
+  ExtensionInfo? byId(String id) => items.where((item) => item.id == id).firstOrNull;
+  bool isActive(String id) => byId(id)?.active ?? false;
 }
 
 /// An app asking for a key ("Connect with NeoRouter").

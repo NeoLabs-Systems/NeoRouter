@@ -222,9 +222,13 @@ Members switch between their own space and yours in the app.
 Rights are set per area: activity (see activity and costs), playground (use it), keys (see, create, change, delete), providers (see, add and change, delete), mail (see, add and change, delete), models (turn on or off), routing (see, change) and privacy & compression (see, change).
 Presets: View (see everything, change nothing), Keys (manage keys plus use the playground) and Full. Members can only change or revoke keys they created themselves.
 
+## Extensions
+Extensions page (sidebar): optional features that stay out of the way until you want them. Each one is set up entirely in its own panel there. "For you" extensions you turn on for your own account; "For everyone on this server" extensions an admin sets up once. Turning an extension off pauses it: what you set up and the key rights stay stored and come back when you turn it on again.
+Admins choose per extension, in its panel under "For everyone on this server", who may use it: everyone, only admins, or nobody. The Server page links to the Extensions page; it has no extension settings of its own.
+
 ## Email for keys (mailboxes)
-Email page: connect mailboxes over IMAP/SMTP (presets for Gmail, Outlook, iCloud, Yahoo, Fastmail, GMX, WEB.DE, Proton Mail Bridge, or other). Gmail, iCloud, Yahoo and similar need an app password, not your normal one.
-Then allow a key to use mailboxes in its settings under Email access, per mailbox with Read, Send, Organize (mark, move, drafts) and Delete. A key starts with no email access.
+Email is an extension: turn it on under Extensions → Email. Then connect mailboxes there over IMAP/SMTP (presets for Gmail, Outlook, iCloud, Yahoo, Fastmail, GMX, WEB.DE, Proton Mail Bridge, or other). Gmail, iCloud, Yahoo and similar need an app password, not your normal one.
+Then allow a key to use mailboxes in its settings under Email (shown once the extension is on), per mailbox with Read, Send, Organize (mark, move, drafts) and Delete. A key starts with no email access.
 Apps use it through /v1/mail/... or the MCP server at <address>/v1/mcp with the router key as Bearer token.
 
 ## Account and profile

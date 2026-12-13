@@ -26,6 +26,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
 	"github.com/NeoLabs-Systems/neorouter/internal/devin"
 	"github.com/NeoLabs-Systems/neorouter/internal/discovery"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/live"
@@ -73,6 +74,7 @@ type services struct {
 	Gateway     *gateway.Service
 	Media       *media.Service
 	Mail        *mail.Service
+	Extensions  *extensions.Registry
 	Live        *live.Service
 	Pools       *pools.Service
 	Discovery   *discovery.Service
@@ -448,8 +450,15 @@ func (d *deps) build(ctx context.Context) error {
 	mailSvc.Require = requirePermissionFunc()
 	mailSvc.KeyRow = keys.Row
 	d.Mail = mailSvc
-	keys.MailboxesOwned = mailSvc.Owned
-	keys.MailboxExists = mailSvc.Exists
+
+	// ---- extensions: optional features, set up on the Extensions page ------
+	extRegistry := extensions.New(settingsSvc, accounts.IsAdmin)
+	extRegistry.Register(mailSvc.Extension())
+	d.Extensions = extRegistry
+	keys.Extensions = extRegistry
+	mailSvc.Active = func(ctx context.Context, ownerID string) bool {
+		return extRegistry.Active(ctx, mail.ExtensionID, ownerID)
+	}
 
 	liveSvc := live.New(live.Options{
 		Routing:         routingSvc,

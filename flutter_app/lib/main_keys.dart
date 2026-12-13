@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
-import 'main_mail.dart';
+import 'extensions/app_extension.dart';
 import 'main_model_selection.dart';
 import 'main_key_expiry.dart';
 import 'main_routing.dart';
@@ -525,44 +525,13 @@ class _KeyFormState extends State<_KeyForm> {
   late bool _advanced = widget.existing?.rpmLimit != null || widget.existing?.concurrentLimit != null;
   bool _saving = false;
   String? _error;
-  // Email access; mailboxes stay null until loaded (or when they may not be seen).
-  List<Mailbox>? _mailboxes;
-  late String _mailMode = widget.existing?.mailAccess?.mode ?? 'none';
-  late Set<String> _mailAll = <String>{...?widget.existing?.mailAccess?.permissions};
-  late Map<String, Set<String>> _mailGrants = <String, Set<String>>{
-    for (final entry in (widget.existing?.mailAccess?.mailboxes ?? const <String, Set<String>>{}).entries) entry.key: <String>{...entry.value},
-  };
-
-  // What the key's email access saves as: null turns it off.
-  Map<String, Object>? _mailAccessJson() {
-    final access = switch (_mailMode) {
-      'all' => MailAccess(mode: 'all', permissions: _mailAll),
-      'selected' => MailAccess(mode: 'selected', mailboxes: <String, Set<String>>{
-          for (final entry in _mailGrants.entries)
-            if (_mailboxes?.any((mailbox) => mailbox.id == entry.key) ?? true) entry.key: entry.value,
-        }),
-      _ => null,
-    };
-    if (access == null) return null;
-    final json = access.toJson();
-    final empty = access.mode == 'all' ? access.permissions.isEmpty : (json['mailboxes'] as List).isEmpty;
-    return empty ? null : json;
-  }
+  // The key's rights on extensions, by extension id: only what a section
+  // reported, so a section that never loaded leaves the key's access alone.
+  final Map<String, Object?> _access = <String, Object?>{};
 
   @override
   void initState() {
     super.initState();
-    widget.controller.api
-        .mailboxes()
-        .then((items) {
-          if (!mounted) return;
-          setState(() {
-            _mailboxes = items;
-            if (_mailMode == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
-          });
-        })
-        .catchError((_) {});
-
     widget.controller.api
         .routingGroups()
         .then((groups) {
@@ -619,6 +588,16 @@ class _KeyFormState extends State<_KeyForm> {
   ];
 
 
+  KeyAccessScope _accessScope(AppExtension extension) => KeyAccessScope(
+        controller: widget.controller,
+        initial: widget.existing?.access[extension.id],
+        onChanged: (value) => _access[extension.id] = value,
+        openSetup: () {
+          Navigator.of(context).pop();
+          widget.controller.openExtension(extension.id);
+        },
+      );
+
   Future<void> _submit() async {
     if (_expiryChanged && _expiresAt != null && !_expiresAt!.isAfter(DateTime.now())) {
       setState(() => _error = AppL10n.of(context).keyExpiryInvalid);
@@ -665,8 +644,8 @@ class _KeyFormState extends State<_KeyForm> {
       if (_expiryChanged) 'expiresAt': _expiresAt?.toUtc().toIso8601String(),
       // Only sent while in a pool, so a key keeps its choice if the pool is left and rejoined.
       if (widget.controller.inPool) 'poolAccess': _pool ? 'pool' : 'own',
-      // Only sent once the mailboxes are known, so a member who cannot see them keeps the key's choice.
-      if (_mailboxes != null) 'mailAccess': _mailAccessJson(),
+      // Only the extensions whose section reported; the rest keep what the key has.
+      if (_access.isNotEmpty) 'access': _access,
     };
     try {
       if (widget.existing != null) {
@@ -849,28 +828,10 @@ class _KeyFormState extends State<_KeyForm> {
                               ],
                             ),
                     ),
-                    if (_mailboxes != null)
-                      _FormSection(
-                        title: t.mailKeySection,
-                        child: KeyMailAccessFields(
-                          mailboxes: _mailboxes!,
-                          mode: _mailMode,
-                          all: _mailAll,
-                          grants: _mailGrants,
-                          onMode: (value) => setState(() {
-                            _mailMode = value;
-                            if (value == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
-                          }),
-                          onAll: (value) => setState(() => _mailAll = value),
-                          onGrant: (id, value) => setState(() => _mailGrants = <String, Set<String>>{..._mailGrants, id: value}),
-                          onAddMailbox: widget.controller.canOpen(AppPage.mail) && widget.controller.can('mail.manage')
-                              ? () {
-                                  Navigator.of(context).pop();
-                                  widget.controller.go(AppPage.mail);
-                                }
-                              : null,
-                        ),
-                      ),
+                    // Extensions that are on and let keys hold rights bring their own section.
+                    for (final (extension, info) in activeExtensions(widget.controller))
+                      if (extension.keyAccess(_accessScope(extension)) case final section? when info.keyAccess)
+                        _FormSection(title: extension.keySectionTitle(t) ?? extension.title(t), child: section),
                     if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.md), InlineError(message: _error!)],
                   ],
                 ),

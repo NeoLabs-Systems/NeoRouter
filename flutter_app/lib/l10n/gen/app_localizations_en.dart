@@ -6040,62 +6040,6 @@ class AppL10nEn extends AppL10n {
   String get priorityLowLabel => 'Low priority';
 
   @override
-  String get lmTab => 'Local models';
-
-  @override
-  String get lmExternalTitle => 'Host local models externally';
-
-  @override
-  String get lmExternalHint =>
-      'NeoRouter connects to local model servers instead of hosting them directly. Run your models with Ollama, LM Studio, or any OpenAI-compatible server and connect them here.';
-
-  @override
-  String get lmConnectOllama => 'Ollama';
-
-  @override
-  String get lmConnectOllamaHint => 'Connect a local or remote Ollama server.';
-
-  @override
-  String get lmConnectLmStudio => 'LM Studio';
-
-  @override
-  String get lmConnectLmStudioHint => 'Connect a local LM Studio server.';
-
-  @override
-  String get lmConnectLlamaCppHint => 'Connect a llama-server from llama.cpp.';
-
-  @override
-  String get lmConnectVllmHint => 'Connect a vLLM server on your own GPU.';
-
-  @override
-  String get lmConnectMlxHint =>
-      'Connect mlx_lm.server on an Apple Silicon Mac.';
-
-  @override
-  String get lmConnectJanHint => 'Connect the Jan desktop app’s local server.';
-
-  @override
-  String get lmConnectLlamafileHint =>
-      'Connect a llamafile started with --server.';
-
-  @override
-  String get lmConnectKoboldCppHint => 'Connect a KoboldCpp server.';
-
-  @override
-  String get lmConnectGpt4AllHint =>
-      'Connect the GPT4All app’s local API server.';
-
-  @override
-  String get lmConnectCustomOpenAi => 'Custom OpenAI-compatible API';
-
-  @override
-  String get lmConnectCustomOpenAiHint =>
-      'Connect LocalAI or any other OpenAI-compatible endpoint.';
-
-  @override
-  String get lmConnectButton => 'Add provider';
-
-  @override
   String get routingGroups => 'Routing groups';
 
   @override
@@ -6564,17 +6508,10 @@ class AppL10nEn extends AppL10n {
   String get proxyTestFailed => 'Proxy connection failed; it is cooling down.';
 
   @override
-  String get navMail => 'Email';
-
-  @override
   String get permMailManage => 'Add and change';
 
   @override
   String get mailTitle => 'Email';
-
-  @override
-  String get mailDescription =>
-      'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.';
 
   @override
   String get mailAdd => 'Add mailbox';
@@ -6592,6 +6529,184 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get mailOpenKeys => 'Open API keys';
+
+  @override
+  String get mailboxesHeading => 'Your mailboxes';
+
+  @override
+  String get extMailSummary =>
+      'Let your API keys read, send and sort mail in mailboxes you connect.';
+
+  @override
+  String get extMailStatusNone => 'No mailbox yet';
+
+  @override
+  String get extMailStatusOne => '1 mailbox';
+
+  @override
+  String extMailStatusMany(String count) {
+    return '$count mailboxes';
+  }
+
+  @override
+  String get navExtensions => 'Extensions';
+
+  @override
+  String get extensionsTitle => 'Extensions';
+
+  @override
+  String get extensionsDescription =>
+      'Extra features you turn on when you need them. Everything about one is set up right here, so the rest of NeoRouter stays simple.';
+
+  @override
+  String get extensionsAdminHint =>
+      'As an admin you also decide, in each extension, who on this server may use it.';
+
+  @override
+  String get extensionsEmptyTitle => 'No extensions here';
+
+  @override
+  String get extensionsEmptyMessage =>
+      'This server offers no extensions right now. Ask your admin if you are missing one.';
+
+  @override
+  String get extensionCategoryServices => 'Services';
+
+  @override
+  String get extensionCategoryLocalModels => 'Local models';
+
+  @override
+  String get extensionOn => 'On';
+
+  @override
+  String get extensionTurnOn => 'Turn on';
+
+  @override
+  String get extensionTurnOff => 'Turn off';
+
+  @override
+  String extensionTurnOffTitle(String name) {
+    return 'Turn off $name?';
+  }
+
+  @override
+  String get extensionTurnOffMessage =>
+      'It stops working for your account and its API key access pauses. Nothing is deleted: when you turn it on again, everything is back as it was.';
+
+  @override
+  String extensionAvailabilityOffTitle(String name) {
+    return 'Turn off $name for everyone?';
+  }
+
+  @override
+  String get extensionAvailabilityOffMessage =>
+      'Nobody on this server can use it any more, and it disappears for everyone but admins. What people set up stays stored and comes back if you allow it again.';
+
+  @override
+  String get extensionAvailabilityOffConfirm => 'Turn off for everyone';
+
+  @override
+  String get extensionGone => 'This extension is no longer available.';
+
+  @override
+  String get extensionScopePersonal => 'For you';
+
+  @override
+  String get extensionScopeServer => 'For everyone on this server';
+
+  @override
+  String get extensionForYou => 'For you';
+
+  @override
+  String extensionForSpace(String name) {
+    return 'For $name';
+  }
+
+  @override
+  String get extensionForEveryone => 'For everyone on this server';
+
+  @override
+  String get extensionOnlyAdminsSee => 'Only admins see this';
+
+  @override
+  String get extensionTurnOnHint =>
+      'It is only turned on for your account. You set it up here, and you can turn it off again at any time.';
+
+  @override
+  String get extensionOwnerTurnsOn =>
+      'This extension is off here. Only the owner of this space can turn it on.';
+
+  @override
+  String get extensionOnForYou => 'Turned on for your account';
+
+  @override
+  String get extensionPauseHint =>
+      'Turning it off pauses it. Your settings and the access of your API keys stay stored.';
+
+  @override
+  String get extensionUnavailableForYou =>
+      'It is turned off on this server right now. Allow it below under \"For everyone on this server\" to use it.';
+
+  @override
+  String get extensionWhoMayUse => 'Who may use it';
+
+  @override
+  String get extensionAvailabilityEveryone => 'Everyone';
+
+  @override
+  String get extensionAvailabilityAdmins => 'Only admins';
+
+  @override
+  String get extensionAvailabilityOff => 'Nobody';
+
+  @override
+  String get extensionAvailabilityEveryoneShort => 'Allowed for everyone';
+
+  @override
+  String get extensionAvailabilityAdminsShort => 'Only for admins';
+
+  @override
+  String get extensionAvailabilityOffShort => 'Off for everyone';
+
+  @override
+  String get extensionAvailabilityEveryoneHint =>
+      'Everyone on this server sees it and can turn it on for their own account.';
+
+  @override
+  String get extensionAvailabilityEveryoneServerHint =>
+      'Everyone on this server can use it.';
+
+  @override
+  String get extensionAvailabilityAdminsHint =>
+      'Only admins see it and can use it. For everyone else it does not exist.';
+
+  @override
+  String get extensionAvailabilityOffHint =>
+      'Nobody can use it, and only admins see it here. What people set up stays stored.';
+
+  @override
+  String get extensionServerTurnOnHint =>
+      'It is turned off for your account. Turn it on to use what your admin set up.';
+
+  @override
+  String get extensionServerUseForYou => 'Use for your account';
+
+  @override
+  String get extensionServerPauseHint =>
+      'Turned off, your requests no longer use it. Nothing changes for anyone else.';
+
+  @override
+  String get modelSharedByAdmin => 'shared by your admin';
+
+  @override
+  String get adminExtensionsTitle => 'Extensions';
+
+  @override
+  String get adminExtensionsHint =>
+      'Who may use an extension is set in the extension itself, on the Extensions page.';
+
+  @override
+  String get adminExtensionsOpen => 'Open Extensions';
 
   @override
   String get mailTest => 'Test connection';

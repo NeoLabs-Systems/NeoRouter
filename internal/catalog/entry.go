@@ -62,6 +62,10 @@ type Entry struct {
 	PriceUnit       *string  `json:"priceUnit"`
 	UnitPrice       *float64 `json:"unitPrice"`
 	IsFree          bool     `json:"isFree"`
+	// Shared is set on a model of a connection someone else on the server
+	// shares with this space (see Service.SharedAccounts): it routes like an
+	// own one but cannot be changed.
+	Shared bool `json:"shared,omitempty"`
 	// Decision marks a System One decision model: it answers typed questions
 	// rather than classifying text.
 	Decision bool `json:"decision"`

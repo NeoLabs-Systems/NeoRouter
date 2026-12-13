@@ -124,6 +124,13 @@ class RouterApi {
       client.post('$_base/models/bulk', <String, Object>{if (accountId != null) 'accountId': accountId, 'enabled': enabled, 'onlyFree': onlyFree});
 
   // ---- email -----------------------------------------------------------------
+  Future<ExtensionsState> extensions() async => ExtensionsState(await client.get('$_base/extensions'));
+  /// Switches a personal extension on or off for the user's own space.
+  Future<ExtensionsState> setExtensionEnabled(String id, bool enabled) async =>
+      ExtensionsState(await client.patch('$_base/extensions/$id', <String, Object>{'enabled': enabled}));
+  /// Admins: who on this server may use an extension ("everyone", "admins", "off").
+  Future<ExtensionsState> setExtensionAvailability(String id, String availability) async =>
+      ExtensionsState(await client.patch('$_base/admin/extensions/$id', <String, Object>{'availability': availability}));
   Future<List<MailPreset>> mailPresets() async => _list(await client.get('$_base/mail/presets'), 'presets', MailPreset.new);
   Future<List<Mailbox>> mailboxes() async => _list(await client.get('$_base/mail/mailboxes'), 'mailboxes', Mailbox.new);
   Future<Mailbox> createMailbox(Map<String, Object?> body) async =>

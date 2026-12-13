@@ -38,8 +38,8 @@ func TestEnsureFreshAndIdempotent(t *testing.T) {
 	if want := len(Steps()); uv != want {
 		t.Fatalf("user_version = %d, want %d", uv, want)
 	}
-	if uv != 52 || BaselineVersion() != 41 {
-		t.Fatalf("baseline version = %d (steps %d), want 41 and 52", BaselineVersion(), uv)
+	if uv != 53 || BaselineVersion() != 41 {
+		t.Fatalf("baseline version = %d (steps %d), want 41 and 53", BaselineVersion(), uv)
 	}
 	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings"} {
 		var name string
@@ -84,8 +84,8 @@ func TestEnsureLegacyNodeDatabase(t *testing.T) {
 	if err := legacy.R.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv); err != nil {
 		t.Fatal(err)
 	}
-	if uv != 52 {
-		t.Fatalf("user_version = %d after sync, want 52", uv)
+	if uv != 53 {
+		t.Fatalf("user_version = %d after sync, want 53", uv)
 	}
 	if err := Verify(ctx, legacy.R); err != nil {
 		t.Fatalf("Verify after sync: %v", err)
@@ -301,7 +301,7 @@ func TestStreamSpeedEvidenceUpgradePreservesLegacyStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := Steps()
-	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-3]); err != nil {
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-4]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES ('u', 'u', 'u@example.test', 'x', 'admin');
@@ -332,7 +332,7 @@ func TestKeysUsePoolsMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := Steps()
-	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-1]); err != nil {
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-2]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES ('u', 'u', 'u@example.test', 'x', 'admin');
@@ -352,6 +352,51 @@ INSERT INTO router_keys (id, user_id, name, prefix, key_hash, mode, pool_access,
 		}
 		if got != access {
 			t.Fatalf("key %s pool_access = %q, want %q", id, got, access)
+		}
+	}
+}
+
+func TestExtensionsMigrationKeepsEmailWorking(t *testing.T) {
+	ctx := context.Background()
+	db := openDB(t, filepath.Join(t.TempDir(), "upgrade.sqlite3"))
+	if err := applyBaseline(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+	steps := Steps()
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES
+	('boxes', 'boxes', 'b@example.test', 'x', 'admin'),
+	('keyed', 'keyed', 'k@example.test', 'x', 'user'),
+	('none', 'none', 'n@example.test', 'x', 'user');
+INSERT INTO mailboxes (id, user_id, name, email_address, username, secret_encrypted, imap_host, imap_port, smtp_host, smtp_port)
+	VALUES ('mb', 'boxes', 'Mail', 'b@example.test', 'b', 's', 'imap', 993, 'smtp', 465);
+INSERT INTO router_keys (id, user_id, name, prefix, key_hash, mode, mail_access_json) VALUES
+	('k1', 'keyed', 'k1', 'p1', 'h1', 'both', '{"mode":"all","permissions":["read"]}'),
+	('k2', 'none', 'k2', 'p2', 'h2', 'both', NULL);`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Ensure(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+	var access *string
+	if err := db.R.QueryRowContext(ctx, `SELECT extension_access_json FROM router_keys WHERE id = 'k1'`).Scan(&access); err != nil {
+		t.Fatal(err)
+	}
+	if access == nil || *access != `{"mail":{"mode":"all","permissions":["read"]}}` {
+		t.Fatalf("k1 access = %v", access)
+	}
+	if err := db.R.QueryRowContext(ctx, `SELECT extension_access_json FROM router_keys WHERE id = 'k2'`).Scan(&access); err != nil || access != nil {
+		t.Fatalf("k2 access = %v (%v)", access, err)
+	}
+	for user, want := range map[string]bool{"boxes": true, "keyed": true, "none": false} {
+		var n int
+		if err := db.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_settings WHERE user_id = ? AND key = 'extension.mail.enabled' AND value = 'true'`, user).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if (n == 1) != want {
+			t.Fatalf("%s mail enabled = %d, want %v", user, n, want)
 		}
 	}
 }

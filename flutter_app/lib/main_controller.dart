@@ -13,7 +13,14 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 import 'src/router_api.dart';
 
-enum AppPage { home, playground, models, providers, mail, keys, activity, routing, groups, processing, team, settings, admin, benchmarks }
+enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, processing, team, settings, admin, benchmarks }
+
+/// The page a stored or linked name means; "mail" is the Email page from before
+/// email became an extension.
+AppPage? pageNamed(String? name) {
+  if (name == 'mail') return AppPage.extensions;
+  return AppPage.values.where((item) => item.name == name).firstOrNull;
+}
 
 /// What a team member needs to open a page in someone else's space. Pages
 /// missing here are only ever shown in the user's own space.
@@ -25,7 +32,6 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
   AppPage.models: 'providers.view',
   AppPage.providers: 'providers.view',
   AppPage.keys: 'keys.view',
-  AppPage.mail: 'mail.view',
   AppPage.routing: 'routing.view',
   AppPage.groups: 'routing.view',
   AppPage.processing: 'processing.view',
@@ -80,6 +86,13 @@ class NeoRouterController extends ChangeNotifier {
   /// The user's team state; null until loaded.
   TeamSummary? team;
 
+  /// The extensions of the space that is shown; empty until loaded.
+  ExtensionsState extensions = ExtensionsState.empty();
+
+  /// An extension to open once the Extensions page shows (a link or the
+  /// assistant asked for it).
+  String? pendingExtension;
+
   /// The owner whose space is shown, or null for the user's own space.
   String? spaceOwnerId;
 
@@ -121,6 +134,8 @@ class NeoRouterController extends ChangeNotifier {
   bool canOpen(AppPage target) {
     if (!inSharedSpace) return true;
     if (target == AppPage.settings) return true;
+    // The server lists only the extensions a member was given the rights to.
+    if (target == AppPage.extensions) return extensions.items.isNotEmpty;
     final needed = pagePermissions[target];
     return needed != null && can(needed);
   }
@@ -229,8 +244,11 @@ class NeoRouterController extends ChangeNotifier {
   /// "?page=keys" opens that page after sign-in, so pages can be bookmarked.
   void _readPageLink() {
     final name = Uri.base.queryParameters['page'];
-    final match = AppPage.values.where((item) => item.name == name).firstOrNull;
+    final match = pageNamed(name);
     if (match != null && user != null && canOpen(match)) page = match;
+    // "?page=mail" and "?extension=mail" open that extension's panel.
+    final extension = Uri.base.queryParameters['extension'] ?? (name == 'mail' ? 'mail' : null);
+    if (match == AppPage.extensions && extension != null) pendingExtension = extension;
   }
 
   void _readInviteLink() {
@@ -303,7 +321,33 @@ class NeoRouterController extends ChangeNotifier {
   Future<void> _restoreSpace(String? saved) async {
     await refreshTeam();
     if (saved != null && team?.owner?.id == saved) _setSpace(saved);
+    await refreshExtensions();
     if (!canOpen(page)) page = _firstOpenPage();
+  }
+
+  /// Reloads the extensions of the space that is shown.
+  Future<void> refreshExtensions() async {
+    try {
+      extensions = await api.extensions();
+    } catch (_) {
+      extensions = ExtensionsState.empty();
+    }
+    notifyListeners();
+  }
+
+  /// Takes the list an extension change answered with.
+  void updateExtensions(ExtensionsState next) {
+    extensions = next;
+    notifyListeners();
+  }
+
+  /// Whether an extension is on for the space that is shown.
+  bool extensionActive(String id) => extensions.isActive(id);
+
+  /// Opens the Extensions page with one extension's panel.
+  void openExtension(String id) {
+    pendingExtension = id;
+    go(AppPage.extensions);
   }
 
   void _setSpace(String? ownerId) {
@@ -317,6 +361,7 @@ class NeoRouterController extends ChangeNotifier {
   Future<void> switchSpace(String? ownerId) async {
     await refreshTeam();
     _setSpace(ownerId != null && team?.owner?.id == ownerId ? ownerId : null);
+    await refreshExtensions();
     if (!canOpen(page)) page = _firstOpenPage();
     await refreshPool();
     notifyListeners();
@@ -384,7 +429,7 @@ class NeoRouterController extends ChangeNotifier {
     _rememberBrowserSession();
     page = AppPage.home;
     _setSpace(null);
-    await Future.wait(<Future<void>>[_loadInfo(), refreshTeam().then((_) => refreshPool())]);
+    await Future.wait(<Future<void>>[_loadInfo(), refreshTeam().then((_) => Future.wait(<Future<void>>[refreshPool(), refreshExtensions()]))]);
     if (pendingInvite != null) _openInvite();
     if (pendingPoolInvite != null) _openPoolInvite();
   }
@@ -526,7 +571,7 @@ class NeoRouterController extends ChangeNotifier {
   }
 
   void _restorePage(String? name) {
-    final match = AppPage.values.where((item) => item.name == name).firstOrNull;
+    final match = pageNamed(name);
     if (match != null && user != null && canOpen(match)) page = match;
   }
 

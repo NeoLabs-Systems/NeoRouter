@@ -46,6 +46,10 @@ func (s *Service) asKey(handler func(*keyCall) error) http.Handler {
 			s.fail(w, r, httpserver.New(http.StatusBadRequest, "KEY_REVOKED", "This router key is revoked."))
 			return
 		}
+		if !s.active(r.Context(), space.OwnerID) {
+			s.fail(w, r, errMailOff)
+			return
+		}
 		if err := handler(&keyCall{w: w, r: r, caller: CallerOf(row)}); err != nil {
 			s.fail(w, r, err)
 		}

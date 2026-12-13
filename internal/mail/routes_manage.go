@@ -13,12 +13,12 @@ const manageBodyLimit = 64 << 10
 // ManageRoutes registers the mailbox settings API under /api/v1/mail.
 func (s *Service) ManageRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/mail/presets", s.presets)
-	mux.Handle("GET /api/v1/mail/mailboxes", s.guardManage("mail.view", s.listMailboxes))
-	mux.Handle("POST /api/v1/mail/mailboxes", s.guardManage("mail.manage", s.createMailbox))
-	mux.Handle("PATCH /api/v1/mail/mailboxes/{id}", s.guardManage("mail.manage", s.updateMailbox))
-	mux.Handle("DELETE /api/v1/mail/mailboxes/{id}", s.guardManage("mail.delete", s.deleteMailbox))
-	mux.Handle("POST /api/v1/mail/mailboxes/{id}/test", s.guardManage("mail.manage", s.testSaved))
-	mux.Handle("POST /api/v1/mail/test", s.guardManage("mail.manage", s.testUnsaved))
+	mux.Handle("GET /api/v1/mail/mailboxes", s.guardActive("mail.view", s.listMailboxes))
+	mux.Handle("POST /api/v1/mail/mailboxes", s.guardActive("mail.manage", s.createMailbox))
+	mux.Handle("PATCH /api/v1/mail/mailboxes/{id}", s.guardActive("mail.manage", s.updateMailbox))
+	mux.Handle("DELETE /api/v1/mail/mailboxes/{id}", s.guardActive("mail.delete", s.deleteMailbox))
+	mux.Handle("POST /api/v1/mail/mailboxes/{id}/test", s.guardActive("mail.manage", s.testSaved))
+	mux.Handle("POST /api/v1/mail/test", s.guardActive("mail.manage", s.testUnsaved))
 }
 
 func (s *Service) guardManage(permission string, handler http.HandlerFunc) http.Handler {
@@ -26,6 +26,23 @@ func (s *Service) guardManage(permission string, handler http.HandlerFunc) http.
 		return handler
 	}
 	return s.Require(permission)(handler)
+}
+
+// guardActive wraps a mailbox management handler: it answers only while the
+// mail extension is on for the space it works on.
+func (s *Service) guardActive(permission string, handler http.HandlerFunc) http.Handler {
+	return s.guardManage(permission, func(w http.ResponseWriter, r *http.Request) {
+		space, err := s.space(r)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		if !s.active(r.Context(), space.OwnerID) {
+			s.fail(w, r, errMailOff)
+			return
+		}
+		handler(w, r)
+	})
 }
 
 func (s *Service) space(r *http.Request) (Space, error) {

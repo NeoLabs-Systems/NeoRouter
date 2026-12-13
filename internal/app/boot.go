@@ -16,6 +16,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
@@ -65,6 +66,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	d.Keys.Routes(mux)
 	d.Mail.ManageRoutes(mux)
 	d.Mail.PlaygroundRoutes(mux)
+	d.extensionRoutes().Mount(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
 	d.Routing.Routes(mux, routing.RouteDeps{
@@ -141,6 +143,7 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	d.Updates.Routes(admin, func(next http.Handler) http.Handler { return next })
 	d.mountMetadataRefresh(admin)
 	d.mountTelemetryStatus(admin)
+	d.extensionRoutes().AdminRoutes(admin)
 	admin.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.NotFound(w)
 	})
@@ -471,3 +474,18 @@ func (d *deps) buildScheduler() *scheduler.Service {
 
 // logRetentionDays is how long usage rows are kept before they are pruned.
 const logRetentionDays = 90
+
+// extensionRoutes serves the Extensions page for the request's space.
+func (d *deps) extensionRoutes() *extensions.Routes {
+	return &extensions.Routes{
+		Registry: d.Extensions,
+		Log:      d.log,
+		Space: func(r *http.Request) (extensions.Space, bool) {
+			space, ok := teams.SpaceFromContext(r.Context())
+			if !ok || space == nil {
+				return extensions.Space{}, false
+			}
+			return extensions.Space{OwnerID: space.OwnerID, ActorID: space.ActorID, Can: space.Can}, true
+		},
+	}
+}

@@ -12,7 +12,6 @@ import 'package:neolabs_flutter/neolabs_flutter.dart'
 import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
-import 'main_admin_local_models.dart';
 import 'main_admin_update.dart';
 import 'main_admin_proxies.dart';
 import 'main_controller.dart';
@@ -23,7 +22,7 @@ import 'src/page_reload.dart';
 import 'src/backend_client.dart';
 import 'src/models.dart';
 
-enum _AdminTab { users, server, localModels, metadata, proxies }
+enum _AdminTab { users, server, metadata, proxies }
 
 /// One line for a team event, e.g. "anna joined neo's team".
 String teamEventLabel(AppL10n t, Map<String, dynamic> event) {
@@ -48,7 +47,6 @@ extension on _AdminTab {
   IconData get icon => switch (this) {
         _AdminTab.users => Icons.group_outlined,
         _AdminTab.server => Icons.dns_outlined,
-        _AdminTab.localModels => Icons.memory_outlined,
         _AdminTab.metadata => Icons.auto_awesome_outlined,
         _AdminTab.proxies => Icons.route_outlined,
       };
@@ -56,7 +54,6 @@ extension on _AdminTab {
   String label(AppL10n t) => switch (this) {
         _AdminTab.users => t.users,
         _AdminTab.server => t.serverTitle,
-        _AdminTab.localModels => t.lmTab,
         _AdminTab.metadata => t.metadataSources,
         _AdminTab.proxies => t.proxyTitle,
       };
@@ -168,10 +165,9 @@ class _AdminScreenState extends State<AdminScreen> {
         _AdminSearchEntry(t.users, _AdminTab.users, 'accounts konten people email username admin role delete disable'),
         _AdminSearchEntry(t.registrationOpenLabel, _AdminTab.users, 'registration registrierung signup sign-up open close'),
         _AdminSearchEntry(t.serverTitle, _AdminTab.server, 'version endpoint url capabilities server'),
+        _AdminSearchEntry(t.adminExtensionsTitle, _AdminTab.server, 'extensions erweiterungen plugins integrations addons mail email availability local lokal models modelle ollama lm studio self-hosted'),
         _AdminSearchEntry(t.updatesTitle, _AdminTab.server, 'update upgrade version channel beta stable github release aktualisieren'),
         _AdminSearchEntry(t.privacyModelTitle, _AdminTab.server, 'privacy filter openai datenschutz pii ai detection'),
-        _AdminSearchEntry(t.privacyModelTitle, _AdminTab.localModels, 'privacy filter openai datenschutz pii local model lokal'),
-        _AdminSearchEntry(t.lmTab, _AdminTab.localModels, 'local lokal models modelle ollama lm studio lmstudio openai custom self-hosted offline'),
         _AdminSearchEntry(t.proxyTitle, _AdminTab.proxies, 'socks socks5 proxy proxies connect network import'),
         _AdminSearchEntry(t.metadataSources, _AdminTab.metadata, 'models.dev openrouter prices preise context intelligence'),
         _AdminSearchEntry(t.aaKey, _AdminTab.metadata, 'artificial analysis benchmark key api'),
@@ -294,6 +290,21 @@ class _AdminScreenState extends State<AdminScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // Extensions keep their admin settings in their own panel; this
+            // only points there, so there is one place for each extension.
+            SettingsGroup(
+              title: t.adminExtensionsTitle,
+              children: <Widget>[
+                SettingsRow(
+                  label: t.adminExtensionsHint,
+                  control: TextButton(
+                    key: const ValueKey<String>('admin-open-extensions'),
+                    onPressed: () => widget.controller.go(AppPage.extensions),
+                    child: Text(t.adminExtensionsOpen),
+                  ),
+                ),
+              ],
+            ),
             SettingsGroup(
               title: t.serverTitle,
               description: t.serverInfoHint,
@@ -326,8 +337,6 @@ class _AdminScreenState extends State<AdminScreen> {
         );
       case _AdminTab.proxies:
         return AdminProxies(controller: widget.controller);
-      case _AdminTab.localModels:
-        return LocalModelsSection(controller: widget.controller);
       case _AdminTab.metadata:
         final metadata = Map<String, dynamic>.from((_settings?['metadata'] as Map?) ?? <String, Object>{});
         final fetchedAt = Map<String, dynamic>.from((metadata['fetchedAt'] as Map?) ?? <String, Object>{});
@@ -604,4 +613,16 @@ class _AdminTabChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the privacy filter is doing, in a sentence (also used on the server page).
+String privacyFilterState(AppL10n t, Map<String, dynamic> filter) {
+  if (filter['enabled'] != true) return t.privacyModelOff;
+  return switch ('${filter['status']}') {
+    'downloading' => t.privacyModelDownloading('${(((filter['progress'] as num?) ?? 0) * 100).round()}'),
+    'loading' => t.privacyModelLoading,
+    'ready' => t.privacyModelReady,
+    'error' => t.privacyModelError('${filter['error'] ?? ''}'),
+    _ => t.privacyModelIdle,
+  };
 }

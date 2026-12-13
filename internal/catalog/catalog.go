@@ -102,6 +102,34 @@ type Service struct {
 	Cfg             func() config.Config
 	Metadata        *Metadata
 	EvaluatePrivacy PrivacyEvaluator
+	// SharedAccounts lists, as a JSON array of ids, the connections others on
+	// the server share with a space (a server extension, such as a local model
+	// server an admin sets up for everyone). Their models join the space's
+	// list read-only. Nil shares nothing.
+	SharedAccounts func(ctx context.Context, ownerID string) string
+}
+
+// sharedWith is the JSON array of connection ids shared with a space.
+func (s *Service) sharedWith(ctx context.Context, ownerID string) string {
+	if s.SharedAccounts == nil {
+		return "[]"
+	}
+	if ids := s.SharedAccounts(ctx, ownerID); ids != "" {
+		return ids
+	}
+	return "[]"
+}
+
+// ownedOrShared is the SQL condition for a connection a space may route to:
+// its own, or one shared with it. It takes the owner id and sharedWith.
+const ownedOrShared = `(a.user_id = ? OR a.id IN (SELECT value FROM json_each(?)))`
+
+// markShared flags the entries of a list that come from someone else's
+// connection, so the app shows them read-only.
+func markShared(entries []Entry, ownerID string) {
+	for i := range entries {
+		entries[i].Shared = entries[i].UserID != ownerID
+	}
 }
 
 // New builds the catalog service and its metadata indexes.

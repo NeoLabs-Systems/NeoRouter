@@ -80,7 +80,7 @@ type ExportRouterKey struct {
 	TokenPeriod   string          `json:"token_period"`
 	Priority      string          `json:"priority"`
 	AllowedModels json.RawMessage `json:"allowedModels"`
-	MailAccess    json.RawMessage `json:"mailAccess"`
+	Access        json.RawMessage `json:"access"`
 }
 
 // ExportMailbox is one connected mailbox, without its password.

@@ -18,8 +18,8 @@ const Topic = "mail"
 
 const route = "/api/v1/mail/mailboxes"
 
-// page is the app page where mailboxes are added.
-const page = "mail"
+// page is the app page where mailboxes are added: the Email extension.
+const page = "extensions/mail"
 
 var security = []string{"tls", "starttls", "none"}
 
@@ -190,7 +190,7 @@ func prepare(ctx context.Context, args map[string]any) (agent.Result, error) {
 	}
 	data := map[string]any{
 		"emailAddress": address,
-		"note":         "Mailboxes need the user's password, so the user adds it in the app's mail page. Tell them which provider settings apply and where to get an app password if listed.",
+		"note":         "Mailboxes need the user's password, so the user adds it in the app under Extensions → Email. Tell them which provider settings apply and where to get an app password if listed.",
 	}
 	facts := []agent.Row{{Label: "Address", Value: address}}
 	if p != nil && kit.Str(p, "id") != "custom" {

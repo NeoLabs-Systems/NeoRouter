@@ -13,12 +13,12 @@ import (
 // ListForUser returns one row per model of one capability for a user, ordered
 // by provider slug and model id.
 func (s *Service) ListForUser(ctx context.Context, userID, capability string, includeUnavailable bool) ([]Entry, error) {
-	query := selectEntry + ` WHERE a.user_id = ? AND m.capability = ?`
+	query := selectEntry + ` WHERE ` + ownedOrShared + ` AND m.capability = ?`
 	if !includeUnavailable {
 		query += ` AND m.available = 1`
 	}
 	query += ` ORDER BY a.slug, m.model_id`
-	rows, err := s.DB.R.QueryContext(ctx, query, userID, capability)
+	rows, err := s.DB.R.QueryContext(ctx, query, userID, s.sharedWith(ctx, userID), capability)
 	if err != nil {
 		return nil, fmt.Errorf("catalog: list models: %w", err)
 	}
@@ -34,6 +34,7 @@ func (s *Service) ListForUser(ctx context.Context, userID, capability string, in
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("catalog: list models: %w", err)
 	}
+	markShared(entries, userID)
 	return entries, nil
 }
 
@@ -41,14 +42,16 @@ func (s *Service) ListForUser(ctx context.Context, userID, capability string, in
 // MODEL_NOT_FOUND error when it is not there.
 func (s *Service) GetModel(ctx context.Context, userID string, ref int64) (Entry, error) {
 	var row entryRow
-	err := row.scan(s.DB.R.QueryRowContext(ctx, selectEntry+` WHERE m.id = ? AND a.user_id = ?`, ref, userID))
+	err := row.scan(s.DB.R.QueryRowContext(ctx, selectEntry+` WHERE m.id = ? AND `+ownedOrShared, ref, userID, s.sharedWith(ctx, userID)))
 	if err == sql.ErrNoRows {
 		return Entry{}, modelNotFound()
 	}
 	if err != nil {
 		return Entry{}, fmt.Errorf("catalog: get model: %w", err)
 	}
-	return s.toEntry(&row), nil
+	entry := s.toEntry(&row)
+	entry.Shared = entry.UserID != userID
+	return entry, nil
 }
 
 func modelNotFound() error {

@@ -60,6 +60,10 @@ func (s *Service) keyedHandler(next http.Handler) http.Handler {
 			writeAPIError(w, s, r, errInvalidKey)
 			return
 		}
+		if !s.active(r.Context(), row.UserID) {
+			writeAPIError(w, s, r, errMailOff)
+			return
+		}
 		if s.ConsumeRPM != nil {
 			if result := s.ConsumeRPM(row, time.Now()); !result.Allowed {
 				err := httpserver.New(http.StatusTooManyRequests, "KEY_RATE_LIMITED", "This router key exceeded its requests-per-minute limit.",

@@ -10537,108 +10537,6 @@ abstract class AppL10n {
   /// **'Low priority'**
   String get priorityLowLabel;
 
-  /// No description provided for @lmTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Local models'**
-  String get lmTab;
-
-  /// No description provided for @lmExternalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Host local models externally'**
-  String get lmExternalTitle;
-
-  /// No description provided for @lmExternalHint.
-  ///
-  /// In en, this message translates to:
-  /// **'NeoRouter connects to local model servers instead of hosting them directly. Run your models with Ollama, LM Studio, or any OpenAI-compatible server and connect them here.'**
-  String get lmExternalHint;
-
-  /// No description provided for @lmConnectOllama.
-  ///
-  /// In en, this message translates to:
-  /// **'Ollama'**
-  String get lmConnectOllama;
-
-  /// No description provided for @lmConnectOllamaHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a local or remote Ollama server.'**
-  String get lmConnectOllamaHint;
-
-  /// No description provided for @lmConnectLmStudio.
-  ///
-  /// In en, this message translates to:
-  /// **'LM Studio'**
-  String get lmConnectLmStudio;
-
-  /// No description provided for @lmConnectLmStudioHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a local LM Studio server.'**
-  String get lmConnectLmStudioHint;
-
-  /// No description provided for @lmConnectLlamaCppHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a llama-server from llama.cpp.'**
-  String get lmConnectLlamaCppHint;
-
-  /// No description provided for @lmConnectVllmHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a vLLM server on your own GPU.'**
-  String get lmConnectVllmHint;
-
-  /// No description provided for @lmConnectMlxHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect mlx_lm.server on an Apple Silicon Mac.'**
-  String get lmConnectMlxHint;
-
-  /// No description provided for @lmConnectJanHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect the Jan desktop app’s local server.'**
-  String get lmConnectJanHint;
-
-  /// No description provided for @lmConnectLlamafileHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a llamafile started with --server.'**
-  String get lmConnectLlamafileHint;
-
-  /// No description provided for @lmConnectKoboldCppHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect a KoboldCpp server.'**
-  String get lmConnectKoboldCppHint;
-
-  /// No description provided for @lmConnectGpt4AllHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect the GPT4All app’s local API server.'**
-  String get lmConnectGpt4AllHint;
-
-  /// No description provided for @lmConnectCustomOpenAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom OpenAI-compatible API'**
-  String get lmConnectCustomOpenAi;
-
-  /// No description provided for @lmConnectCustomOpenAiHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect LocalAI or any other OpenAI-compatible endpoint.'**
-  String get lmConnectCustomOpenAiHint;
-
-  /// No description provided for @lmConnectButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Add provider'**
-  String get lmConnectButton;
-
   /// No description provided for @routingGroups.
   ///
   /// In en, this message translates to:
@@ -11431,12 +11329,6 @@ abstract class AppL10n {
   /// **'Proxy connection failed; it is cooling down.'**
   String get proxyTestFailed;
 
-  /// No description provided for @navMail.
-  ///
-  /// In en, this message translates to:
-  /// **'Email'**
-  String get navMail;
-
   /// No description provided for @permMailManage.
   ///
   /// In en, this message translates to:
@@ -11448,12 +11340,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Email'**
   String get mailTitle;
-
-  /// No description provided for @mailDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect your mailboxes so your API keys can read, send and sort mail. Each key only reaches the mailboxes you allow.'**
-  String get mailDescription;
 
   /// No description provided for @mailAdd.
   ///
@@ -11484,6 +11370,312 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Open API keys'**
   String get mailOpenKeys;
+
+  /// No description provided for @mailboxesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your mailboxes'**
+  String get mailboxesHeading;
+
+  /// No description provided for @extMailSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Let your API keys read, send and sort mail in mailboxes you connect.'**
+  String get extMailSummary;
+
+  /// No description provided for @extMailStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No mailbox yet'**
+  String get extMailStatusNone;
+
+  /// No description provided for @extMailStatusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 mailbox'**
+  String get extMailStatusOne;
+
+  /// No description provided for @extMailStatusMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} mailboxes'**
+  String extMailStatusMany(String count);
+
+  /// No description provided for @navExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get navExtensions;
+
+  /// No description provided for @extensionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get extensionsTitle;
+
+  /// No description provided for @extensionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra features you turn on when you need them. Everything about one is set up right here, so the rest of NeoRouter stays simple.'**
+  String get extensionsDescription;
+
+  /// No description provided for @extensionsAdminHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As an admin you also decide, in each extension, who on this server may use it.'**
+  String get extensionsAdminHint;
+
+  /// No description provided for @extensionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No extensions here'**
+  String get extensionsEmptyTitle;
+
+  /// No description provided for @extensionsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This server offers no extensions right now. Ask your admin if you are missing one.'**
+  String get extensionsEmptyMessage;
+
+  /// No description provided for @extensionCategoryServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get extensionCategoryServices;
+
+  /// No description provided for @extensionCategoryLocalModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Local models'**
+  String get extensionCategoryLocalModels;
+
+  /// No description provided for @extensionOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get extensionOn;
+
+  /// No description provided for @extensionTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get extensionTurnOn;
+
+  /// No description provided for @extensionTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get extensionTurnOff;
+
+  /// No description provided for @extensionTurnOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {name}?'**
+  String extensionTurnOffTitle(String name);
+
+  /// No description provided for @extensionTurnOffMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops working for your account and its API key access pauses. Nothing is deleted: when you turn it on again, everything is back as it was.'**
+  String get extensionTurnOffMessage;
+
+  /// No description provided for @extensionAvailabilityOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {name} for everyone?'**
+  String extensionAvailabilityOffTitle(String name);
+
+  /// No description provided for @extensionAvailabilityOffMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody on this server can use it any more, and it disappears for everyone but admins. What people set up stays stored and comes back if you allow it again.'**
+  String get extensionAvailabilityOffMessage;
+
+  /// No description provided for @extensionAvailabilityOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off for everyone'**
+  String get extensionAvailabilityOffConfirm;
+
+  /// No description provided for @extensionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer available.'**
+  String get extensionGone;
+
+  /// No description provided for @extensionScopePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get extensionScopePersonal;
+
+  /// No description provided for @extensionScopeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyone on this server'**
+  String get extensionScopeServer;
+
+  /// No description provided for @extensionForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get extensionForYou;
+
+  /// No description provided for @extensionForSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String extensionForSpace(String name);
+
+  /// No description provided for @extensionForEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyone on this server'**
+  String get extensionForEveryone;
+
+  /// No description provided for @extensionOnlyAdminsSee.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins see this'**
+  String get extensionOnlyAdminsSee;
+
+  /// No description provided for @extensionTurnOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is only turned on for your account. You set it up here, and you can turn it off again at any time.'**
+  String get extensionTurnOnHint;
+
+  /// No description provided for @extensionOwnerTurnsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is off here. Only the owner of this space can turn it on.'**
+  String get extensionOwnerTurnsOn;
+
+  /// No description provided for @extensionOnForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on for your account'**
+  String get extensionOnForYou;
+
+  /// No description provided for @extensionPauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning it off pauses it. Your settings and the access of your API keys stay stored.'**
+  String get extensionPauseHint;
+
+  /// No description provided for @extensionUnavailableForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'It is turned off on this server right now. Allow it below under \"For everyone on this server\" to use it.'**
+  String get extensionUnavailableForYou;
+
+  /// No description provided for @extensionWhoMayUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may use it'**
+  String get extensionWhoMayUse;
+
+  /// No description provided for @extensionAvailabilityEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get extensionAvailabilityEveryone;
+
+  /// No description provided for @extensionAvailabilityAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins'**
+  String get extensionAvailabilityAdmins;
+
+  /// No description provided for @extensionAvailabilityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get extensionAvailabilityOff;
+
+  /// No description provided for @extensionAvailabilityEveryoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed for everyone'**
+  String get extensionAvailabilityEveryoneShort;
+
+  /// No description provided for @extensionAvailabilityAdminsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for admins'**
+  String get extensionAvailabilityAdminsShort;
+
+  /// No description provided for @extensionAvailabilityOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Off for everyone'**
+  String get extensionAvailabilityOffShort;
+
+  /// No description provided for @extensionAvailabilityEveryoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on this server sees it and can turn it on for their own account.'**
+  String get extensionAvailabilityEveryoneHint;
+
+  /// No description provided for @extensionAvailabilityEveryoneServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on this server can use it.'**
+  String get extensionAvailabilityEveryoneServerHint;
+
+  /// No description provided for @extensionAvailabilityAdminsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins see it and can use it. For everyone else it does not exist.'**
+  String get extensionAvailabilityAdminsHint;
+
+  /// No description provided for @extensionAvailabilityOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can use it, and only admins see it here. What people set up stays stored.'**
+  String get extensionAvailabilityOffHint;
+
+  /// No description provided for @extensionServerTurnOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is turned off for your account. Turn it on to use what your admin set up.'**
+  String get extensionServerTurnOnHint;
+
+  /// No description provided for @extensionServerUseForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for your account'**
+  String get extensionServerUseForYou;
+
+  /// No description provided for @extensionServerPauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off, your requests no longer use it. Nothing changes for anyone else.'**
+  String get extensionServerPauseHint;
+
+  /// No description provided for @modelSharedByAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'shared by your admin'**
+  String get modelSharedByAdmin;
+
+  /// No description provided for @adminExtensionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get adminExtensionsTitle;
+
+  /// No description provided for @adminExtensionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may use an extension is set in the extension itself, on the Extensions page.'**
+  String get adminExtensionsHint;
+
+  /// No description provided for @adminExtensionsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Extensions'**
+  String get adminExtensionsOpen;
 
   /// No description provided for @mailTest.
   ///

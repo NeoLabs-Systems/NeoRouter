@@ -44,7 +44,7 @@ func Steps() []dbx.Step {
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -487,6 +487,29 @@ func keysUsePools(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE router_keys SET pool_access = 'pool' WHERE pool_access = 'own' AND peer_link_id IS NULL`); err != nil {
 		return fmt.Errorf("schema: keys use pools: %w", err)
+	}
+	return nil
+}
+
+// extensions (step 53) moves email into the extension system. A key's rights
+// on extensions live in one JSON object by extension id, so a new extension
+// needs no column of its own; the mail access a key had becomes its "mail"
+// entry. Everyone who already used email (a mailbox, or a key with mail
+// access) keeps it switched on. mail_access_json stays as it was but is no
+// longer read.
+func extensions(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE router_keys ADD COLUMN extension_access_json TEXT;
+UPDATE router_keys SET extension_access_json = json_object('mail', json(mail_access_json))
+	WHERE mail_access_json IS NOT NULL AND json_valid(mail_access_json);
+INSERT INTO user_settings (user_id, key, value)
+	SELECT id, 'extension.mail.enabled', 'true' FROM users
+	WHERE id IN (SELECT user_id FROM mailboxes)
+	   OR id IN (SELECT user_id FROM router_keys WHERE mail_access_json IS NOT NULL)
+	ON CONFLICT(user_id, key) DO NOTHING;
+`)
+	if err != nil {
+		return fmt.Errorf("schema: extensions: %w", err)
 	}
 	return nil
 }

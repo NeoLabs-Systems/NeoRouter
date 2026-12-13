@@ -135,7 +135,7 @@ var german = map[string]string{
 	"Parallel requests": "Parallele Anfragen", "Max price per 1M tokens": "Höchstpreis pro 1 Mio. Tokens",
 	"Min privacy score": "Mindest-Datenschutzwert", "Pools": "Pools", "Priority": "Priorität",
 	"Allowed models": "Erlaubte Modelle", "Routing group": "Routing-Gruppe", "Routing style": "Routing-Stil",
-	"Expires": "Läuft ab", "Mail access": "Mail-Zugriff", "Key": "Key",
+	"Expires": "Läuft ab", "Mail access": "Mail-Zugriff", "Extension access": "Zugriff auf Erweiterungen", "Key": "Key",
 	"Smoothing": "Glättung", "Model": "Modell", "Style": "Stil", "Models": "Modelle", "Prompt": "Prompt",
 	"Needs tools": "Braucht Tools", "Needs vision": "Braucht Bilderkennung", "Workload": "Art der Anfrage",
 	"Accounts": "Accounts", "Min intelligence": "Mindestintelligenz", "Fallback group": "Ausweichgruppe",

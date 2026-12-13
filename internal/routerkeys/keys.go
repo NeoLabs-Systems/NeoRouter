@@ -68,26 +68,30 @@ func (f *Field[T]) UnmarshalJSON(data []byte) error {
 
 // Input is a create or update request for a router key.
 type Input struct {
-	Name               Field[string]     `json:"name"`
-	Mode               Field[string]     `json:"mode"`
-	AllowFree          Field[bool]       `json:"allowFree"`
-	AllowPlan          Field[bool]       `json:"allowPlan"`
-	AllowPaid          Field[bool]       `json:"allowPaid"`
-	BudgetUSD          Field[float64]    `json:"budgetUsd"`
-	BudgetPeriod       Field[string]     `json:"budgetPeriod"`
-	ConcurrentLimit    Field[int64]      `json:"concurrentLimit"`
-	RPMLimit           Field[int64]      `json:"rpmLimit"`
-	MaxPricePerMillion Field[float64]    `json:"maxPricePerMillion"`
-	MinPrivacyScore    Field[int64]      `json:"minPrivacyScore"`
-	PoolAccess         Field[string]     `json:"poolAccess"`
-	TokenLimit         Field[int64]      `json:"tokenLimit"`
-	TokenPeriod        Field[string]     `json:"tokenPeriod"`
-	Priority           Field[string]     `json:"priority"`
-	AllowedModels      Field[[]string]   `json:"allowedModels"`
-	RoutingGroup       Field[string]     `json:"routingGroup"`
-	Profile            Field[string]     `json:"profile"`
-	ExpiresAt          Field[string]     `json:"expiresAt"`
-	MailAccess         Field[MailAccess] `json:"mailAccess"`
+	Name               Field[string]   `json:"name"`
+	Mode               Field[string]   `json:"mode"`
+	AllowFree          Field[bool]     `json:"allowFree"`
+	AllowPlan          Field[bool]     `json:"allowPlan"`
+	AllowPaid          Field[bool]     `json:"allowPaid"`
+	BudgetUSD          Field[float64]  `json:"budgetUsd"`
+	BudgetPeriod       Field[string]   `json:"budgetPeriod"`
+	ConcurrentLimit    Field[int64]    `json:"concurrentLimit"`
+	RPMLimit           Field[int64]    `json:"rpmLimit"`
+	MaxPricePerMillion Field[float64]  `json:"maxPricePerMillion"`
+	MinPrivacyScore    Field[int64]    `json:"minPrivacyScore"`
+	PoolAccess         Field[string]   `json:"poolAccess"`
+	TokenLimit         Field[int64]    `json:"tokenLimit"`
+	TokenPeriod        Field[string]   `json:"tokenPeriod"`
+	Priority           Field[string]   `json:"priority"`
+	AllowedModels      Field[[]string] `json:"allowedModels"`
+	RoutingGroup       Field[string]   `json:"routingGroup"`
+	Profile            Field[string]   `json:"profile"`
+	ExpiresAt          Field[string]   `json:"expiresAt"`
+	// Access is the key's rights on extensions, by extension id; null for an
+	// extension removes its access, extensions left out keep theirs.
+	Access Field[map[string]json.RawMessage] `json:"access"`
+	// MailAccess is the older spelling of access.mail.
+	MailAccess Field[json.RawMessage] `json:"mailAccess"`
 }
 
 // App marks a key made for a connected app ("Connect with NeoRouter"). Origin
@@ -131,7 +135,9 @@ type Row struct {
 	PoolAccess      string
 	PeerLinkID      *string
 	RoutingGroup    *string
-	MailAccessJSON  *string
+	// ExtensionAccessJSON is the key's rights on extensions: a JSON object of
+	// extension id to that extension's own access.
+	ExtensionAccessJSON *string
 	// SystemRole names a key the server keeps for itself, such as
 	// SystemAssistant; such a key can be changed but not revoked or deleted.
 	SystemRole *string
@@ -143,19 +149,19 @@ const rowColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.mode, k.bud
 	k.rpm_limit, k.concurrent_limit, k.allowed_models_json, k.profile, k.expires_at, k.revoked_at,
 	k.last_used_at, k.created_at, k.created_by_user_id, k.allow_free, k.allow_plan, k.app_name,
 	k.app_origin, k.app_scopes_json, k.token_limit, k.token_period, k.priority, k.max_price_per_million,
-	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.mail_access_json, k.system_role`
+	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.extension_access_json, k.system_role`
 
 // scanRow reads rowColumns, plus the owner's disabled_at when extra is set.
 func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var row Row
 	var budget, maxPrice sql.NullFloat64
 	var rpm, concurrent, tokenLimit, minPrivacy sql.NullInt64
-	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, mailAccess, systemRole sql.NullString
+	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, extAccess, systemRole sql.NullString
 	dest := []any{&row.ID, &row.UserID, &row.Name, &row.Prefix, &row.KeyHash, &row.Mode, &budget, &row.BudgetPeriod,
 		&rpm, &concurrent, &row.AllowedModels, &row.Profile, &expires, &revoked,
 		&lastUsed, &row.CreatedAt, &createdBy, &row.AllowFree, &row.AllowPlan, &appName,
 		&appOrigin, &appScopes, &tokenLimit, &row.TokenPeriod, &row.Priority, &maxPrice,
-		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &mailAccess, &systemRole}
+		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &extAccess, &systemRole}
 	dest = append(dest, extra...)
 	if err := scan(dest...); err != nil {
 		return nil, err
@@ -175,7 +181,7 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	row.AppScopes = nullString(appScopes)
 	row.PeerLinkID = nullString(peerLink)
 	row.RoutingGroup = nullString(routingGroup)
-	row.MailAccessJSON = nullString(mailAccess)
+	row.ExtensionAccessJSON = nullString(extAccess)
 	row.SystemRole = nullString(systemRole)
 	return &row, nil
 }
@@ -246,10 +252,9 @@ type Keys struct {
 	Require func(permission string) func(http.Handler) http.Handler
 	// Space resolves the request's space (internal/teams).
 	Space func(ctx context.Context) (Space, bool)
-	// MailboxesOwned refuses mailbox ids the person does not own (internal/mail).
-	MailboxesOwned func(ctx context.Context, userID string, ids []string) error
-	// MailboxExists reports whether a mailbox of the person still exists.
-	MailboxExists func(userID, id string) bool
+	// Extensions checks and shows the rights keys hold on extensions
+	// (internal/extensions); nil: keys hold none.
+	Extensions ExtensionAccess
 
 	Concurrency *Concurrency
 
@@ -388,9 +393,11 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 	if err != nil {
 		return nil, "", err
 	}
-	var mailAccess any
+	// Keys of connected apps start without extension access; the person can
+	// give it later.
+	var access any
 	if app == nil {
-		if mailAccess, err = k.prepareMailAccess(userID, in.MailAccess.Value); err != nil {
+		if access, _, err = k.mergeAccess(userID, map[string]json.RawMessage{}, in); err != nil {
 			return nil, "", err
 		}
 	}
@@ -465,9 +472,9 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 			return nil, "", fmt.Errorf("routerkeys: set routing group: %w", err)
 		}
 	}
-	if mailAccess != nil {
-		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET mail_access_json = ? WHERE id = ?`, mailAccess, id); err != nil {
-			return nil, "", fmt.Errorf("routerkeys: set mail access: %w", err)
+	if access != nil {
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET extension_access_json = ? WHERE id = ?`, access, id); err != nil {
+			return nil, "", fmt.Errorf("routerkeys: set extension access: %w", err)
 		}
 	}
 	key, err := k.Get(userID, id)
@@ -607,6 +614,15 @@ func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Checked before anything is written, so a refused access changes nothing.
+	// Keys of pool partners never get extension access.
+	var access any
+	var accessChanged bool
+	if row.PeerLinkID == nil {
+		if access, accessChanged, err = k.mergeAccess(userID, row.StoredAccess(), in); err != nil {
+			return nil, err
+		}
+	}
 	allowedModels := row.AllowedModels
 	if in.AllowedModels.Value != nil {
 		encoded, err := json.Marshal(*in.AllowedModels.Value)
@@ -643,16 +659,9 @@ func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
 			return nil, fmt.Errorf("routerkeys: set routing group: %w", err)
 		}
 	}
-	if in.MailAccess.Set {
-		var mailAccess any
-		// Keys of pool partners never get mail access.
-		if row.PeerLinkID == nil {
-			if mailAccess, err = k.prepareMailAccess(userID, in.MailAccess.Value); err != nil {
-				return nil, err
-			}
-		}
-		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET mail_access_json = ? WHERE id = ?`, mailAccess, id); err != nil {
-			return nil, fmt.Errorf("routerkeys: set mail access: %w", err)
+	if accessChanged {
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET extension_access_json = ? WHERE id = ?`, access, id); err != nil {
+			return nil, fmt.Errorf("routerkeys: set extension access: %w", err)
 		}
 	}
 	return k.Get(userID, id)

@@ -376,7 +376,7 @@ class _MailPlaygroundState extends State<MailPlayground> {
         title: t.pgMailNoMailboxTitle,
         message: t.pgMailNoMailboxBody,
         actions: <Widget>[
-          if (widget.controller.canOpen(AppPage.mail)) FilledButton(onPressed: () => widget.controller.go(AppPage.mail), child: Text(t.mailAdd)),
+          if (widget.controller.canOpen(AppPage.extensions) && widget.controller.can('mail.manage')) FilledButton(onPressed: () => widget.controller.openExtension('mail'), child: Text(t.mailAdd)),
           TextButton(onPressed: () => widget.controller.go(AppPage.keys), child: Text(t.pgMailKeySettings)),
         ],
       );

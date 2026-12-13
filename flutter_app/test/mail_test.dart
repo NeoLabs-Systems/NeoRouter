@@ -166,10 +166,12 @@ void main() {
   test('a key reads its mail access', () {
     final key = RouterKey(<String, dynamic>{
       'id': 'k', 'name': 'k', 'prefix': 'nrt_x', 'mode': 'both',
-      'mailAccess': <String, dynamic>{'mode': 'all', 'permissions': <String>['read', 'delete']},
+      'access': <String, dynamic>{
+        'mail': <String, dynamic>{'mode': 'all', 'permissions': <String>['read', 'delete']},
+      },
     });
     expect(key.mailAccess?.mode, 'all');
     expect(key.mailAccess?.permissions, <String>{'read', 'delete'});
-    expect(RouterKey(<String, dynamic>{'id': 'k', 'name': 'k', 'prefix': 'p', 'mode': 'both', 'mailAccess': null}).mailAccess, isNull);
+    expect(RouterKey(<String, dynamic>{'id': 'k', 'name': 'k', 'prefix': 'p', 'mode': 'both', 'access': <String, dynamic>{}}).mailAccess, isNull);
   });
 }

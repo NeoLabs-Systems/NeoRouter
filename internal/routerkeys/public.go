@@ -41,7 +41,8 @@ type PublicKey struct {
 	CreatedAt       string      `json:"createdAt"`
 	CreatedBy       any         `json:"createdBy"`
 	App             *PublicApp  `json:"app"`
-	MailAccess      *MailAccess `json:"mailAccess"`
+	// Access is the key's rights on extensions that are on, by extension id.
+	Access map[string]json.RawMessage `json:"access"`
 	// System names a key NeoRouter keeps for itself ("assistant"), nil otherwise.
 	System *string `json:"system"`
 }
@@ -99,7 +100,7 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 	if row.PoolAccess == PoolAlso {
 		key.PoolAccess = PoolAlso
 	}
-	key.MailAccess = k.publicMailAccess(row)
+	key.Access = k.publicAccess(row)
 	key.System = row.SystemRole
 	if row.AllowedModels != "" {
 		if err := json.Unmarshal([]byte(row.AllowedModels), &key.AllowedModels); err != nil {

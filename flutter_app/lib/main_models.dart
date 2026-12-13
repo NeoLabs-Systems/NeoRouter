@@ -172,7 +172,8 @@ class _ModelsScreenState extends State<ModelsScreen> {
   Future<void> _toggle(List<CatalogModel> copies, bool enabled) async {
     try {
       final updated = <int, CatalogModel>{};
-      for (final model in copies) {
+      // Models an admin shares are theirs to change.
+      for (final model in copies.where((copy) => !copy.shared)) {
         final result = await widget.controller.api.updateModel(model.ref, enabled: enabled);
         updated[result.ref] = result;
       }
@@ -324,11 +325,11 @@ class _ModelsScreenState extends State<ModelsScreen> {
                               accounts: copies.length,
                               providers: <String>{for (final copy in copies) copy.providerName}.toList(),
                               routable: current?.routable ?? true,
-                              onToggle: (value) => _toggle(copies, value),
-                              onOpen: () async {
+                              onToggle: copies.every((copy) => copy.shared) ? null : (value) => _toggle(copies, value),
+                              onOpen: copies.every((copy) => copy.shared) ? null : () async {
                                 final updated = await showDialog<CatalogModel>(
                                   context: context,
-                                  builder: (_) => _ModelDialog(controller: widget.controller, model: model),
+                                  builder: (_) => _ModelDialog(controller: widget.controller, model: model.shared ? copies.firstWhere((copy) => !copy.shared) : model),
                                 );
                                 if (updated != null) await _load();
                               },
@@ -451,15 +452,20 @@ class _ModelRow extends StatelessWidget {
   final int accounts;
   final List<String> providers;
   final bool routable;
-  final ValueChanged<bool> onToggle;
-  final VoidCallback onOpen;
+  // Null for a model an admin shares: it shows, but only they change it.
+  final ValueChanged<bool>? onToggle;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
-    final source = model.fromPool ? providers.map((name) => t.poolViaPartner(name)).join(', ') : null;
+    final source = model.fromPool
+        ? providers.map((name) => t.poolViaPartner(name)).join(', ')
+        : model.shared
+        ? '${model.providerName} · ${t.modelSharedByAdmin}'
+        : null;
     final details = <String>[
       source ??
           (providers.length > 1
@@ -547,7 +553,17 @@ class _ModelRow extends StatelessWidget {
               PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true),
               const SizedBox(width: 8),
             ],
-            Switch(value: model.enabled, onChanged: onToggle),
+            if (onToggle == null)
+              // Shared by an admin: on for everyone, changed only by them.
+              Tooltip(
+                message: t.modelSharedByAdmin,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Icon(Icons.lock_outline_rounded, size: 18, color: palette.textMuted),
+                ),
+              )
+            else
+              Switch(value: model.enabled, onChanged: onToggle),
           ],
         ),
       ),

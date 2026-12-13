@@ -37,9 +37,10 @@ var settings = kit.Fields{
 	kit.F("routingGroup", "Routing group", kit.String("Name of a routing group every request of this key uses; null removes it.")),
 	kit.F("profile", "Routing style", kit.String("What 'auto' optimises for: balanced, fast, smart, or a custom style's id.")),
 	kit.F("expiresAt", "Expires", kit.String("ISO date-time the key stops working; null for never.")),
-	kit.F("mailAccess", "Mail access", map[string]any{
-		"type":        "object",
-		"description": `Mailboxes the key may use. {"mode":"all","permissions":["read","send"]} or {"mode":"selected","mailboxes":[{"id":"...","permissions":["read"]}]}; null removes mail access.`,
+	kit.F("access", "Extension access", map[string]any{
+		"type": "object",
+		"description": `Rights on extensions, by extension id; null for one removes it, extensions left out keep theirs. Only extensions the user turned on accept access. ` +
+			`Email: {"mail":{"mode":"all","permissions":["read","send"]}} or {"mail":{"mode":"selected","mailboxes":[{"id":"...","permissions":["read"]}]}}.`,
 	}),
 }
 

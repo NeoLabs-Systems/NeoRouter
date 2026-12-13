@@ -222,7 +222,7 @@ func (k *Keys) validate(in *Input, create bool) error {
 			return validationError("expiresAt", "Invalid datetime")
 		}
 	}
-	return validateMailAccess(in.MailAccess.Value)
+	return validateAccess(in)
 }
 
 // nilField reports whether a sent field was sent as null, which only the

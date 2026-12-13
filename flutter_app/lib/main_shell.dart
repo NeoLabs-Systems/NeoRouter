@@ -10,7 +10,7 @@ import 'main_assistant.dart';
 import 'main_controller.dart';
 import 'main_dashboard.dart';
 import 'main_keys.dart';
-import 'main_mail.dart';
+import 'main_extensions.dart';
 import 'main_models.dart';
 import 'main_playground.dart';
 import 'main_processing.dart';
@@ -63,9 +63,11 @@ List<NavGroup> navigationGroups(BuildContext context, NeoRouterController contro
       NavItem(AppPage.routing, t.navRouting, Icons.alt_route_outlined),
       NavItem(AppPage.groups, t.navGroups, Icons.workspaces_outline),
       NavItem(AppPage.keys, t.navKeys, Icons.key_outlined),
-      NavItem(AppPage.mail, t.navMail, Icons.mail_outline_rounded),
       NavItem(AppPage.processing, t.navProcessing, Icons.shield_outlined),
       NavItem(AppPage.team, t.navTeam, Icons.hub_outlined),
+    ]),
+    NavGroup(t.navExtensions, Icons.extension_outlined, <NavItem>[
+      NavItem(AppPage.extensions, t.navExtensions, Icons.extension_outlined),
     ]),
     if (controller.user?.isAdmin == true)
       NavGroup(t.navAdmin, Icons.admin_panel_settings_outlined, <NavItem>[
@@ -166,7 +168,7 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
         AppPage.models => ModelsScreen(controller: controller),
         AppPage.providers => ProvidersScreen(controller: controller),
         AppPage.keys => KeysScreen(controller: controller),
-        AppPage.mail => MailScreen(controller: controller),
+        AppPage.extensions => ExtensionsScreen(controller: controller),
         AppPage.routing => RoutingScreen(controller: controller),
         AppPage.groups => RoutingGroupsScreen(
           controller: controller,

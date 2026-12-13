@@ -9,19 +9,24 @@ import 'main_theme.dart';
 import 'src/backend_client.dart';
 import 'src/models.dart';
 
-/// Email: the IMAP/SMTP mailboxes router keys may read and send from.
-class MailScreen extends StatefulWidget {
-  const MailScreen({super.key, required this.controller});
+/// The Email extension's panel: the IMAP/SMTP mailboxes router keys may read
+/// and send from. It lives inside the extension's dialog on the Extensions
+/// page, so it has no page header of its own.
+class MailboxesPanel extends StatefulWidget {
+  const MailboxesPanel({super.key, required this.controller, this.onChanged});
 
   final NeoRouterController controller;
 
+  /// Called after a mailbox was added, changed or removed (the card's status).
+  final VoidCallback? onChanged;
+
   @override
-  State<MailScreen> createState() => _MailScreenState();
+  State<MailboxesPanel> createState() => _MailboxesPanelState();
 }
 
 enum _MailboxAction { edit, test, remove }
 
-class _MailScreenState extends State<MailScreen> {
+class _MailboxesPanelState extends State<MailboxesPanel> {
   List<Mailbox> _mailboxes = <Mailbox>[];
   List<MailPreset> _presets = <MailPreset>[];
   final Set<String> _busy = <String>{};
@@ -57,6 +62,7 @@ class _MailScreenState extends State<MailScreen> {
       final message = await action();
       if (mounted && message != null) showSnack(context, message);
       await _load();
+      widget.onChanged?.call();
     } on ApiException catch (error) {
       if (mounted) showSnack(context, error.message);
     } finally {
@@ -73,6 +79,7 @@ class _MailScreenState extends State<MailScreen> {
     if (saved != null && mounted) {
       showSnack(context, saved);
       await _load();
+      widget.onChanged?.call();
     }
   }
 
@@ -107,52 +114,70 @@ class _MailScreenState extends State<MailScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
     final controller = widget.controller;
     final canManage = controller.can('mail.manage');
     final canDelete = controller.can('mail.delete');
     final add = canManage
         ? FilledButton.icon(onPressed: _presets.isEmpty ? null : () => _open(), icon: const Icon(Icons.add_rounded, size: 18), label: Text(t.mailAdd))
         : null;
-    return PageScaffold(
-      header: ScreenHeader(title: t.mailTitle, description: t.mailDescription, trailing: add),
-      children: <Widget>[
-        AsyncBody(
-          loading: _loading,
-          error: _error,
-          onRetry: _load,
-          child: _mailboxes.isEmpty
-              ? AppCard(child: EmptyState(icon: Icons.mail_outline_rounded, title: t.mailEmptyTitle, message: t.mailEmptyMessage, action: add))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    SettingsCardList(
-                      children: <Widget>[
-                        for (final mailbox in _mailboxes)
-                          _MailboxRow(
-                            mailbox: mailbox,
-                            busy: _busy.contains(mailbox.id),
-                            canManage: canManage,
-                            canDelete: canDelete,
-                            onToggle: (enabled) => _run(mailbox.id, () async {
-                              await controller.api.updateMailbox(mailbox.id, <String, Object?>{'enabled': enabled});
-                              return null;
-                            }),
-                            onAction: (action) => _action(mailbox, action),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    InlineHint(
-                      message: t.mailKeysHint,
-                      icon: Icons.key_outlined,
-                      action: controller.canOpen(AppPage.keys)
-                          ? TextButton(onPressed: () => controller.go(AppPage.keys), child: Text(t.mailOpenKeys))
-                          : null,
-                    ),
-                  ],
-                ),
-        ),
-      ],
+    return AsyncBody(
+      loading: _loading,
+      error: _error,
+      onRetry: _load,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // With no mailbox the empty state says it all; with some, a quiet
+          // label names the list under the panel's own heading.
+          if (_mailboxes.isNotEmpty) ...<Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(child: Text(t.mailboxesHeading, style: TextStyle(color: palette.textMuted, fontSize: 12.5, fontWeight: FontWeight.w600))),
+                ?add,
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (_mailboxes.isEmpty)
+            Container(
+              decoration: BoxDecoration(border: Border.all(color: palette.border), borderRadius: BorderRadius.circular(AppRadius.card)),
+              child: EmptyState(icon: Icons.mail_outline_rounded, title: t.mailEmptyTitle, message: t.mailEmptyMessage, action: add),
+            )
+          else ...<Widget>[
+            SettingsCardList(
+              children: <Widget>[
+                for (final mailbox in _mailboxes)
+                  _MailboxRow(
+                    mailbox: mailbox,
+                    busy: _busy.contains(mailbox.id),
+                    canManage: canManage,
+                    canDelete: canDelete,
+                    onToggle: (enabled) => _run(mailbox.id, () async {
+                      await controller.api.updateMailbox(mailbox.id, <String, Object?>{'enabled': enabled});
+                      return null;
+                    }),
+                    onAction: (action) => _action(mailbox, action),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            InlineHint(
+              message: t.mailKeysHint,
+              icon: Icons.key_outlined,
+              action: controller.canOpen(AppPage.keys)
+                  ? TextButton(
+                      onPressed: () {
+                        Navigator.of(context).maybePop();
+                        controller.go(AppPage.keys);
+                      },
+                      child: Text(t.mailOpenKeys),
+                    )
+                  : null,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -736,6 +761,89 @@ class KeyMailAccessFields extends StatelessWidget {
               ),
         ],
       ],
+    );
+  }
+}
+
+/// The Email section of the key editor: loads the mailboxes, then reports the
+/// key's mail access whenever it changes. Until the mailboxes are known (or
+/// when the person may not see them) it reports nothing, so the key keeps the
+/// access it has.
+class MailKeyAccess extends StatefulWidget {
+  const MailKeyAccess({super.key, required this.controller, required this.initial, required this.onChanged, required this.openSetup});
+
+  final NeoRouterController controller;
+  final MailAccess? initial;
+  final ValueChanged<Object?> onChanged;
+  final VoidCallback openSetup;
+
+  @override
+  State<MailKeyAccess> createState() => _MailKeyAccessState();
+}
+
+class _MailKeyAccessState extends State<MailKeyAccess> {
+  List<Mailbox>? _mailboxes;
+  late String _mode = widget.initial?.mode ?? 'none';
+  late Set<String> _all = <String>{...?widget.initial?.permissions};
+  late Map<String, Set<String>> _grants = <String, Set<String>>{
+    for (final entry in (widget.initial?.mailboxes ?? const <String, Set<String>>{}).entries) entry.key: <String>{...entry.value},
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.api
+        .mailboxes()
+        .then((items) {
+          if (!mounted) return;
+          setState(() {
+            _mailboxes = items;
+            if (_mode == 'all' && _all.isEmpty) _all = <String>{'read'};
+          });
+          _report();
+        })
+        .catchError((_) {});
+  }
+
+  /// What the key's email access saves as: null turns it off.
+  Map<String, Object>? _json() {
+    final access = switch (_mode) {
+      'all' => MailAccess(mode: 'all', permissions: _all),
+      'selected' => MailAccess(mode: 'selected', mailboxes: <String, Set<String>>{
+          for (final entry in _grants.entries)
+            if (_mailboxes?.any((mailbox) => mailbox.id == entry.key) ?? true) entry.key: entry.value,
+        }),
+      _ => null,
+    };
+    if (access == null) return null;
+    final json = access.toJson();
+    final empty = access.mode == 'all' ? access.permissions.isEmpty : (json['mailboxes'] as List).isEmpty;
+    return empty ? null : json;
+  }
+
+  void _report() => widget.onChanged(_json());
+
+  void _change(VoidCallback update) {
+    setState(update);
+    _report();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mailboxes = _mailboxes;
+    if (mailboxes == null) return const SizedBox.shrink();
+    return KeyMailAccessFields(
+      mailboxes: mailboxes,
+      mode: _mode,
+      all: _all,
+      grants: _grants,
+      onMode: (value) => _change(() {
+        _mode = value;
+        if (value == 'all' && _all.isEmpty) _all = <String>{'read'};
+      }),
+      onAll: (value) => _change(() => _all = value),
+      onGrant: (id, value) => _change(() => _grants = <String, Set<String>>{..._grants, id: value}),
+      onAddMailbox: widget.controller.can('mail.manage') ? widget.openSetup : null,
     );
   }
 }
