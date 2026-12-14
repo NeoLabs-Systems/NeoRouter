@@ -265,11 +265,19 @@ func TestRoutesStatusAndPreview(t *testing.T) {
 		t.Fatalf("unexpected preview: %+v, err=%v", preview, err)
 	}
 
-	// POST preview refused while extension is off
+	// POST preview refused for non-admins while extension is off
 	active = false
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/extensions/"+ExtensionID+"/preview", strings.NewReader(`{"lang":"en"}`)))
 	if rec.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 when inactive, got %d", rec.Code)
+		t.Fatalf("expected 403 when inactive for non-admin, got %d", rec.Code)
+	}
+
+	// Admins can still preview installed voices before publishing to everyone
+	svc.IsAdmin = func(_ context.Context, _ string) bool { return true }
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/extensions/"+ExtensionID+"/preview", strings.NewReader(`{"lang":"en"}`)))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 when inactive for admin, got %d: %s", rec.Code, rec.Body.String())
 	}
 }

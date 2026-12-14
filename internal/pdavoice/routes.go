@@ -79,7 +79,9 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, s.log(), err)
 		return
 	}
-	if s.Active != nil && !s.Active(r.Context(), sp.OwnerID) {
+	active := s.Active == nil || s.Active(r.Context(), sp.OwnerID)
+	admin := s.IsAdmin != nil && s.IsAdmin(r.Context(), sp.ActorID)
+	if !active && !admin {
 		httpserver.WriteError(w, r, s.log(), httpserver.New(http.StatusForbidden, "EXTENSION_OFF",
 			"The Subnautica PDA Voice extension is turned off."))
 		return

@@ -82,14 +82,21 @@ class _PdaVoicesPanelState extends State<_PdaVoicesPanel> {
   @override
   void initState() {
     super.initState();
+    controller.addListener(_onControllerChanged);
     _load();
   }
 
   @override
   void dispose() {
+    controller.removeListener(_onControllerChanged);
     _pollTimer?.cancel();
     _playing?.stop();
     super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted || _loading) return;
+    unawaited(_load(silent: true));
   }
 
   Future<void> _load({bool silent = false}) async {

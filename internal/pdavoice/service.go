@@ -90,6 +90,9 @@ type Service struct {
 	Log *slog.Logger
 	// Active reports whether the extension is active for ownerID.
 	Active func(ctx context.Context, ownerID string) bool
+	// IsAdmin reports whether an account is an instance admin (lets admins
+	// preview freshly installed voices before publishing to everyone).
+	IsAdmin func(ctx context.Context, userID string) bool
 	// SyncCatalog reconciles the managed account's models in the catalog.
 	SyncCatalog func(ctx context.Context, accountID string) error
 	// Space resolves the request's space for extension routes.
@@ -101,9 +104,10 @@ type Service struct {
 	installer  func(ctx context.Context, lang string, progress func(float64)) error
 	idleTime   time.Duration
 
-	mu     sync.Mutex
-	slots  map[string]*voiceSlot
-	closed bool
+	runtimeMu sync.Mutex
+	mu        sync.Mutex
+	slots     map[string]*voiceSlot
+	closed    bool
 }
 
 // New builds the Subnautica PDA voice service.
@@ -326,17 +330,22 @@ func (s *Service) runInstall(ctx context.Context, actorID string, spec VoiceSpec
 		err = s.installer(ctx, spec.Lang, setProgress)
 	} else {
 		base := s.BaseDir()
-		if !HasRuntime(base) {
+		s.runtimeMu.Lock()
+		needsRuntime := !HasRuntime(base)
+		if needsRuntime {
 			err = EnsureRuntime(ctx, s.httpClient, base, func(p float64) {
 				setProgress(p * 0.45)
 			})
-			if err == nil {
+		}
+		s.runtimeMu.Unlock()
+		if err == nil {
+			if needsRuntime {
 				err = EnsureVoice(ctx, s.httpClient, base, spec, func(p float64) {
 					setProgress(0.45 + p*0.55)
 				})
+			} else {
+				err = EnsureVoice(ctx, s.httpClient, base, spec, setProgress)
 			}
-		} else {
-			err = EnsureVoice(ctx, s.httpClient, base, spec, setProgress)
 		}
 	}
 

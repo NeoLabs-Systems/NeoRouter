@@ -455,6 +455,7 @@ func (d *deps) build(ctx context.Context) error {
 
 	// ---- local model extensions: Subnautica PDA voice ---------------------
 	pdaSvc := pdavoice.New(d.db, cfg, d.log)
+	pdaSvc.IsAdmin = accounts.IsAdmin
 	pdaSvc.SyncCatalog = func(ctx context.Context, accountID string) error {
 		_, err := catalogSvc.SyncAccount(ctx, accountID)
 		return err
