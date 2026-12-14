@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -142,7 +143,14 @@ func SeedVoiceForTest(baseDir string, spec VoiceSpec) error {
 	if err := writeFileAtomic(files.Tokens, []byte("a 0\n")); err != nil {
 		return err
 	}
-	return writeFileAtomic(filepath.Join(files.EspeakDir, "phontab"), []byte("espeak"))
+	for _, rel := range spec.EspeakFiles {
+		dstRel := strings.TrimPrefix(rel, "de/")
+		dst := filepath.Join(baseDir, filepath.FromSlash(dstRel))
+		if err := writeFileAtomic(dst, []byte("espeak")); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) log() *slog.Logger {
@@ -411,6 +419,7 @@ func (s *Service) Synthesize(ctx context.Context, lang, text string, speed float
 	}
 	voice, err := s.loadVoice(ctx, spec)
 	if err != nil {
+		s.log().Warn("pdavoice: load voice failed", "lang", spec.Lang, "error", err)
 		return nil, err
 	}
 	if err := ctx.Err(); err != nil {
@@ -418,6 +427,7 @@ func (s *Service) Synthesize(ctx context.Context, lang, text string, speed float
 	}
 	wav, err := voice.Synthesize(text, speed)
 	if err != nil {
+		s.log().Warn("pdavoice: synthesize failed", "lang", spec.Lang, "error", err)
 		return nil, err
 	}
 	s.touchIdle(spec.Lang)
@@ -450,6 +460,13 @@ func (s *Service) loadVoice(ctx context.Context, spec VoiceSpec) (Voice, error) 
 		v := slot.voice
 		s.mu.Unlock()
 		return v, nil
+	}
+	// Keep at most one ONNX voice session resident at a time to bound RAM
+	// usage on small servers and avoid espeak-ng cross-language state issues.
+	for otherLang, other := range s.slots {
+		if otherLang != spec.Lang {
+			s.unloadLocked(other)
+		}
 	}
 	s.mu.Unlock()
 

@@ -153,6 +153,9 @@ type sherpaAPI struct {
 var (
 	sherpaMu     sync.Mutex
 	sherpaLoaded *sherpaAPI
+	// espeak-ng inside sherpa-onnx keeps process-wide C state that is not
+	// thread-safe across multiple OfflineTts instances.
+	sherpaExecMu sync.Mutex
 )
 
 func sherpaLibName() string {
@@ -284,7 +287,9 @@ func LoadSherpaVoice(files VoiceFiles) (Voice, error) {
 		silenceScale:    0.2,
 	}
 
+	sherpaExecMu.Lock()
 	tts := api.createOfflineTts(&cfg)
+	sherpaExecMu.Unlock()
 	runtime.KeepAlive(modelC)
 	runtime.KeepAlive(tokensC)
 	runtime.KeepAlive(espeakC)
@@ -312,25 +317,37 @@ func (v *sherpaVoice) Synthesize(text string, speed float32) ([]byte, error) {
 	}
 
 	textC := cString(text)
+	sherpaExecMu.Lock()
 	audio := v.api.offlineTtsGenerate(v.tts, &textC[0], 0, speed)
-	runtime.KeepAlive(textC)
 	if audio == nil {
+		sherpaExecMu.Unlock()
+		runtime.KeepAlive(textC)
 		return nil, errors.New("pdavoice: speech generation failed")
 	}
-	defer v.api.destroyOfflineTtsGeneratedAud(audio)
-
+	var wav []byte
+	var genErr error
 	if audio.n <= 0 || audio.samples == nil || audio.sampleRate <= 0 {
-		return nil, errors.New("pdavoice: no audio was produced")
+		genErr = errors.New("pdavoice: no audio was produced")
+	} else {
+		samples := unsafe.Slice(audio.samples, int(audio.n))
+		wav = encodeWAV(samples, int(audio.sampleRate))
 	}
-	samples := unsafe.Slice(audio.samples, int(audio.n))
-	return encodeWAV(samples, int(audio.sampleRate)), nil
+	v.api.destroyOfflineTtsGeneratedAud(audio)
+	sherpaExecMu.Unlock()
+	runtime.KeepAlive(textC)
+	if genErr != nil {
+		return nil, genErr
+	}
+	return wav, nil
 }
 
 func (v *sherpaVoice) Close() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.tts != 0 {
+		sherpaExecMu.Lock()
 		v.api.destroyOfflineTts(v.tts)
+		sherpaExecMu.Unlock()
 		v.tts = 0
 	}
 }

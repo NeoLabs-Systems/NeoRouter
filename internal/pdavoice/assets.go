@@ -31,6 +31,7 @@ const (
 
 	englishModelURL    = "https://huggingface.co/Aquaaa123/piper-tts-pda-subnautica/resolve/e163d4a8022202b1e8692a73bfde2c3d94d8b291/pda.onnx"
 	englishModelSHA256 = "3673408c1124e69f3a6eb1276f8504186164319b22508990e4a1eb7f552c5921"
+	germanModelSHA256  = "05ace285c9e3ea06b6a238e32ec853df6a32eaf33ff87f16eb4cbd4f88864217"
 
 	sdkRawBase = "https://raw.githubusercontent.com/neooriginal/subnautica-voice-sdk/" + SDKCommit + "/"
 
@@ -90,6 +91,7 @@ var Voices = []VoiceSpec{
 		ModelFile:   "pda-de.onnx",
 		TokensFile:  "de-tokens.txt",
 		ModelURL:    sdkRawBase + "de/de_pda.onnx",
+		ModelSHA256: germanModelSHA256,
 		TokensURL:   sdkRawBase + "de/tokens.txt",
 		EspeakFiles: []string{
 			// Base espeak-ng tables (shared with English) plus the German dictionary.
@@ -152,8 +154,8 @@ func VoiceFilesFor(baseDir string, spec VoiceSpec) VoiceFiles {
 	}
 }
 
-// VoiceInstalled reports whether a voice's model, tokens, and espeak data are
-// present on disk.
+// VoiceInstalled reports whether a voice's model, tokens, and every required
+// espeak-ng-data file are present on disk.
 func VoiceInstalled(baseDir string, spec VoiceSpec) bool {
 	files := VoiceFilesFor(baseDir, spec)
 	if info, err := os.Stat(files.Model); err != nil || info.Size() == 0 {
@@ -162,8 +164,12 @@ func VoiceInstalled(baseDir string, spec VoiceSpec) bool {
 	if info, err := os.Stat(files.Tokens); err != nil || info.Size() == 0 {
 		return false
 	}
-	if info, err := os.Stat(filepath.Join(files.EspeakDir, "phontab")); err != nil || info.Size() == 0 {
-		return false
+	for _, rel := range spec.EspeakFiles {
+		dstRel := strings.TrimPrefix(rel, "de/")
+		dst := filepath.Join(baseDir, filepath.FromSlash(dstRel))
+		if info, err := os.Stat(dst); err != nil || info.Size() == 0 {
+			return false
+		}
 	}
 	return true
 }

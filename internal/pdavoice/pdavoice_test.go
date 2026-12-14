@@ -46,14 +46,7 @@ func newTestService(t *testing.T) (*Service, string) {
 
 func seedVoiceOnDisk(t *testing.T, baseDir string, spec VoiceSpec) {
 	t.Helper()
-	files := VoiceFilesFor(baseDir, spec)
-	if err := writeFileAtomic(files.Model, []byte("fake-onnx")); err != nil {
-		t.Fatal(err)
-	}
-	if err := writeFileAtomic(files.Tokens, []byte("a 0\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := writeFileAtomic(filepath.Join(files.EspeakDir, "phontab"), []byte("espeak")); err != nil {
+	if err := SeedVoiceForTest(baseDir, spec); err != nil {
 		t.Fatal(err)
 	}
 }
