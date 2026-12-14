@@ -302,13 +302,26 @@ func (a *workBuddy) Validate(ctx context.Context) (providers.Validation, error) 
 	if spec == nil || len(spec.ProbeModels) == 0 {
 		return providers.UnknownKey("No model to check the key with."), nil
 	}
+	// Every WorkBuddy model is a reasoning model, and the host bills the
+	// thinking tokens against max_tokens. A one-token budget therefore comes
+	// back with nothing but reasoning_content: no content, no tool call, and
+	// the stream ends on finish_reason "length". Ask for a budget an answer
+	// fits in.
 	probe, err := chatMarshal(transport.NewObj().
 		Set("messages", []any{transport.NewObj().Set("role", "user").Set("content", "ping")}).
-		Set("max_tokens", 8))
+		Set("max_tokens", 64))
 	if err != nil {
 		return providers.UnknownKey("The key could not be checked."), nil
 	}
 	if _, err := a.Chat(ctx, probe, providers.Call{ModelID: spec.ProbeModels[0], Timeout: 60 * time.Second}); err != nil {
+		switch providers.KindOf(err) {
+		case providers.KindEmpty, providers.KindTruncated:
+			// The host answered — it read the key, took the request and billed
+			// the thinking. Nothing about the key is wrong; the answer just
+			// did not fit the budget. Reading this as unknown is what made a
+			// working connection show status "error".
+			return providers.ValidKey(), nil
+		}
 		return validationVerdict(err, true)
 	}
 	return providers.ValidKey(), nil
