@@ -102,26 +102,19 @@ func TestReadAndSetVersionTouchTheCommittedFiles(t *testing.T) {
 	}
 }
 
-func TestDownloadNotesMarkBuiltAndMissingPlatforms(t *testing.T) {
-	assets := []ReleaseAsset{
-		{Name: "neorouter-cli-linux-x64", URL: "https://example.test/linux"},
-		{Name: manager.RuntimeAssetName("linux", "x64", "0.2.1"), URL: "https://example.test/runtime"},
-	}
-	notes := DownloadNotes("v0.2.1", manager.Repo, assets)
+func TestDownloadNotesLinkDownloadCentre(t *testing.T) {
+	notes := DownloadNotes("v0.2.1-beta.4", manager.Repo, nil)
 	if !strings.HasPrefix(notes, notesStart) || !strings.HasSuffix(notes, notesEnd) {
 		t.Fatalf("the notes have no marker block:\n%s", notes)
 	}
 	for _, want := range []string{
-		"https://example.test/linux", "Download NeoRouter v0.2.1",
-		"/releases/tag/v0.2.1", "The rest attach as soon as their builds finish",
+		"Download NeoRouter v0.2.1-beta.4",
+		"https://neolabs-systems.github.io/NeoRouter/downloads.html?tag=v0.2.1-beta.4",
+		"NeoRouter%20v0.2.1--beta.4",
 	} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("the notes are missing %q:\n%s", want, notes)
 		}
-	}
-	empty := DownloadNotes("v0.2.1", manager.Repo, nil)
-	if !strings.Contains(empty, "The downloads are building now") {
-		t.Errorf("empty notes = %s", empty)
 	}
 }
 

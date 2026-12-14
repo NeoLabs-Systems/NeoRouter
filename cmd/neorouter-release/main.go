@@ -40,21 +40,6 @@ var (
 	betaTagPattern     = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$`)
 )
 
-// platformSlot is one download a person can pick on the release page.
-type platformSlot struct {
-	id, label, detail, badgeMessage, badgeLogo, readyColor string
-	assetName                                              string
-}
-
-// platformSlots are the CLI downloads the build workflow attaches.
-var platformSlots = []platformSlot{
-	{"linux-x64", "Linux", "x64", "x64", "linux", "f0a126", "neorouter-cli-linux-x64"},
-	{"linux-arm64", "Linux", "arm64", "arm64", "linux", "f0a126", "neorouter-cli-linux-arm64"},
-	{"macos-x64", "macOS", "Intel", "x64", "apple", "1c2117", "neorouter-cli-macos-x64"},
-	{"macos-arm64", "macOS", "Apple silicon", "arm64", "apple", "1c2117", "neorouter-cli-macos-arm64"},
-	{"windows-x64", "Windows", "x64", "x64", "windows", "0078d4", "neorouter-cli-windows-x64.exe"},
-}
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -307,53 +292,42 @@ func encodeURIComponent(value string) string {
 		Replace(url.QueryEscape(value))
 }
 
-// badge is one shields.io badge URL.
-func badge(label, message, color, logo string) string {
-	return "https://img.shields.io/badge/" + encodeURIComponent(label) + "-" + encodeURIComponent(message) + "-" + color +
-		"?style=for-the-badge&logo=" + encodeURIComponent(logo) + "&logoColor=white"
+func badgeSegment(value string) string {
+	value = strings.ReplaceAll(value, "-", "--")
+	value = strings.ReplaceAll(value, "_", "__")
+	return encodeURIComponent(value)
 }
 
-// DownloadNotes renders the download section of a release's notes.
-func DownloadNotes(tag, repository string, assets []ReleaseAsset) string {
+// DownloadCentreURL returns the GitHub Pages Download Centre link for tag.
+func DownloadCentreURL(tag, repository string) string {
 	if repository = strings.TrimSpace(repository); repository == "" {
 		repository = manager.Repo
 	}
-	ready := map[string]string{}
-	for _, asset := range assets {
-		for _, slot := range platformSlots {
-			if asset.Name != slot.assetName {
-				continue
-			}
-			link := asset.URL
-			if link == "" {
-				link = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s",
-					repository, encodeURIComponent(tag), encodeURIComponent(asset.Name))
-			}
-			ready[slot.id] = link
-			break
-		}
+	owner, repo, ok := strings.Cut(repository, "/")
+	if !ok || owner == "" || repo == "" {
+		owner, repo = "neolabs-systems", "NeoRouter"
 	}
-	releaseURL := fmt.Sprintf("https://github.com/%s/releases/tag/%s", repository, encodeURIComponent(tag))
-	badges := make([]string, 0, len(platformSlots))
-	for _, slot := range platformSlots {
-		href, color, message := releaseURL, "6b7280", "building"
-		if link, ok := ready[slot.id]; ok {
-			href, color, message = link, slot.readyColor, slot.badgeMessage
-		}
-		badges = append(badges, fmt.Sprintf(`<a href="%s"><img alt="%s %s" src="%s"></a>`,
-			href, slot.label, slot.detail, badge(slot.label, message, color, slot.badgeLogo)))
+	base := fmt.Sprintf("https://%s.github.io/%s/downloads.html", strings.ToLower(owner), repo)
+	if strings.TrimSpace(tag) == "" {
+		return base
 	}
-	status := "Every download for this release is ready."
-	switch {
-	case len(ready) == 0:
-		status = "The downloads are building now. Each one appears here as soon as its build finishes."
-	case len(ready) < len(platformSlots):
-		status = "Ready downloads link straight to the file. The rest attach as soon as their builds finish."
+	return base + "?tag=" + encodeURIComponent(tag)
+}
+
+// DownloadNotes renders the Download Centre section of a release's notes.
+func DownloadNotes(tag, repository string, _ []ReleaseAsset) string {
+	if repository = strings.TrimSpace(repository); repository == "" {
+		repository = manager.Repo
 	}
+	centreURL := DownloadCentreURL(tag, repository)
+	badgeURL := "https://img.shields.io/badge/" + badgeSegment("Download Centre") + "-" + badgeSegment("NeoRouter "+tag) + "-b07d2b?style=for-the-badge"
 	return strings.Join([]string{
 		notesStart, "", `<p align="center">`, "  <strong>Download NeoRouter " + tag + "</strong>", "</p>", "",
-		`<p align="center">`, "  " + strings.Join(badges, "\n  "), "</p>", "",
-		`<p align="center"><sub>` + status + `</sub></p>`, "", "---", "", notesEnd,
+		`<p align="center">`,
+		fmt.Sprintf(`  <a href="%s"><img alt="Open NeoRouter Download Centre" src="%s"></a>`, centreURL, badgeURL),
+		"</p>", "",
+		fmt.Sprintf(`<p align="center"><sub>Executables, Docker images, runtime bundles, and all versions are available in the <a href="%s">NeoRouter Download Centre</a>.</sub></p>`, centreURL),
+		"", "---", "", notesEnd,
 	}, "\n")
 }
 
