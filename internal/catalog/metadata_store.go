@@ -40,26 +40,30 @@ func trimModelsPrefix(modelID string) string {
 // RecomputeCanonical recomputes and stores one canonical record from the
 // catalog rows that carry it.
 func (m *Metadata) RecomputeCanonical(ctx context.Context, canonical string) error {
+	// The query runs before the metadata lock is taken: holding the lock while
+	// waiting for a read connection deadlocks against requests that hold a
+	// connection and wait for the lock.
+	rows, err := m.db.R.QueryContext(ctx, `SELECT model_id, capability FROM models WHERE canonical_id = ? LIMIT 5`, canonical)
+	if err != nil {
+		return nil
+	}
+	ids := []string{}
+	capability := "chat"
+	for rows.Next() {
+		var modelID string
+		var kind string
+		if err := rows.Scan(&modelID, &kind); err != nil {
+			rows.Close()
+			return nil
+		}
+		if len(ids) == 0 {
+			capability = kind
+		}
+		ids = append(ids, modelID)
+	}
+	rows.Close()
 	var record Record
 	m.withView(func(v *metadataView) {
-		rows, err := m.db.R.QueryContext(ctx, `SELECT model_id, capability FROM models WHERE canonical_id = ? LIMIT 5`, canonical)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		ids := []string{}
-		capability := "chat"
-		for rows.Next() {
-			var modelID string
-			var kind string
-			if err := rows.Scan(&modelID, &kind); err != nil {
-				return
-			}
-			if len(ids) == 0 {
-				capability = kind
-			}
-			ids = append(ids, modelID)
-		}
 		record = m.computeCanonical(v, canonical, ids, capability)
 	})
 	return m.upsertCanonical(ctx, record)

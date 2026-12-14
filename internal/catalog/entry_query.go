@@ -23,16 +23,23 @@ func (s *Service) ListForUser(ctx context.Context, userID, capability string, in
 		return nil, fmt.Errorf("catalog: list models: %w", err)
 	}
 	defer rows.Close()
-	entries := []Entry{}
+	scanned := []entryRow{}
 	for rows.Next() {
 		var row entryRow
 		if err := row.scan(rows); err != nil {
 			return nil, fmt.Errorf("catalog: scan model: %w", err)
 		}
-		entries = append(entries, s.toEntry(&row))
+		scanned = append(scanned, row)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("catalog: list models: %w", err)
+	}
+	// toEntry takes the metadata lock, so the read connection is released
+	// first: a refresh holding that lock may itself be waiting for one.
+	rows.Close()
+	entries := make([]Entry, 0, len(scanned))
+	for i := range scanned {
+		entries = append(entries, s.toEntry(&scanned[i]))
 	}
 	markShared(entries, userID)
 	return entries, nil
