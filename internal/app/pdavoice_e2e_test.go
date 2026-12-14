@@ -112,6 +112,9 @@ func TestPDAVoiceEndToEndSpeechRoutingAndLanguageSelection(t *testing.T) {
 		if !e.Shared {
 			t.Fatalf("expected member entry %s to be marked Shared", e.ID)
 		}
+		if e.Privacy == nil || e.Privacy.Score == nil || *e.Privacy.Score != 10 || e.Privacy.Source != "local" {
+			t.Fatalf("expected max local privacy (10/local) for %s, got %+v", e.ID, e.Privacy)
+		}
 	}
 
 	// Extension provider and managed account do not leak into manual Connections lists.
@@ -125,10 +128,39 @@ func TestPDAVoiceEndToEndSpeechRoutingAndLanguageSelection(t *testing.T) {
 		}
 	}
 
-	// Issue a router key for the member and call POST /v1/audio/speech for both languages!
+	// Issue a router key for the member and verify GET /v1/models?capability=speech lists both models!
 	_, secret, err := h.svc.Pools.RouterKeys.CreatePoolKey(ctx, memberID, "Speech test key")
 	if err != nil {
 		t.Fatal(err)
+	}
+	modelsReq := httptest.NewRequest(http.MethodGet, "/v1/models?type=speech", nil)
+	modelsReq.Header.Set("Authorization", "Bearer "+secret)
+	modelsRec := httptest.NewRecorder()
+	h.Handler.ServeHTTP(modelsRec, modelsReq)
+	if modelsRec.Code != http.StatusOK {
+		t.Fatalf("GET /v1/models?type=speech = %d: %s", modelsRec.Code, modelsRec.Body.String())
+	}
+	var modelsResp struct {
+		Data []struct {
+			ID        string `json:"id"`
+			OwnedBy   string `json:"owned_by"`
+			NeoRouter struct {
+				Kind string `json:"kind"`
+				Free bool   `json:"free"`
+			} `json:"neorouter"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(modelsRec.Body.Bytes(), &modelsResp); err != nil {
+		t.Fatal(err)
+	}
+	foundSpeech := map[string]bool{}
+	for _, m := range modelsResp.Data {
+		if m.NeoRouter.Kind == "speech" && m.NeoRouter.Free && m.OwnedBy == pdavoice.AccountSlug {
+			foundSpeech[m.ID] = true
+		}
+	}
+	if !foundSpeech["subnautica-voice/pda-en"] || !foundSpeech["subnautica-voice/pda-de"] {
+		t.Fatalf("GET /v1/models?type=speech missing pda models: %+v", modelsResp.Data)
 	}
 
 	callSpeech := func(model, text string) []byte {
