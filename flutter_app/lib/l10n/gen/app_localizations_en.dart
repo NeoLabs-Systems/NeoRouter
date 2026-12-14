@@ -6549,6 +6549,71 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String get extSubnauticaVoiceTitle => 'Subnautica PDA Voice';
+
+  @override
+  String get extSubnauticaVoiceSummary =>
+      'Offline Subnautica PDA text-to-speech in English and German, running locally on this server.';
+
+  @override
+  String get extSubnauticaVoiceStatusNone => 'No voice installed';
+
+  @override
+  String get extSubnauticaVoiceStatusOne => '1 voice installed';
+
+  @override
+  String extSubnauticaVoiceStatusMany(String count) {
+    return '$count voices installed';
+  }
+
+  @override
+  String get extSubnauticaVoiceStatusDownloading => 'Downloading…';
+
+  @override
+  String get extSubnauticaVoiceInstall => 'Install';
+
+  @override
+  String get extSubnauticaVoiceRemove => 'Remove';
+
+  @override
+  String extSubnauticaVoiceRemoveTitle(String voice) {
+    return 'Remove $voice?';
+  }
+
+  @override
+  String get extSubnauticaVoiceRemoveMessage =>
+      'This deletes the downloaded voice files from this server. You can install it again any time.';
+
+  @override
+  String get extSubnauticaVoicePreview => 'Preview';
+
+  @override
+  String get extSubnauticaVoiceReady => 'Ready';
+
+  @override
+  String get extSubnauticaVoiceLoaded => 'Loaded';
+
+  @override
+  String get extSubnauticaVoiceNotInstalled => 'Not installed';
+
+  @override
+  String extSubnauticaVoiceDownloading(String percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get extSubnauticaVoiceEmptyAdmin =>
+      'Install English or German above to expose local speech models in /v1/audio/speech and the Playground.';
+
+  @override
+  String get extSubnauticaVoiceEmptyUser =>
+      'No voices are installed on this server yet. Ask your admin to install one.';
+
+  @override
+  String get extSubnauticaVoiceUsageHint =>
+      'Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).';
+
+  @override
   String get navExtensions => 'Extensions';
 
   @override

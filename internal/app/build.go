@@ -33,6 +33,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
 	"github.com/NeoLabs-Systems/neorouter/internal/media"
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
+	"github.com/NeoLabs-Systems/neorouter/internal/pdavoice"
 	"github.com/NeoLabs-Systems/neorouter/internal/pools"
 	"github.com/NeoLabs-Systems/neorouter/internal/processing"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
@@ -74,6 +75,7 @@ type services struct {
 	Gateway     *gateway.Service
 	Media       *media.Service
 	Mail        *mail.Service
+	PDAVoice    *pdavoice.Service
 	Extensions  *extensions.Registry
 	Live        *live.Service
 	Pools       *pools.Service
@@ -451,14 +453,35 @@ func (d *deps) build(ctx context.Context) error {
 	mailSvc.KeyRow = keys.Row
 	d.Mail = mailSvc
 
+	// ---- local model extensions: Subnautica PDA voice ---------------------
+	pdaSvc := pdavoice.New(d.db, cfg, d.log)
+	pdaSvc.SyncCatalog = func(ctx context.Context, accountID string) error {
+		_, err := catalogSvc.SyncAccount(ctx, accountID)
+		return err
+	}
+	pdaSvc.Space = func(r *http.Request) (pdavoice.Space, bool) {
+		space, ok := teams.SpaceFromContext(r.Context())
+		if !ok || space == nil {
+			return pdavoice.Space{}, false
+		}
+		return pdavoice.Space{OwnerID: space.OwnerID, ActorID: space.ActorID}, true
+	}
+	registry.Register(pdaSvc.ProviderDefinition(), pdaSvc.AdapterFactory())
+	d.PDAVoice = pdaSvc
+
 	// ---- extensions: optional features, set up on the Extensions page ------
 	extRegistry := extensions.New(settingsSvc, accounts.IsAdmin)
-	extRegistry.Register(mailSvc.Extension())
+	extRegistry.Register(mailSvc.Extension(), pdaSvc.Extension())
 	d.Extensions = extRegistry
 	keys.Extensions = extRegistry
 	mailSvc.Active = func(ctx context.Context, ownerID string) bool {
 		return extRegistry.Active(ctx, mail.ExtensionID, ownerID)
 	}
+	pdaSvc.Active = func(ctx context.Context, ownerID string) bool {
+		return extRegistry.Active(ctx, pdavoice.ExtensionID, ownerID)
+	}
+	catalogSvc.SharedAccounts = extRegistry.SharedAccountsJSON
+	catalogSvc.ManagedAccounts = extRegistry.ManagedAccountsJSON
 
 	liveSvc := live.New(live.Options{
 		Routing:         routingSvc,
@@ -550,6 +573,9 @@ func (d *deps) build(ctx context.Context) error {
 func (d *deps) shutdown() {
 	if d.Scheduler != nil {
 		d.Scheduler.Stop()
+	}
+	if d.PDAVoice != nil {
+		d.PDAVoice.Close()
 	}
 	if d.Pools != nil {
 		d.Pools.Stop()

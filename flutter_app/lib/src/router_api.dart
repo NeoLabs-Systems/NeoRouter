@@ -131,6 +131,16 @@ class RouterApi {
   /// Admins: who on this server may use an extension ("everyone", "admins", "off").
   Future<ExtensionsState> setExtensionAvailability(String id, String availability) async =>
       ExtensionsState(await client.patch('$_base/admin/extensions/$id', <String, Object>{'availability': availability}));
+  // ---- subnautica PDA voice --------------------------------------------------
+  Future<PdaVoiceState> pdaVoiceStatus() async => PdaVoiceState(await client.get('$_base/extensions/subnautica_voice/status'));
+  Future<PdaVoiceState> installPdaVoice(String lang) async =>
+      PdaVoiceState(await client.post('$_base/admin/extensions/subnautica_voice/voices/$lang/install'));
+  Future<PdaVoiceState> removePdaVoice(String lang) async {
+    await client.delete('$_base/admin/extensions/subnautica_voice/voices/$lang');
+    return pdaVoiceStatus();
+  }
+  Future<Map<String, dynamic>> previewPdaVoice(String lang, {String? text}) =>
+      client.post('$_base/extensions/subnautica_voice/preview', <String, Object>{'lang': lang, if (text != null && text.isNotEmpty) 'text': text});
   Future<List<MailPreset>> mailPresets() async => _list(await client.get('$_base/mail/presets'), 'presets', MailPreset.new);
   Future<List<Mailbox>> mailboxes() async => _list(await client.get('$_base/mail/mailboxes'), 'mailboxes', Mailbox.new);
   Future<Mailbox> createMailbox(Map<String, Object?> body) async =>

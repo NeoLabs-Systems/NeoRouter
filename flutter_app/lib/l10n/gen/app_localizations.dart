@@ -11401,6 +11401,114 @@ abstract class AppL10n {
   /// **'{count} mailboxes'**
   String extMailStatusMany(String count);
 
+  /// No description provided for @extSubnauticaVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subnautica PDA Voice'**
+  String get extSubnauticaVoiceTitle;
+
+  /// No description provided for @extSubnauticaVoiceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Subnautica PDA text-to-speech in English and German, running locally on this server.'**
+  String get extSubnauticaVoiceSummary;
+
+  /// No description provided for @extSubnauticaVoiceStatusNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No voice installed'**
+  String get extSubnauticaVoiceStatusNone;
+
+  /// No description provided for @extSubnauticaVoiceStatusOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 voice installed'**
+  String get extSubnauticaVoiceStatusOne;
+
+  /// No description provided for @extSubnauticaVoiceStatusMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} voices installed'**
+  String extSubnauticaVoiceStatusMany(String count);
+
+  /// No description provided for @extSubnauticaVoiceStatusDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get extSubnauticaVoiceStatusDownloading;
+
+  /// No description provided for @extSubnauticaVoiceInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get extSubnauticaVoiceInstall;
+
+  /// No description provided for @extSubnauticaVoiceRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get extSubnauticaVoiceRemove;
+
+  /// No description provided for @extSubnauticaVoiceRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {voice}?'**
+  String extSubnauticaVoiceRemoveTitle(String voice);
+
+  /// No description provided for @extSubnauticaVoiceRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the downloaded voice files from this server. You can install it again any time.'**
+  String get extSubnauticaVoiceRemoveMessage;
+
+  /// No description provided for @extSubnauticaVoicePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get extSubnauticaVoicePreview;
+
+  /// No description provided for @extSubnauticaVoiceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get extSubnauticaVoiceReady;
+
+  /// No description provided for @extSubnauticaVoiceLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get extSubnauticaVoiceLoaded;
+
+  /// No description provided for @extSubnauticaVoiceNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get extSubnauticaVoiceNotInstalled;
+
+  /// No description provided for @extSubnauticaVoiceDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String extSubnauticaVoiceDownloading(String percent);
+
+  /// No description provided for @extSubnauticaVoiceEmptyAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Install English or German above to expose local speech models in /v1/audio/speech and the Playground.'**
+  String get extSubnauticaVoiceEmptyAdmin;
+
+  /// No description provided for @extSubnauticaVoiceEmptyUser.
+  ///
+  /// In en, this message translates to:
+  /// **'No voices are installed on this server yet. Ask your admin to install one.'**
+  String get extSubnauticaVoiceEmptyUser;
+
+  /// No description provided for @extSubnauticaVoiceUsageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).'**
+  String get extSubnauticaVoiceUsageHint;
+
   /// No description provided for @navExtensions.
   ///
   /// In en, this message translates to:

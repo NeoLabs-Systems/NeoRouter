@@ -45,6 +45,7 @@ func (d *deps) startReporting(ctx context.Context) {
 	}
 	d.Scheduler.Start(ctx)
 	d.Processing.Privacy.Resume(ctx)
+	d.PDAVoice.Resume(ctx)
 	d.Pools.StartRelays(ctx)
 
 	history := d.Status.History

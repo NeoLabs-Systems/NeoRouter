@@ -17,6 +17,9 @@ type Definition struct {
 	Label       string   `json:"label"`
 	Description string   `json:"description"`
 	Category    Category `json:"category"`
+	// Extension is the extension id that owns and manages this provider's
+	// connection, keeping it out of the manual Connections screen.
+	Extension string `json:"extension,omitempty"`
 
 	// Connect is the sign-in flow a provider is connected with instead of a
 	// pasted key (codex_device, nous_device).

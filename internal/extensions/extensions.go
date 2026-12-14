@@ -78,6 +78,11 @@ type Extension struct {
 	// Status is a short machine-readable summary of the owner's setup for the
 	// extension card, such as {"mailboxes": 2}. Optional.
 	Status func(ctx context.Context, ownerID string) (map[string]any, error)
+	// ManagedAccountID, when set, returns the provider_accounts id managed by
+	// this extension (empty if not set up yet). While the extension is active
+	// for a space owner, the catalog shares that connection's models into their
+	// space; while off, the connection is hidden even from its backing owner.
+	ManagedAccountID func(ctx context.Context) string
 }
 
 // Store is the settings store the registry keeps its switches in
@@ -292,6 +297,47 @@ func (r *Registry) PublicKeyAccess(ctx context.Context, ownerID string, stored m
 		}
 	}
 	return out
+}
+
+// ManagedAccountsJSON returns a JSON array of all provider_accounts ids owned
+// by registered extensions.
+func (r *Registry) ManagedAccountsJSON(ctx context.Context) string {
+	var ids []string
+	for _, ext := range r.All() {
+		if ext.ManagedAccountID == nil {
+			continue
+		}
+		if id := ext.ManagedAccountID(ctx); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return jsonStringArray(ids)
+}
+
+// SharedAccountsJSON returns a JSON array of provider_accounts ids managed by
+// extensions that are currently active for ownerID.
+func (r *Registry) SharedAccountsJSON(ctx context.Context, ownerID string) string {
+	var ids []string
+	for _, ext := range r.All() {
+		if ext.ManagedAccountID == nil || !r.Active(ctx, ext.ID, ownerID) {
+			continue
+		}
+		if id := ext.ManagedAccountID(ctx); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return jsonStringArray(ids)
+}
+
+func jsonStringArray(ids []string) string {
+	if len(ids) == 0 {
+		return "[]"
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return "[]"
+	}
+	return string(raw)
 }
 
 func isNull(raw json.RawMessage) bool {

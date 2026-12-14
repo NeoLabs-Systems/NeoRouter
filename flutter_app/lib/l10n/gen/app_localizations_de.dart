@@ -6605,6 +6605,71 @@ class AppL10nDe extends AppL10n {
   }
 
   @override
+  String get extSubnauticaVoiceTitle => 'Subnautica PDA-Stimme';
+
+  @override
+  String get extSubnauticaVoiceSummary =>
+      'Offline-Sprachausgabe der Subnautica-PDA auf Englisch und Deutsch, lokal auf diesem Server.';
+
+  @override
+  String get extSubnauticaVoiceStatusNone => 'Keine Stimme installiert';
+
+  @override
+  String get extSubnauticaVoiceStatusOne => '1 Stimme installiert';
+
+  @override
+  String extSubnauticaVoiceStatusMany(String count) {
+    return '$count Stimmen installiert';
+  }
+
+  @override
+  String get extSubnauticaVoiceStatusDownloading => 'Wird heruntergeladen…';
+
+  @override
+  String get extSubnauticaVoiceInstall => 'Installieren';
+
+  @override
+  String get extSubnauticaVoiceRemove => 'Entfernen';
+
+  @override
+  String extSubnauticaVoiceRemoveTitle(String voice) {
+    return '$voice entfernen?';
+  }
+
+  @override
+  String get extSubnauticaVoiceRemoveMessage =>
+      'Die heruntergeladenen Stimmdateien werden von diesem Server gelöscht. Sie können sie jederzeit erneut installieren.';
+
+  @override
+  String get extSubnauticaVoicePreview => 'Anhören';
+
+  @override
+  String get extSubnauticaVoiceReady => 'Bereit';
+
+  @override
+  String get extSubnauticaVoiceLoaded => 'Geladen';
+
+  @override
+  String get extSubnauticaVoiceNotInstalled => 'Nicht installiert';
+
+  @override
+  String extSubnauticaVoiceDownloading(String percent) {
+    return 'Lädt herunter $percent %';
+  }
+
+  @override
+  String get extSubnauticaVoiceEmptyAdmin =>
+      'Installieren Sie oben Englisch oder Deutsch, um lokale Sprachmodelle in /v1/audio/speech und im Playground bereitzustellen.';
+
+  @override
+  String get extSubnauticaVoiceEmptyUser =>
+      'Auf diesem Server sind noch keine Stimmen installiert. Bitten Sie Ihren Admin darum.';
+
+  @override
+  String get extSubnauticaVoiceUsageHint =>
+      'Als lokale Sprachmodelle in /v1/audio/speech und im Playground verfügbar (0 API-Kosten, 100 % lokal).';
+
+  @override
   String get navExtensions => 'Erweiterungen';
 
   @override

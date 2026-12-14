@@ -127,12 +127,110 @@ void main() {
     final mail = appExtension('mail')!;
     expect(mail.category, ExtensionCategory.services);
     expect(mail.keyAccess(KeyAccessScope(controller: NeoRouterController(), initial: null, onChanged: (_) {}, openSetup: () {})), isNotNull);
+
+    final voice = appExtension('subnautica_voice')!;
+    expect(voice.category, ExtensionCategory.localModels);
+
     final state = ExtensionsState(<String, dynamic>{
       'extensions': <Map<String, dynamic>>[
         <String, dynamic>{'id': 'mail', 'scope': 'personal', 'available': true, 'enabled': true, 'active': true},
+        <String, dynamic>{'id': 'subnautica_voice', 'scope': 'server', 'available': true, 'enabled': true, 'active': true},
       ],
     });
     expect(state.isActive('mail'), isTrue);
+    expect(state.isActive('subnautica_voice'), isTrue);
     expect(state.isActive('other'), isFalse);
   });
+
+  testWidgets('admin sees Subnautica PDA Voice under Local models and can install a voice', (tester) async {
+    await _bigScreen(tester);
+    final client = _PdaVoiceExtensionsClient();
+    final controller = NeoRouterController(client: client);
+    await tester.pumpWidget(_app(controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Local models'), findsOneWidget);
+    expect(find.text('Subnautica PDA Voice'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('extension-card-subnautica_voice')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subnautica PDA (English)'), findsOneWidget);
+    expect(find.text('Subnautica PDA (German)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('pdavoice-install-en')));
+    await tester.pumpAndSettle();
+
+    expect(client.installedLangs, contains('en'));
+    expect(find.byKey(const ValueKey<String>('pdavoice-remove-en')), findsOneWidget);
+  });
+}
+
+class _PdaVoiceExtensionsClient extends BackendClient {
+  final Set<String> installedLangs = <String>{};
+
+  Map<String, dynamic> _extState() => <String, dynamic>{
+    'isAdmin': true,
+    'canManage': true,
+    'extensions': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'id': 'subnautica_voice',
+        'scope': 'server',
+        'available': true,
+        'enabled': true,
+        'active': true,
+        'availability': 'everyone',
+        'keyAccess': false,
+        'status': <String, dynamic>{'installed': installedLangs.length, 'voices': installedLangs.toList(), 'downloading': false},
+        'teamPermissions': <String>[],
+      },
+    ],
+  };
+
+  Map<String, dynamic> _voiceState() => <String, dynamic>{
+    'runtimeReady': installedLangs.isNotEmpty,
+    'voices': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'lang': 'en',
+        'modelId': 'pda-en',
+        'modelRef': 'subnautica-voice/pda-en',
+        'label': 'Subnautica PDA (English)',
+        'sizeMb': 63,
+        'sampleText': 'Welcome aboard, captain.',
+        'state': installedLangs.contains('en') ? 'ready' : 'not_installed',
+        'installed': installedLangs.contains('en'),
+        'loaded': false,
+      },
+      <String, dynamic>{
+        'lang': 'de',
+        'modelId': 'pda-de',
+        'modelRef': 'subnautica-voice/pda-de',
+        'label': 'Subnautica PDA (German)',
+        'sizeMb': 64,
+        'sampleText': 'Willkommen an Bord, Captain.',
+        'state': installedLangs.contains('de') ? 'ready' : 'not_installed',
+        'installed': installedLangs.contains('de'),
+        'loaded': false,
+      },
+    ],
+  };
+
+  @override
+  Future<Map<String, dynamic>> get(String path) async {
+    if (path.endsWith('/extensions')) return _extState();
+    if (path.endsWith('/extensions/subnautica_voice/status')) return _voiceState();
+    return <String, dynamic>{};
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(String path, [Object? body]) async {
+    if (path.endsWith('/voices/en/install')) installedLangs.add('en');
+    if (path.endsWith('/voices/de/install')) installedLangs.add('de');
+    return _voiceState();
+  }
+
+  @override
+  Future<void> delete(String path, [Object? body]) async {
+    if (path.endsWith('/voices/en')) installedLangs.remove('en');
+    if (path.endsWith('/voices/de')) installedLangs.remove('de');
+  }
 }

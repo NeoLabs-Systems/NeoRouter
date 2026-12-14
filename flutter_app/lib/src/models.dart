@@ -345,6 +345,40 @@ class ExtensionsState {
   bool isActive(String id) => byId(id)?.active ?? false;
 }
 
+/// One language voice of the Subnautica PDA Voice extension.
+class PdaVoiceEntry {
+  PdaVoiceEntry(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get lang => '${raw['lang'] ?? ''}';
+  String get modelId => '${raw['modelId'] ?? ''}';
+  String get modelRef => '${raw['modelRef'] ?? ''}';
+  String get label => '${raw['label'] ?? ''}';
+  int get sizeMb => (raw['sizeMb'] as num?)?.toInt() ?? 0;
+  String get sampleText => '${raw['sampleText'] ?? ''}';
+  String get state => '${raw['state'] ?? 'not_installed'}';
+  bool get installed => raw['installed'] == true;
+  bool get loaded => raw['loaded'] == true;
+  bool get downloading => state == 'downloading';
+  double? get progress => (raw['progress'] as num?)?.toDouble();
+  String? get error => raw['error'] as String?;
+}
+
+/// GET /api/v1/extensions/subnautica_voice/status
+class PdaVoiceState {
+  PdaVoiceState(Map<String, dynamic> raw)
+    : runtimeReady = raw['runtimeReady'] == true,
+      voices = <PdaVoiceEntry>[
+        for (final item in (raw['voices'] as List?) ?? const <Object>[]) PdaVoiceEntry(Map<String, dynamic>.from(item as Map)),
+      ];
+
+  final bool runtimeReady;
+  final List<PdaVoiceEntry> voices;
+
+  bool get anyDownloading => voices.any((v) => v.downloading);
+  List<PdaVoiceEntry> get installedVoices => voices.where((v) => v.installed).toList();
+}
+
 /// An app asking for a key ("Connect with NeoRouter").
 class ConnectRequest {
   ConnectRequest(this.raw);

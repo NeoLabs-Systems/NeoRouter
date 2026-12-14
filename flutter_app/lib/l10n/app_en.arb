@@ -4134,6 +4134,45 @@
       }
     }
   },
+  "extSubnauticaVoiceTitle": "Subnautica PDA Voice",
+  "extSubnauticaVoiceSummary": "Offline Subnautica PDA text-to-speech in English and German, running locally on this server.",
+  "extSubnauticaVoiceStatusNone": "No voice installed",
+  "extSubnauticaVoiceStatusOne": "1 voice installed",
+  "extSubnauticaVoiceStatusMany": "{count} voices installed",
+  "@extSubnauticaVoiceStatusMany": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "extSubnauticaVoiceStatusDownloading": "Downloading…",
+  "extSubnauticaVoiceInstall": "Install",
+  "extSubnauticaVoiceRemove": "Remove",
+  "extSubnauticaVoiceRemoveTitle": "Remove {voice}?",
+  "@extSubnauticaVoiceRemoveTitle": {
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      }
+    }
+  },
+  "extSubnauticaVoiceRemoveMessage": "This deletes the downloaded voice files from this server. You can install it again any time.",
+  "extSubnauticaVoicePreview": "Preview",
+  "extSubnauticaVoiceReady": "Ready",
+  "extSubnauticaVoiceLoaded": "Loaded",
+  "extSubnauticaVoiceNotInstalled": "Not installed",
+  "extSubnauticaVoiceDownloading": "Downloading {percent}%",
+  "@extSubnauticaVoiceDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "extSubnauticaVoiceEmptyAdmin": "Install English or German above to expose local speech models in /v1/audio/speech and the Playground.",
+  "extSubnauticaVoiceEmptyUser": "No voices are installed on this server yet. Ask your admin to install one.",
+  "extSubnauticaVoiceUsageHint": "Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).",
   "navExtensions": "Extensions",
   "extensionsTitle": "Extensions",
   "extensionsDescription": "Extra features you turn on when you need them. Everything about one is set up right here, so the rest of NeoRouter stays simple.",

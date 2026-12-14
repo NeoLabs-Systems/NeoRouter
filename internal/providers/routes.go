@@ -128,7 +128,7 @@ func (rt *routes) definitions(w http.ResponseWriter, r *http.Request) {
 	waits := rt.waits()
 	definitions := []PublicDefinition{}
 	for _, definition := range rt.Registry.All() {
-		if definition.Category == CategoryPool {
+		if definition.Category == CategoryPool || definition.Extension != "" {
 			continue
 		}
 		definitions = append(definitions, rt.Registry.PublicDefinition(definition, waits))

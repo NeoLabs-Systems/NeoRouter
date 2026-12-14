@@ -66,6 +66,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	d.Keys.Routes(mux)
 	d.Mail.ManageRoutes(mux)
 	d.Mail.PlaygroundRoutes(mux)
+	d.PDAVoice.Routes(mux)
 	d.extensionRoutes().Mount(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
@@ -144,6 +145,7 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	d.mountMetadataRefresh(admin)
 	d.mountTelemetryStatus(admin)
 	d.extensionRoutes().AdminRoutes(admin)
+	d.PDAVoice.AdminRoutes(admin)
 	admin.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.NotFound(w)
 	})

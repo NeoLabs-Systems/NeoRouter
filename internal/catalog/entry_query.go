@@ -18,7 +18,7 @@ func (s *Service) ListForUser(ctx context.Context, userID, capability string, in
 		query += ` AND m.available = 1`
 	}
 	query += ` ORDER BY a.slug, m.model_id`
-	rows, err := s.DB.R.QueryContext(ctx, query, userID, s.sharedWith(ctx, userID), capability)
+	rows, err := s.DB.R.QueryContext(ctx, query, userID, s.managedIDs(ctx), s.sharedWith(ctx, userID), capability)
 	if err != nil {
 		return nil, fmt.Errorf("catalog: list models: %w", err)
 	}
@@ -42,7 +42,7 @@ func (s *Service) ListForUser(ctx context.Context, userID, capability string, in
 // MODEL_NOT_FOUND error when it is not there.
 func (s *Service) GetModel(ctx context.Context, userID string, ref int64) (Entry, error) {
 	var row entryRow
-	err := row.scan(s.DB.R.QueryRowContext(ctx, selectEntry+` WHERE m.id = ? AND `+ownedOrShared, ref, userID, s.sharedWith(ctx, userID)))
+	err := row.scan(s.DB.R.QueryRowContext(ctx, selectEntry+` WHERE m.id = ? AND `+ownedOrShared, ref, userID, s.managedIDs(ctx), s.sharedWith(ctx, userID)))
 	if err == sql.ErrNoRows {
 		return Entry{}, modelNotFound()
 	}

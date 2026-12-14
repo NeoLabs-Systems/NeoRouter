@@ -4,6 +4,7 @@ import '../l10n/gen/app_localizations.dart';
 import '../main_controller.dart';
 import '../src/models.dart';
 import 'mail_extension.dart';
+import 'subnautica_voice_extension.dart';
 
 /// What the app shows for one extension. The server decides whether an
 /// extension exists for this person and whether it is on
@@ -83,7 +84,7 @@ class KeyAccessScope {
 }
 
 /// Every extension the app can draw, in the order the page lists them.
-const List<AppExtension> appExtensions = <AppExtension>[MailExtension()];
+const List<AppExtension> appExtensions = <AppExtension>[MailExtension(), SubnauticaVoiceExtension()];
 
 AppExtension? appExtension(String id) => appExtensions.where((item) => item.id == id).firstOrNull;
 

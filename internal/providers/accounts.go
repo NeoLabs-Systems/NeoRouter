@@ -205,6 +205,11 @@ func (s *Service) List(ctx context.Context, userID string) ([]PublicAccount, err
 	}
 	out := make([]PublicAccount, 0, len(rows))
 	for _, row := range rows {
+		if s.Registry != nil {
+			if def, ok := s.Registry.Get(row.DefinitionID); ok && def.Extension != "" {
+				continue
+			}
+		}
 		account, err := s.publicAccount(ctx, row)
 		if err != nil {
 			return nil, err

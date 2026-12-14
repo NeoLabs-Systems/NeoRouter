@@ -20,7 +20,7 @@ type CapabilityCount struct {
 func (s *Service) CapabilitySummary(ctx context.Context, userID string) ([]CapabilityCount, error) {
 	rows, err := s.DB.R.QueryContext(ctx, `SELECT m.capability, COUNT(*) total, SUM(m.is_free) free FROM models m
 		JOIN provider_accounts a ON a.id = m.account_id WHERE `+ownedOrShared+` AND m.available = 1 AND a.enabled = 1
-		GROUP BY m.capability ORDER BY total DESC`, userID, s.sharedWith(ctx, userID))
+		GROUP BY m.capability ORDER BY total DESC`, userID, s.managedIDs(ctx), s.sharedWith(ctx, userID))
 	if err != nil {
 		return nil, fmt.Errorf("catalog: capability summary: %w", err)
 	}

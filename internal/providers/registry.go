@@ -125,9 +125,10 @@ var ErrNoFactory = errors.New("providers: no adapter factory configured")
 // Registry is the provider definitions the server offers: loaded once from the
 // embedded data, read-only, in definition-file order.
 type Registry struct {
-	factory AdapterFactory
-	defs    []Definition
-	index   map[string]int
+	factory   AdapterFactory
+	factories map[string]AdapterFactory
+	defs      []Definition
+	index     map[string]int
 }
 
 // Load parses the embedded definition data. getenv applies the base URLs the
@@ -148,11 +149,36 @@ func Parse(data []byte, factory AdapterFactory, getenv func(string) string) (*Re
 	if getenv != nil {
 		applyBaseURLOverrides(defs, getenv)
 	}
-	registry := &Registry{factory: factory, defs: defs, index: make(map[string]int, len(defs))}
+	registry := &Registry{
+		factory:   factory,
+		factories: map[string]AdapterFactory{},
+		defs:      defs,
+		index:     make(map[string]int, len(defs)),
+	}
 	for i, def := range defs {
 		registry.index[def.ID] = i
 	}
 	return registry, nil
+}
+
+// Register adds a runtime-registered provider definition (such as one owned by
+// a local model extension) along with its adapter factory. Must be called during
+// startup before serving requests; a duplicate or empty id panics.
+func (r *Registry) Register(def Definition, factory AdapterFactory) {
+	if def.ID == "" {
+		panic("providers: register definition without id")
+	}
+	if _, dup := r.index[def.ID]; dup {
+		panic("providers: duplicate definition " + def.ID)
+	}
+	r.index[def.ID] = len(r.defs)
+	r.defs = append(r.defs, def)
+	if factory != nil {
+		if r.factories == nil {
+			r.factories = map[string]AdapterFactory{}
+		}
+		r.factories[def.ID] = factory
+	}
 }
 
 // Len is how many definitions the registry holds.
@@ -178,14 +204,17 @@ func (r *Registry) Get(id string) (Definition, bool) {
 // registry.createAdapter: the factory decides how the adapter speaks, this
 // layer only refuses a definition that names an adapter nobody implements.
 func (r *Registry) CreateAdapter(def Definition, deps AdapterDeps) (Adapter, error) {
+	if def.ID == "" {
+		return nil, errors.New("providers: adapter requested for a definition without an id")
+	}
+	if factory, ok := r.factories[def.ID]; ok {
+		return factory(def, deps)
+	}
 	if !def.Adapter.valid() {
 		return nil, fmt.Errorf("providers: unknown adapter %q for %s", def.Adapter, def.ID)
 	}
 	if r.factory == nil {
 		return nil, ErrNoFactory
-	}
-	if def.ID == "" {
-		return nil, errors.New("providers: adapter requested for a definition without an id")
 	}
 	return r.factory(def, deps)
 }

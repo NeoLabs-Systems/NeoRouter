@@ -9,19 +9,20 @@ import (
 // optionalCollaborators are the fields the assembled app leaves unset on
 // purpose, each with the reason.
 var optionalCollaborators = map[string]string{
-	"AccountData.Now":        "test clock",
-	"Accounts.Now":           "test clock",
-	"Auth.Now":               "test clock",
-	"Auth.Mailer":            "nil sends over SMTP",
-	"Auth.sealerCache":       "filled on first use",
-	"Catalog.SharedAccounts": "set once a local model extension shares connections",
-	"Live.opts.Resolve":      "nil uses the system resolver",
-	"Local.opts.HFFiles":     "nil asks Hugging Face",
-	"Mail.Resolver":          "nil uses the system resolver",
-	"Local.opts.Hardware":    "nil probes this machine",
-	"Pools.clock":            "test clock",
-	"Status.Now":             "test clock",
-	"Status.Storage":         "nil measures the data directory",
+	"AccountData.Now":     "test clock",
+	"Accounts.Now":        "test clock",
+	"Auth.Now":            "test clock",
+	"Auth.Mailer":         "nil sends over SMTP",
+	"Auth.sealerCache":    "filled on first use",
+	"Live.opts.Resolve":   "nil uses the system resolver",
+	"Local.opts.HFFiles":  "nil asks Hugging Face",
+	"Mail.Resolver":       "nil uses the system resolver",
+	"Local.opts.Hardware": "nil probes this machine",
+	"PDAVoice.installer":  "nil downloads sherpa-onnx and voice assets",
+	"PDAVoice.loader":     "nil loads voices via purego sherpa-onnx",
+	"Pools.clock":         "test clock",
+	"Status.Now":          "test clock",
+	"Status.Storage":      "nil measures the data directory",
 }
 
 // Every domain takes what it needs from others as a func or interface field. A
