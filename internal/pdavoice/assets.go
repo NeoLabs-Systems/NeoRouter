@@ -429,11 +429,11 @@ func downloadToFile(ctx context.Context, client *http.Client, url, target string
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return fmt.Errorf("pdavoice: create dir: %w", err)
 	}
-	tmp := target + ".part"
-	f, err := os.Create(tmp)
+	f, err := os.CreateTemp(filepath.Dir(target), ".part-*")
 	if err != nil {
 		return fmt.Errorf("pdavoice: create %s: %w", target, err)
 	}
+	tmp := f.Name()
 	total := resp.ContentLength
 	var written int64
 	buf := make([]byte, 256<<10)

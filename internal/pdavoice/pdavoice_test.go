@@ -281,3 +281,27 @@ func TestRoutesStatusAndPreview(t *testing.T) {
 		t.Fatalf("expected 200 when inactive for admin, got %d: %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestDownloadToFileConcurrentSameTarget(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("shared espeak-ng-data content"))
+	}))
+	defer srv.Close()
+
+	target := filepath.Join(t.TempDir(), "espeak-ng-data", "COPYING")
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			errs <- downloadToFile(context.Background(), srv.Client(), srv.URL, target, nil)
+		}()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatalf("concurrent downloadToFile failed: %v", err)
+		}
+	}
+	got, err := os.ReadFile(target)
+	if err != nil || string(got) != "shared espeak-ng-data content" {
+		t.Fatalf("read target = %q, %v", got, err)
+	}
+}
