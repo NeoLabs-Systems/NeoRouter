@@ -46,6 +46,7 @@ type cVitsModelConfig struct {
 	dictDir     *byte
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cMatchaModelConfig struct {
 	acousticModel *byte
 	vocoder       *byte
@@ -57,6 +58,7 @@ type cMatchaModelConfig struct {
 	dictDir       *byte
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cKokoroModelConfig struct {
 	model       *byte
 	voices      *byte
@@ -68,6 +70,7 @@ type cKokoroModelConfig struct {
 	lang        *byte
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cKittenModelConfig struct {
 	model       *byte
 	voices      *byte
@@ -76,6 +79,7 @@ type cKittenModelConfig struct {
 	lengthScale float32
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cZipvoiceModelConfig struct {
 	tokens        *byte
 	encoder       *byte
@@ -89,6 +93,7 @@ type cZipvoiceModelConfig struct {
 	guidanceScale float32
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cPocketModelConfig struct {
 	lmFlow                     *byte
 	lmMain                     *byte
@@ -100,6 +105,7 @@ type cPocketModelConfig struct {
 	voiceEmbeddingCacheCapcity int32
 }
 
+//lint:ignore U1000 C ABI layout matching sherpa-onnx/c-api/c-api.h
 type cSupertonicModelConfig struct {
 	durationPredictor *byte
 	textEncoder       *byte
@@ -115,12 +121,12 @@ type cOfflineTtsModelConfig struct {
 	numThreads int32
 	debug      int32
 	provider   *byte
-	matcha     cMatchaModelConfig
-	kokoro     cKokoroModelConfig
-	kitten     cKittenModelConfig
-	zipvoice   cZipvoiceModelConfig
-	pocket     cPocketModelConfig
-	supertonic cSupertonicModelConfig
+	matcha     cMatchaModelConfig     //lint:ignore U1000 C ABI layout
+	kokoro     cKokoroModelConfig     //lint:ignore U1000 C ABI layout
+	kitten     cKittenModelConfig     //lint:ignore U1000 C ABI layout
+	zipvoice   cZipvoiceModelConfig   //lint:ignore U1000 C ABI layout
+	pocket     cPocketModelConfig     //lint:ignore U1000 C ABI layout
+	supertonic cSupertonicModelConfig //lint:ignore U1000 C ABI layout
 }
 
 type cOfflineTtsConfig struct {
