@@ -55,11 +55,11 @@ func TestStaticServesAppClient(t *testing.T) {
 		contains string
 		cache    string
 	}{
-		{name: "index at /app/", target: "/app/", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter", cache: "private, no-cache"},
-		{name: "index at /app", target: "/app", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter", cache: "private, no-cache"},
-		{name: "asset file", target: "/app/main.dart.js", method: http.MethodGet, status: http.StatusOK, contains: "console.log", cache: "private, no-cache"},
-		{name: "nested asset", target: "/app/assets/FontManifest.json", method: http.MethodGet, status: http.StatusOK, contains: "[]", cache: "private, no-cache"},
-		{name: "extension-less path falls back to the app shell", target: "/app/manifest", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter", cache: "private, no-cache"},
+		{name: "index at /app/", target: "/app/", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter", cache: "no-cache"},
+		{name: "redirect /app to /app/", target: "/app", method: http.MethodGet, status: http.StatusMovedPermanently},
+		{name: "asset file", target: "/app/main.dart.js", method: http.MethodGet, status: http.StatusOK, contains: "console.log", cache: "no-cache"},
+		{name: "nested asset", target: "/app/assets/FontManifest.json", method: http.MethodGet, status: http.StatusOK, contains: "[]", cache: "no-cache"},
+		{name: "extension-less path falls back to the app shell", target: "/app/manifest", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter", cache: "no-cache"},
 		{name: "spa fallback for a route", target: "/app/settings/providers", method: http.MethodGet, status: http.StatusOK, contains: "NeoRouter"},
 		{name: "head is served", target: "/app/main.dart.js", method: http.MethodHead, status: http.StatusOK},
 	}

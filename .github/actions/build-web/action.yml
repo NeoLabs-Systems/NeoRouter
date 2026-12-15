@@ -1,7 +1,8 @@
 name: Build web client
 description: >
-  Builds the Flutter web client into flutter_app/build/web (served at /app/) and
-  verifies the bundle is a complete Flutter build. Requires Flutter set up first.
+  Builds the Flutter web client (Wasm + JS fallback, content-hashed assets,
+  bundled CanvasKit/skwasm) into flutter_app/build/web (served at /app/) and
+  verifies the bundle is complete. Requires Flutter set up first.
 
 runs:
   using: composite
@@ -12,9 +13,26 @@ runs:
       run: |
         set -euo pipefail
         flutter pub get
-        # The full icon font keeps its glyphs stable across releases, so a cached
-        # font from an older build never shows blank icons.
-        flutter build web --release --no-tree-shake-icons --base-href /app/
+        flutter build web --release \
+          --wasm \
+          --web-content-hash \
+          --no-web-resources-cdn \
+          --no-deprecated-js-interop \
+          --base-href /app/
+
+    - name: Precompress static web assets
+      shell: bash
+      working-directory: flutter_app
+      run: |
+        set -euo pipefail
+        find build/web -type f \
+          \( -name '*.js' -o -name '*.mjs' -o -name '*.wasm' -o -name '*.json' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) \
+          -exec gzip -f -k -9 {} \;
+        if command -v brotli >/dev/null 2>&1; then
+          find build/web -type f \
+            \( -name '*.js' -o -name '*.mjs' -o -name '*.wasm' -o -name '*.json' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) \
+            -exec brotli -f -k -q 11 {} \;
+        fi
 
     - name: Verify the web bundle
       shell: bash
@@ -22,7 +40,10 @@ runs:
       run: |
         set -euo pipefail
         test -s build/web/index.html
-        test -s build/web/main.dart.js
+        test -s build/web/flutter_bootstrap.js
+        test -s build/web/precache_manifest.json
+        ls build/web/main.dart.*.wasm >/dev/null 2>&1
+        ls build/web/main.dart.*.js >/dev/null 2>&1
         if ! ls build/web/assets >/dev/null 2>&1; then
           echo "::error::The web bundle has no assets directory."
           exit 1

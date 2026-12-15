@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/NeoLabs-Systems/neolabs-go/flutterweb"
 )
 
 // StaticOptions points the static handler at the built Flutter client and the
@@ -38,12 +40,35 @@ func Static(opts StaticOptions) http.Handler {
 	if devURL == nil {
 		devURL = func() string { return "" }
 	}
+	missingHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if target := devURL(); target != "" {
+			http.Redirect(w, r, target, http.StatusFound)
+			return
+		}
+		WriteError(w, r, nil, New(http.StatusServiceUnavailable, "WEB_UI_MISSING",
+			"NeoRouter web UI assets are missing. Run `neorouter rebuild-web`."))
+	})
+	appHandler := flutterweb.New(flutterweb.Options{
+		Dir:                  webDir,
+		Prefix:               "/app",
+		BaseHref:             "/app/",
+		CrossOriginIsolation: flutterweb.IsolationCredentialless,
+		MissingHandler:       missingHandler,
+		NotFoundHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			notFound(w, r, landingDir())
+		}),
+	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if p := r.URL.Path; p == "/app" || strings.HasPrefix(p, "/app/") {
-			if serveAppClient(w, r, webDir(), devURL()) {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				if !hasFile(webDir(), "index.html") {
+					missingHandler.ServeHTTP(w, r)
+					return
+				}
+				notFound(w, r, landingDir())
 				return
 			}
-			notFound(w, r, landingDir())
+			appHandler.ServeHTTP(w, r)
 			return
 		}
 		if serveLanding(w, r, landingDir()) {
@@ -51,38 +76,6 @@ func Static(opts StaticOptions) http.Handler {
 		}
 		notFound(w, r, landingDir())
 	})
-}
-
-// serveAppClient serves a file of the Flutter web client, or the SPA entry
-// point. It reports false when the request belongs to the not-found handling.
-func serveAppClient(w http.ResponseWriter, r *http.Request, dir, devURL string) bool {
-	rel := strings.TrimPrefix(path.Clean("/"+strings.TrimPrefix(r.URL.Path, "/app")), "/")
-	if rel != "" {
-		if serveStaticFile(w, r, dir, rel) {
-			return true
-		}
-		if path.Ext(rel) == "" && serveStaticFile(w, r, dir, rel+".html") {
-			return true
-		}
-	}
-	if !hasFile(dir, "index.html") {
-		if devURL != "" {
-			http.Redirect(w, r, devURL, http.StatusFound)
-			return true
-		}
-		WriteError(w, r, nil, New(http.StatusServiceUnavailable, "WEB_UI_MISSING",
-			"NeoRouter web UI assets are missing. Run `neorouter rebuild-web`."))
-		return true
-	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		return false
-	}
-	// Only pages fall back to the app; a missing script or asset is a 404,
-	// never index.html run as JavaScript.
-	if ext := path.Ext(rel); ext != "" && !strings.HasSuffix(rel, ".html") {
-		return false
-	}
-	return serveStaticFile(w, r, dir, "index.html")
 }
 
 // serveLanding serves a file of the landing site, trying ".html" for

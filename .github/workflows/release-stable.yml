@@ -47,7 +47,7 @@ jobs:
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Set up Flutter
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@abedd3c07f2cf94d4629ad21d992e2be31b4682e
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
       - name: Configure Git identity
         run: |

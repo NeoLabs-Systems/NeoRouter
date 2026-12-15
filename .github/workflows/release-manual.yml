@@ -75,7 +75,7 @@ jobs:
 
       - name: Fallback web client build
         if: steps.dl_web.outcome != 'success'
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@abedd3c07f2cf94d4629ad21d992e2be31b4682e
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
       - name: Fallback compile web client
         if: steps.dl_web.outcome != 'success'

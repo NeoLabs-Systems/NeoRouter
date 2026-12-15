@@ -26,7 +26,7 @@ type ShellOptions struct {
 // that terminates TLS owns that header. Telemetry needs no origin here: the
 // pages report to this server only (/_neolabs/telemetry).
 func SecurityHeaders() secheaders.Config {
-	connect := []string{"'self'", "ws:", "wss:", "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
+	connect := []string{"'self'", "ws:", "wss:", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
 	return secheaders.Config{
 		PermissionsPolicy: "camera=(self), geolocation=(self), microphone=(self), payment=(), usb=()",
 		CSP: secheaders.Policy{
@@ -37,7 +37,7 @@ func SecurityHeaders() secheaders.Config {
 			{Name: "frame-ancestors", Values: []string{"'self'"}},
 			{Name: "img-src", Values: []string{"'self'", "data:", "blob:"}},
 			{Name: "object-src", Values: []string{"'none'"}},
-			{Name: "script-src", Values: []string{"'self'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:", "https://www.gstatic.com"}},
+			{Name: "script-src", Values: []string{"'self'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:"}},
 			{Name: "script-src-attr", Values: []string{"'unsafe-inline'"}},
 			{Name: "style-src", Values: []string{"'self'", "'unsafe-inline'", "https://fonts.googleapis.com"}},
 			{Name: "media-src", Values: []string{"'self'", "data:", "blob:"}},
@@ -48,7 +48,7 @@ func SecurityHeaders() secheaders.Config {
 }
 
 // Shell wraps the whole server: panic recovery, security headers, request ids,
-// uncacheable API answers, CORS and the body limit.
+// compression, uncacheable API answers, CORS and the body limit.
 func Shell(next http.Handler, opts ShellOptions) http.Handler {
 	log := opts.Log
 	if log == nil {
@@ -57,6 +57,7 @@ func Shell(next http.Handler, opts ShellOptions) http.Handler {
 	return httpx.Chain(next,
 		httpx.Recover(log),
 		secheaders.Middleware(SecurityHeaders()),
+		httpx.Compress(),
 		httpx.APICaseGuard(),
 		crossOriginGateway,
 		joinForwardedFor,

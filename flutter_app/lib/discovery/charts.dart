@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../main_theme.dart';
 import 'models.dart';

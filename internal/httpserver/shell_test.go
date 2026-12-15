@@ -30,7 +30,7 @@ func TestShellHeaders(t *testing.T) {
 	page := serve(h, httptest.NewRequest("GET", "/app/", nil)).Header()
 	csp := page.Get("Content-Security-Policy")
 	for _, want := range []string{
-		"frame-ancestors 'self'", "https://www.gstatic.com", "'wasm-unsafe-eval'",
+		"frame-ancestors 'self'", "'wasm-unsafe-eval'",
 		"font-src 'self' data: https://fonts.gstatic.com",
 	} {
 		if !strings.Contains(csp, want) {

@@ -4,20 +4,21 @@ publish_to: none
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.9.2
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   neolabs_flutter:
     git:
       url: https://github.com/NeoLabs-Systems/neolabs-flutter.git
-      ref: dc712ee1610faef5c446456a9dc1c75fb1a0fbe5
+      ref: 5d90ca60c3b70bb84c7884bcfd43e44feff59930
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   intl: any
   cupertino_icons: ^1.0.8
-  google_fonts: ^8.1.0
+  google_fonts: ^9.0.0
   http: ^1.5.0
   shared_preferences: ^2.5.3
   flutter_svg: ^2.0.16
@@ -26,6 +27,8 @@ dependencies:
   fl_chart: ^1.3.0
   qr_flutter: ^4.1.0
   flutter_markdown_plus: ^1.0.12
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
