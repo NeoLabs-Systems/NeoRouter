@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "url": "assets/AssetManifest.2b0b95b8.bin",
+      "hash": "2b0b95b8",
+      "size": 2868,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/AssetManifest.bin.b6212f8e.json",
+      "hash": "b6212f8e",
+      "size": 3826,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/FontManifest.e6e0fdb3.json",
+      "hash": "e6e0fdb3",
+      "size": 1539,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/NOTICES.463b0ea2",
+      "hash": "463b0ea2",
+      "size": 1444530,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_128.b8f79221.png",
+      "hash": "b8f79221",
+      "size": 5908,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_192.4d3ae62b.png",
+      "hash": "4d3ae62b",
+      "size": 8810,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_256.757bf190.png",
+      "hash": "757bf190",
+      "size": 12163,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_32.96c8ad96.png",
+      "hash": "96c8ad96",
+      "size": 1481,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_512.ae817e40.png",
+      "hash": "ae817e40",
+      "size": 25322,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/app_icon_64.f984d7ad.png",
+      "hash": "f984d7ad",
+      "size": 2887,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/assets/branding/logo.c26a185f.svg",
+      "hash": "c26a185f",
+      "size": 555,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/fonts/MaterialIcons-Regular.edc88e4c.otf",
+      "hash": "edc88e4c",
+      "size": 28540,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/fonts/fallback/Roboto-Regular.79e85140.ttf",
+      "hash": "79e85140",
+      "size": 171676,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/cupertino_icons/assets/CupertinoIcons.9d8d1c5e.ttf",
+      "hash": "9d8d1c5e",
+      "size": 844,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/material_ui/shaders/ink_sparkle.2dca5ab9.frag",
+      "hash": "2dca5ab9",
+      "size": 8890,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-Bold.9c29246c.ttf",
+      "hash": "9c29246c",
+      "size": 90416,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-ExtraBold.93890bb3.ttf",
+      "hash": "93890bb3",
+      "size": 90324,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-Light.3c76abb5.ttf",
+      "hash": "3c76abb5",
+      "size": 90324,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-Medium.077aac97.ttf",
+      "hash": "077aac97",
+      "size": 90372,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-Regular.fcdaba06.ttf",
+      "hash": "fcdaba06",
+      "size": 90344,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-SemiBold.4625b621.ttf",
+      "hash": "4625b621",
+      "size": 90432,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/Geist-Variable.73894e04.ttf",
+      "hash": "73894e04",
+      "size": 169056,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/GeistMono-Bold.9bb4f652.ttf",
+      "hash": "9bb4f652",
+      "size": 101816,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/GeistMono-Medium.52fcafee.ttf",
+      "hash": "52fcafee",
+      "size": 101964,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/GeistMono-Regular.eb39b748.ttf",
+      "hash": "eb39b748",
+      "size": 101868,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/fonts/geist/GeistMono-SemiBold.0c57fe5e.ttf",
+      "hash": "0c57fe5e",
+      "size": 101860,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/web/boot_splash.aa129ce3.css",
+      "hash": "aa129ce3",
+      "size": 1771,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/web/boot_splash.d93a833d.js",
+      "hash": "d93a833d",
+      "size": 4245,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/packages/neolabs_flutter/assets/web/flutter_bootstrap.template.b99dc198.js",
+      "hash": "b99dc198",
+      "size": 748,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/shaders/ink_sparkle.2dca5ab9.frag",
+      "hash": "2dca5ab9",
+      "size": 8890,
+      "urlHashed": true
+    },
+    {
+      "url": "assets/shaders/stretch_effect.ab412f07.frag",
+      "hash": "ab412f07",
+      "size": 6737,
+      "urlHashed": true
+    },
+    {
+      "url": "canvaskit/canvaskit.js",
+      "hash": "4719b51c",
+      "size": 87031,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/canvaskit.wasm",
+      "hash": "f3c2ff16",
+      "size": 7315452,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/chromium/canvaskit.js",
+      "hash": "b836e30a",
+      "size": 86270,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/chromium/canvaskit.wasm",
+      "hash": "e269e717",
+      "size": 5463539,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/skwasm.js",
+      "hash": "02e82120",
+      "size": 63987,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/skwasm.wasm",
+      "hash": "eee8d996",
+      "size": 3612593,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/skwasm_heavy.js",
+      "hash": "545e678b",
+      "size": 64100,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/skwasm_heavy.wasm",
+      "hash": "7f038b46",
+      "size": 5232730,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/webparagraph/canvaskit.js",
+      "hash": "6a95972e",
+      "size": 76114,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/webparagraph/canvaskit.wasm",
+      "hash": "01f0337c",
+      "size": 3753480,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/wimp.js",
+      "hash": "7a8fd95f",
+      "size": 59634,
+      "urlHashed": false
+    },
+    {
+      "url": "canvaskit/wimp.wasm",
+      "hash": "01d9aac3",
+      "size": 3604775,
+      "urlHashed": false
+    },
+    {
+      "url": "favicon.png",
+      "hash": "96c8ad96",
+      "size": 1481,
+      "urlHashed": false
+    },
+    {
+      "url": "flutter.js",
+      "hash": "d2e7708f",
+      "size": 13169,
+      "urlHashed": false
+    },
+    {
+      "url": "flutter_bootstrap.js",
+      "hash": "b2a2c128",
+      "size": 15607,
+      "urlHashed": false
+    },
+    {
+      "url": "icons/Icon-192.png",
+      "hash": "4d3ae62b",
+      "size": 8810,
+      "urlHashed": false
+    },
+    {
+      "url": "icons/Icon-512.png",
+      "hash": "ae817e40",
+      "size": 25322,
+      "urlHashed": false
+    },
+    {
+      "url": "icons/Icon-maskable-192.png",
+      "hash": "fb3f0f2b",
+      "size": 7813,
+      "urlHashed": false
+    },
+    {
+      "url": "icons/Icon-maskable-512.png",
+      "hash": "72d28858",
+      "size": 22688,
+      "urlHashed": false
+    },
+    {
+      "url": "index.html",
+      "hash": "24716ff9",
+      "size": 2274,
+      "urlHashed": false
+    },
+    {
+      "url": "main.dart.25fe9a45.wasm",
+      "hash": "25fe9a45",
+      "size": 5149445,
+      "urlHashed": true
+    },
+    {
+      "url": "main.dart.5edc8191.mjs",
+      "hash": "5edc8191",
+      "size": 34665,
+      "urlHashed": true
+    },
+    {
+      "url": "main.dart.c88906e2.js",
+      "hash": "c88906e2",
+      "size": 5763188,
+      "urlHashed": true
+    },
+    {
+      "url": "manifest.json",
+      "hash": "10e31051",
+      "size": 927,
+      "urlHashed": false
+    },
+    {
+      "url": "version.json",
+      "hash": "1af80ef5",
+      "size": 88,
+      "urlHashed": false
+    }
+  ]
+}
