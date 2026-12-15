@@ -126,7 +126,11 @@ func (s *Service) customProfiles(userID string) []*Profile {
 		return nil
 	}
 	defer rows.Close()
+	// The creators are looked up after the rows are closed: a lookup while
+	// they are open needs a second read connection and, under load, every
+	// request can end up holding one and waiting for another.
 	var out []*Profile
+	var creators []*string
 	for rows.Next() {
 		var (
 			id, name, weightsJSON, constraintsJSON, createdAt, updatedAt string
@@ -148,14 +152,19 @@ func (s *Service) customProfiles(userID string) []*Profile {
 		_ = json.Unmarshal([]byte(weightsJSON), &profile.Weights)
 		_ = json.Unmarshal([]byte(constraintsJSON), &profile.Constraints)
 		profile.CreatedAt, profile.UpdatedAt = createdAt, updatedAt
-		if createdBy != nil {
-			if s.opts.PublicUser != nil {
-				profile.CreatedBy = s.opts.PublicUser(*createdBy)
-			} else {
-				profile.CreatedBy = map[string]any{"id": *createdBy}
-			}
-		}
 		out = append(out, profile)
+		creators = append(creators, createdBy)
+	}
+	rows.Close()
+	for index, createdBy := range creators {
+		if createdBy == nil {
+			continue
+		}
+		if s.opts.PublicUser != nil {
+			out[index].CreatedBy = s.opts.PublicUser(*createdBy)
+		} else {
+			out[index].CreatedBy = map[string]any{"id": *createdBy}
+		}
 	}
 	return out
 }

@@ -674,16 +674,30 @@ func (s *Service) measuredModels(userID string, now time.Time) ([]MeasuredModel,
 		return nil, fmt.Errorf("usage: read measured models: %w", err)
 	}
 	defer rows.Close()
+	// Snapshot may read the database itself, so the rows are read and closed
+	// first instead of holding a read connection while it waits for another.
+	type measuredRow struct {
+		modelRef           int64
+		canonical, modelID string
+		displayName        sql.NullString
+	}
+	var measured []measuredRow
+	for rows.Next() {
+		var row measuredRow
+		if err := rows.Scan(&row.modelRef, &row.canonical, &row.modelID, &row.displayName); err != nil {
+			return nil, fmt.Errorf("usage: read measured models: %w", err)
+		}
+		measured = append(measured, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("usage: read measured models: %w", err)
+	}
+	rows.Close()
 	order := []string{}
 	byCanonical := map[string]*MeasuredModel{}
 	sums := map[string]Counts{}
-	for rows.Next() {
-		var modelRef int64
-		var canonical, modelID string
-		var displayName sql.NullString
-		if err := rows.Scan(&modelRef, &canonical, &modelID, &displayName); err != nil {
-			return nil, fmt.Errorf("usage: read measured models: %w", err)
-		}
+	for _, row := range measured {
+		modelRef, canonical, modelID, displayName := row.modelRef, row.canonical, row.modelID, row.displayName
 		seen := s.Routing.Snapshot(modelRef, now)
 		model := byCanonical[canonical]
 		if model == nil {
@@ -723,9 +737,6 @@ func (s *Service) measuredModels(userID string, now time.Time) ([]MeasuredModel,
 				model.LastAt = *at
 			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("usage: read measured models: %w", err)
 	}
 	out := make([]MeasuredModel, 0, len(order))
 	for _, canonical := range order {

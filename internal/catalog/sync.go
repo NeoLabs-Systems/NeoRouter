@@ -69,6 +69,15 @@ func (s *Service) SyncAccount(ctx context.Context, accountID string) (*SyncResul
 	}
 	definition, _ := s.definition(definitionID)
 	seen := make(map[string]bool, len(listed))
+	// The metadata facts are gathered before the write transaction opens:
+	// their lock can be held while sources download, and the one writer
+	// connection must not wait on that.
+	providerFacts := make(map[string]ProviderFacts, len(listed))
+	for _, model := range listed {
+		if _, done := providerFacts[model.ID]; model.ID != "" && !done {
+			providerFacts[model.ID] = s.Metadata.ProviderFacts(definitionID, model.ID)
+		}
+	}
 	tx, err := s.DB.W.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("catalog: sync account: %w", err)
@@ -84,7 +93,7 @@ func (s *Service) SyncAccount(ctx context.Context, accountID string) (*SyncResul
 			continue
 		}
 		seen[model.ID] = true
-		facts := mergeFacts(s.Metadata.ProviderFacts(definitionID, model.ID), definition.FactsFor(model.ID))
+		facts := mergeFacts(providerFacts[model.ID], definition.FactsFor(model.ID))
 		priceFromFacts := !model.PriceKnown && facts.PriceIn != nil && facts.PriceOut != nil &&
 			*facts.PriceIn >= 0 && *facts.PriceOut >= 0
 		displayName := firstNonEmpty(model.Name, facts.Name, model.ID)

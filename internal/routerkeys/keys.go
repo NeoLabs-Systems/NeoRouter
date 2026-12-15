@@ -566,20 +566,27 @@ func (k *Keys) List(userID string) ([]PublicKey, error) {
 		return nil, fmt.Errorf("routerkeys: list keys: %w", err)
 	}
 	defer rows.Close()
-	out := []PublicKey{}
+	// Public reads budgets and access, so it runs after the rows are closed
+	// rather than holding a read connection while it waits for another.
+	var keyRows []*Row
 	for rows.Next() {
 		row, err := scanRow(rows.Scan)
 		if err != nil {
 			return nil, fmt.Errorf("routerkeys: list keys: %w", err)
 		}
+		keyRows = append(keyRows, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("routerkeys: list keys: %w", err)
+	}
+	rows.Close()
+	out := make([]PublicKey, 0, len(keyRows))
+	for _, row := range keyRows {
 		key, err := k.Public(row)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, *key)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("routerkeys: list keys: %w", err)
 	}
 	return out, nil
 }
