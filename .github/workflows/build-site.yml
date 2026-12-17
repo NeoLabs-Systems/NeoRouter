@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - landing/**
+      - scripts/prepare-pages.py
       # The reference itself: the Go gateway serves it and the same Go code
       # renders the page, so this workflow needs no Node.
       - internal/gateway/**
@@ -39,6 +40,7 @@ jobs:
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Set up Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Build API docs
@@ -52,10 +54,13 @@ jobs:
           NEOROUTER_DOCS_ORIGIN: ${{ vars.NEOROUTER_DOCS_ORIGIN }}
 
       - name: Assemble site
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           mkdir -p _site
           cp -r landing/* _site/
           cp -r build/api-docs _site/api
+          python3 scripts/prepare-pages.py _site "$PAGES_URL"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
