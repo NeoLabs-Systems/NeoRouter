@@ -1569,9 +1569,26 @@ h3, h4 { letter-spacing: -0.03em; font-weight: 650; line-height: 1.15; }
 .route-demo label { padding: .5rem; border: 1px solid var(--app-line-2); border-radius: .5rem; cursor: pointer; }
 .route-demo input { accent-color: var(--app-gold); }
 .route-demo label:has(input:checked) { border-color: var(--app-gold); }
-.route-path { padding-inline-start: 1.6rem; }
-.route-path li { padding: .4rem .3rem; }
-.route-path li::marker { font: 600 .85rem var(--mono); color: var(--app-ink-3); }
+.route-path { counter-reset: stage; list-style: none; padding: 0; margin: 1rem 0 0; }
+.route-path li {
+  position: relative; margin-bottom: .65rem; padding: .55rem .65rem .55rem 2.4rem;
+  border: 1px solid var(--app-line-2); border-radius: .55rem; counter-increment: stage;
+}
+.route-path li::before {
+  content: "0" counter(stage); position: absolute; inset-inline-start: .65rem;
+  font: 600 .75rem/1.65 var(--mono); color: var(--app-gold);
+}
+.route-path li:not(:last-child)::after {
+  content: ""; height: .65rem; width: 1px; background: var(--app-line-2);
+  position: absolute; top: 100%; inset-inline-start: 1.15rem;
+}
+.route-demo label:has(input:focus-visible) { outline: 2px solid var(--app-gold); outline-offset: 3px; }
+.hero {
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@media (max-width: 420px) { .hero h1 em { white-space: normal; } }
+#route-demo-title { scroll-margin-top: 6rem; }
 .route-path li:last-child { font-weight: 650; }
 @media (prefers-reduced-motion: no-preference) {
   .route-demo label { transition: border-color .15s ease; }

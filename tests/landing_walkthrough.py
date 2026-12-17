@@ -21,6 +21,7 @@ def check_page(browser, url, width, motion, javascript):
     try:
         page.goto(url, wait_until="networkidle")
         assert page.locator("h1").is_visible()
+        assert page.get_by_role("link", name="Download NeoRouter").get_attribute("href") == "downloads.html"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if javascript:
             for label, outcome in [
@@ -37,6 +38,7 @@ def check_page(browser, url, width, motion, javascript):
                 assert page.get_by_role("button", name="Close menu").get_attribute("aria-expanded") == "true"
             if motion == "reduce":
                 assert page.locator("h1").evaluate("e => getComputedStyle(e).transitionDuration") == "0s"
+                assert page.locator(".route-path li").evaluate_all("nodes => nodes.every(node => !node.getAnimations().length)")
         else:
             assert page.locator("h1").evaluate("e => Number(getComputedStyle(e).opacity)") == 1
             assert not page.locator("[data-route-controls]").is_visible()
@@ -54,7 +56,7 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
-                for variant in [(360, "reduce", True), (390, "no-preference", True),
+                for variant in [(320, "reduce", True), (360, "reduce", True), (390, "no-preference", True),
                                 (1440, "no-preference", True), (360, "no-preference", False)]:
                     check_page(browser, f"http://127.0.0.1:{server.server_port}/", *variant)
                 browser.close()
