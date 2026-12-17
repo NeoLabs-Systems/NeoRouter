@@ -50,11 +50,11 @@ type aaItem struct {
 	ModelCreator struct {
 		Name string `json:"name"`
 	} `json:"model_creator"`
-	Evaluations map[string]any `json:"evaluations"`
-	Performance struct {
-		MedianOutputTokensPerSecond   any `json:"median_output_tokens_per_second"`
-		MedianTimeToFirstTokenSeconds any `json:"median_time_to_first_token_seconds"`
-	} `json:"performance"`
+	Evaluations   map[string]any `json:"evaluations"`
+	PerformanceV3 struct {
+		MeanOutputTokensPerSecond   any `json:"mean_output_tokens_per_second"`
+		MeanTimeToFirstTokenSeconds any `json:"mean_time_to_first_token_seconds"`
+	} `json:"performance_v3"`
 }
 
 // getPage fetches one page of a list.
@@ -137,8 +137,8 @@ func toArtificialAnalysisFact(model aaItem) *Fact {
 		ID:                model.ID,
 		Slug:              firstNonEmpty(model.Slug, model.Name),
 		Name:              model.Name,
-		OutputTps:         truthyNumber(model.Performance.MedianOutputTokensPerSecond),
-		TtftSeconds:       truthyNumber(model.Performance.MedianTimeToFirstTokenSeconds),
+		OutputTps:         truthyNumber(model.PerformanceV3.MeanOutputTokensPerSecond),
+		TtftSeconds:       truthyNumber(model.PerformanceV3.MeanTimeToFirstTokenSeconds),
 		ReleaseDate:       model.ReleaseDate,
 		IntelligenceIndex: truthyNumber(model.Evaluations["artificial_analysis_intelligence_index"]),
 		Benchmarks:        map[string]float64{},
