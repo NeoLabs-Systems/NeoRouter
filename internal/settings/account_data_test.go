@@ -81,7 +81,7 @@ func seed(t *testing.T, db *dbx.DB) {
 		options_json, billing_mode, enabled, status, created_at, overflow_policy)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		"acc-1", "u-ada", "custom_openai", "custom-openai", "My mock", "http://127.0.0.1:9", sealed,
-		`{"headers":{"x-extra":"1"},"region":"eu"}`, "free_tier", 1, "healthy", "2026-01-05T00:00:00.000Z", "auto")
+		`{"headers":{"x-extra":"fixture-header-value"},"region":"eu"}`, "free_tier", 1, "healthy", "2026-01-05T00:00:00.000Z", "auto")
 	// A pool partner connection is NeoRouter's own, not the person's.
 	exec(t, db, `INSERT INTO provider_accounts (id, user_id, definition_id, slug, label, secret_encrypted,
 		options_json, billing_mode, prepaid)
@@ -135,7 +135,7 @@ const wantExport = `{` +
 	`"twoFactor":{"enabled":false},` +
 	`"settings":{"broken":"not json","empty":"","processing":{"shield":true},"smoothing":true},` +
 	`"connections":[{"id":"acc-1","provider":"OpenAI compatible","definitionId":"custom_openai","label":"My mock",` +
-	`"slug":"custom-openai","baseUrl":"http://127.0.0.1:9","options":{"headers":{"x-extra":"1"},"region":"eu"},` +
+	`"slug":"custom-openai","baseUrl":"http://127.0.0.1:9","options":{"region":"eu"},` +
 	`"billing":"free_tier","prepaid":false,"enabled":true,"status":"healthy","createdAt":"2026-01-05T00:00:00.000Z",` +
 	`"models":[{"id":"a-model","name":null,"capability":"image","enabled":false,"free":true},` +
 	`{"id":"gpt-x","name":"GPT X","capability":"chat","enabled":true,"free":false}]}],` +
@@ -179,7 +179,7 @@ func TestExportData(t *testing.T) {
 	// No secret leaves the server in the data export: the saved key, the
 	// password hash, the key hash and every encrypted column stay behind.
 	for _, secret := range []string{testSecret, "password_hash", "key_hash", "secret_encrypted", "token_hash",
-		"sealed-peer", "hash-ada"} {
+		"sealed-peer", "hash-ada", "fixture-header-value"} {
 		if strings.Contains(encoded, secret) {
 			t.Fatalf("the export leaks %q", secret)
 		}
@@ -220,7 +220,7 @@ const wantKeys = `{` +
 	`"keys":[{"provider":"OpenAI compatible","definitionId":"custom_openai","label":"My mock",` +
 	`"baseUrl":"http://127.0.0.1:9","secret":"` + testSecret + `","billingMode":"free_tier",` +
 	`"classification":"auto","overflowPolicy":"auto","slotWaitMs":null,"concurrent":3,` +
-	`"options":{"region":"eu"},"headers":{"x-extra":"1"}}]}`
+	`"options":{"region":"eu"},"headers":{"x-extra":"fixture-header-value"}}]}`
 
 func TestExportKeys(t *testing.T) {
 	fixture := newAccountFixture(t)
