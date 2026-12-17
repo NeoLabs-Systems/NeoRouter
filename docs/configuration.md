@@ -22,6 +22,25 @@ process environment. Change values with `neorouter env set KEY value`.
 | `NEOROUTER_MAX_BODY_BYTES` | 32 MiB | Largest request body accepted. |
 | `NEOROUTER_WEB_DEV_URL` | – | Development only: redirect `/app` to a running `flutter run -d web-server`. |
 
+## Give someone access to your team's keys
+
+Keep public registration closed. In **Admin → Users → Create user**, create a
+regular user, enable **Add to my team**, and select **Keys**. Do not select
+**Admin** just to let someone edit shared keys. If you omit the initial password,
+the UI shows a temporary credential once; share it privately. They must change
+it before using protected resources.
+
+The collaborator selects **your space** in the dashboard. The Keys preset
+permits listing, creating, editing and deleting keys there. It does not let
+them change instance settings, administer users, or edit provider accounts.
+Their private space is separate. The host's global admin role and team-space
+permissions are intentionally distinct: a team grant never becomes authority
+over every account on the installation.
+
+For recovery, use the account's **Reset password** or **Create login link**
+action in Admin. A password reset invalidates existing sessions. A login link
+is a single-use credential; do not paste it in tickets or shared channels.
+
 ## Email
 
 Optional. With an SMTP server, a sender and a public address set, the sign-in

@@ -75,6 +75,15 @@ func TestAdminUserProvisioningTeamAttachmentAndRecovery(t *testing.T) {
 		t.Fatalf("expected 200 on owner's /api/v1/keys after direct team attach, got %d %s", rec.Code, rec.Body)
 	}
 
+	// A team Keys preset does not turn the collaborator into a cluster admin.
+	for _, space := range []string{"", ownerID} {
+		for _, path := range []string{"/api/v1/admin/users", "/api/v1/admin/settings"} {
+			if rec := accountRequest(t, a, http.MethodGet, path, "", login2Body.Session.Token, space); rec.Code != http.StatusForbidden {
+				t.Errorf("team collaborator reading %s (space %q): got %d, want 403", path, space, rec.Code)
+			}
+		}
+	}
+
 	// Admin resets collaborator's password -> revokes active session.
 	resetRec := accountRequest(t, a, http.MethodPost, "/api/v1/admin/users/"+created.User.ID+"/reset-password", `{}`, ownerToken, "")
 	if resetRec.Code != http.StatusOK {
