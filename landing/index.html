@@ -72,10 +72,9 @@
       <div class="wrap">
         <div class="hero-grid">
           <div class="hero-copy">
-            <h1 class="reveal" data-d="1">All the AI models.<br><em>One key.</em></h1>
+            <h1 class="reveal" data-d="1">One key for all<br><em>your AI providers.</em></h1>
             <p class="lede reveal" data-d="2">
-              NeoRouter brings your AI accounts together, from generous free plans to paid ones.
-              Every request goes to the best model available right now. If one is busy or down, the next one answers instead.
+              Connect your providers once. Your apps keep one endpoint while NeoRouter chooses an available model within each key’s rules and budget.
             </p>
             <div class="hero-actions reveal" data-d="3">
               <a class="btn btn-primary btn-lg" href="/app" data-start>
@@ -88,22 +87,27 @@
           </div>
 
           <div class="hero-demo reveal" data-d="2">
-            <div class="picker" data-picker aria-label="NeoRouter checks the available AI models and picks the best one for each request">
-              <p class="picker-prompt" data-picker-prompt>“Why does this test fail only on CI?”</p>
-              <div class="picker-wheel">
-                <ul class="picker-list" data-picker-list></ul>
-                <span class="picker-time" data-picker-time>0.7 s</span>
-              </div>
-              <div class="picker-foot">
-                <span data-picker-status aria-live="polite">Answered by DeepSeek V4.1 Flash</span>
-                <span>free</span>
-              </div>
-            </div>
+            <section class="route-demo" aria-labelledby="route-demo-title">
+              <span class="eyebrow">Routing walkthrough · example</span>
+              <h2 id="route-demo-title">Where does my request go?</h2>
+              <p>One app sends “Summarise this report” with a NeoRouter key.</p>
+              <fieldset data-route-controls hidden>
+                <legend>Try a routing scenario</legend>
+                <label><input type="radio" name="route-demo" value="free" checked> Free first</label>
+                <label><input type="radio" name="route-demo" value="fallback"> Provider busy</label>
+                <label><input type="radio" name="route-demo" value="budget"> Budget reached</label>
+              </fieldset>
+              <ol class="route-path" aria-live="polite" aria-atomic="true">
+                <li>App sends one request</li>
+                <li data-route-decision>Key permits free models</li>
+                <li data-route-result>An available free model answers</li>
+              </ol>
+            </section>
           </div>
         </div>
 
         <div class="facts reveal" data-d="3">
-          <div class="fact"><b>100+</b><span>free models ready to use</span></div>
+          <div class="fact"><b>Self-hosted</b><span>on your own server</span></div>
           <div class="fact"><b>1 key</b><span>for every app and every model</span></div>
           <div class="fact"><b>$0</b><span>in free mode, guaranteed</span></div>
           <div class="fact"><b>Auto</b><span>backup when a model fails</span></div>
@@ -126,8 +130,8 @@
           </article>
           <article class="benefit reveal" data-d="1">
             <span class="b-icon" aria-hidden="true">🛟</span>
-            <h3>Always an answer</h3>
-            <p>When a model is overloaded, out of quota or slow, the next good one takes over in a moment. You don't notice, and you don't have to retry.</p>
+            <h3>Fallback without switching apps</h3>
+            <p>When a provider is busy, NeoRouter can retry with another eligible model. If none are available, your app receives an error.</p>
           </article>
           <article class="benefit reveal" data-d="2">
             <span class="b-icon" aria-hidden="true">🧠</span>
