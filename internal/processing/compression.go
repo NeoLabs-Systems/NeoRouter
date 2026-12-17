@@ -221,8 +221,11 @@ func parseJSON(text string) (any, bool) {
 	if !jsonStartPattern.MatchString(trimmed) {
 		return nil, false
 	}
+	decoder := json.NewDecoder(strings.NewReader(trimmed))
+	// Compression must preserve JSON integers and decimal literals exactly.
+	decoder.UseNumber()
 	var parsed any
-	if err := json.Unmarshal([]byte(trimmed), &parsed); err != nil {
+	if err := decoder.Decode(&parsed); err != nil || strings.TrimSpace(trimmed[decoder.InputOffset():]) != "" {
 		return nil, false
 	}
 	return parsed, true
