@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -71,7 +73,12 @@ void main() {
       MaterialApp(
         theme: buildNeoRouterTheme(Brightness.dark),
         locale: const Locale('en'),
-        localizationsDelegates: AppL10n.localizationsDelegates,
+        localizationsDelegates: const <LocalizationsDelegate<Object>>[
+          AppL10n.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppL10n.supportedLocales,
         home: ConnectAppScreen(controller: controller),
       ),
