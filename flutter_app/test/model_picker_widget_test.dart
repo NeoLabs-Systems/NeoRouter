@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ import 'package:neorouter/main_theme.dart';
 import 'package:neorouter/src/backend_client.dart';
 
 void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   testWidgets('browse, pin, select and reopen a canonical model', (tester) async {
     var showAll = false;
     var pins = <String>[];
