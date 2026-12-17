@@ -335,3 +335,29 @@ func TestNothingAllowedExplainsWhy(t *testing.T) {
 		t.Error("no explanation")
 	}
 }
+
+func TestShortPickerDoesNotChangeDiscoveryOrExactRouting(t *testing.T) {
+	f := newFixture(t, nil)
+	f.mockProvider("own", "free_tier", "m1", "m2", "m3", "m4", "m5", "m6", "m7")
+	secret := kindsKey(t, f, true, false, false)
+	const exact = "own/m7"
+	has := func(path, id string) bool {
+		r := f.do(http.MethodGet, path, secret, nil, nil)
+		if r.Code != 200 {
+			t.Fatal(r.Body.String())
+		}
+		for _, row := range getList(decode(t, r), "data") {
+			if getString(asObj(row), "id") == id {
+				return true
+			}
+		}
+		return false
+	}
+	if !has("/v1/models", exact) || has("/v1/models?view=picker", exact) || !has("/v1/models?view=picker-all", exact) || !has("/v1/models?view=picker", "auto") {
+		t.Fatal("human projection changed discovery or omitted auto")
+	}
+	r := f.chat(secret, newObjOf("model", exact, "messages", []any{newObjOf("role", "user", "content", "hello")}))
+	if r.Code != 200 || r.Header().Get("X-NeoRouter-Model") != exact {
+		t.Fatalf("exact hidden model: %d %v", r.Code, r.Body)
+	}
+}

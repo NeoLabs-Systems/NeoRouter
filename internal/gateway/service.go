@@ -17,6 +17,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
+	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/quota"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
@@ -68,6 +69,8 @@ type Options struct {
 	Routing *routing.Service
 	// Catalog lists the models a key may use (GET /v1/models).
 	Catalog Catalog
+	// PickerPreferences applies only to explicit human-facing model lists.
+	PickerPreferences func(userID string) (modelpicker.Preferences, error)
 	// Quota counts requests and tokens against providers' allowances.
 	Quota *quota.Service
 	// Budget reserves, settles and prices requests for a key.

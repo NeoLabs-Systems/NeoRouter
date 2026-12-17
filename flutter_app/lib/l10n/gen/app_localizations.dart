@@ -1369,6 +1369,24 @@ abstract class AppL10n {
   /// **'Search models…'**
   String get searchModels;
 
+  /// No description provided for @pickerFullCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full catalog'**
+  String get pickerFullCatalog;
+
+  /// No description provided for @pickerPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to short list'**
+  String get pickerPin;
+
+  /// No description provided for @pickerUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from short list'**
+  String get pickerUnpin;
+
   /// No description provided for @filterAll.
   ///
   /// In en, this message translates to:

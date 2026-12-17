@@ -9,6 +9,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
+	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 )
 
@@ -437,6 +438,25 @@ func (s *Service) handleModels(w http.ResponseWriter, r *http.Request, key *Key)
 		if s.opts.Routing.RouteAllowedByKey(entry.ID, key.Routing) {
 			entries = append(entries, entry)
 		}
+	}
+	// Machine discovery and peer synchronization retain the complete list.
+	if view := r.URL.Query().Get("view"); !key.IsPeer() && (view == "picker" || view == "picker-all") {
+		var prefs modelpicker.Preferences
+		if s.opts.PickerPreferences != nil {
+			var err error
+			prefs, err = s.opts.PickerPreferences(key.UserID())
+			if err != nil {
+				s.log().Error("read picker preferences", "error", err)
+				writeGatewayError(w, 500, "PICKER_UNAVAILABLE", "Cannot load model picker preferences.")
+				return
+			}
+		}
+		if view == "picker-all" {
+			prefs.ShowAll = true
+		}
+		entries = modelpicker.Select(entries, prefs, func(e *routing.Entry) modelpicker.Candidate {
+			return modelpicker.Candidate{ID: e.ID, AccountID: e.AccountID, Canonical: e.CanonicalID, Available: e.Available, Peer: s.isPeerEntry(e), Free: e.IsFree, Plan: e.IsPlan}
+		})
 	}
 	if r.Header.Get("anthropic-version") != "" {
 		createdAt := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
