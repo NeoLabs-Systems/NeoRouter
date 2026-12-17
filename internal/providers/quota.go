@@ -200,11 +200,11 @@ func minimaxWindows(body any) []QuotaWindow {
 			if !known {
 				continue
 			}
-			// The reset field is a unix timestamp in seconds, stored as the
-			// provider reported it (MiniMax's own unit).
+			// MiniMax reports Unix seconds; QuotaWindow and its consumers use
+			// Unix milliseconds.
 			var resetAt *int64
-			if seconds, ok := numberOf(entry[endField]); ok && seconds != 0 {
-				value := int64(seconds)
+			if seconds, ok := numberOf(entry[endField]); ok && seconds > 0 {
+				value := int64(seconds * 1000)
 				resetAt = &value
 			}
 			if !found || value < best {
