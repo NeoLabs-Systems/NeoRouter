@@ -6,6 +6,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -33,6 +34,24 @@ type metadataState struct {
 	ArtificialAnalysisMedia map[string][]MediaRecord     `json:"artificialAnalysisMedia"`
 	MTEB                    map[string]MTEBScore         `json:"mteb"`
 	FetchedAt               map[string]string            `json:"fetchedAt"`
+}
+
+// stagingCopy isolates the pieces a refresh or index rebuild mutates. The
+// other source results are read-only and replaced as whole collections.
+func (s *metadataState) stagingCopy() *metadataState {
+	next := *s
+	next.FetchedAt = maps.Clone(s.FetchedAt)
+	if next.FetchedAt == nil {
+		next.FetchedAt = map[string]string{}
+	}
+	next.ArtificialAnalysis = make([]*Fact, len(s.ArtificialAnalysis))
+	for i, fact := range s.ArtificialAnalysis {
+		if fact != nil {
+			copied := *fact
+			next.ArtificialAnalysis[i] = &copied
+		}
+	}
+	return &next
 }
 
 // newMetadataState is the empty state.
@@ -95,9 +114,10 @@ type Metadata struct {
 
 	db *dbx.DB
 
-	mu      sync.Mutex
-	state   *metadataState
-	indexes *metadataIndexes
+	refreshMu sync.Mutex // Serialize refresh writers, never catalog readers.
+	mu        sync.Mutex
+	state     *metadataState
+	indexes   *metadataIndexes
 	// sources are the HTTP sources, kept so a test can point them elsewhere.
 	modelsDev     modelsDevSource
 	openRouter    openRouterPublicSource

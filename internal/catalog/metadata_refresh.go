@@ -9,6 +9,11 @@ import (
 // RefreshSources refreshes every metadata source and re-stores the affected
 // canonical records. It returns one status per source: "ok" or the error text.
 func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error) {
+	m.refreshMu.Lock()
+	defer m.refreshMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	key, err := m.artificialAnalysisKey()
 	if err != nil {
 		return nil, err
@@ -16,7 +21,8 @@ func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error
 	results := map[string]string{}
 	m.mu.Lock()
 	m.ensureLoaded()
-	state := m.state
+	state := m.state.stagingCopy()
+	m.mu.Unlock()
 	type task struct {
 		name string
 		run  func() error
@@ -84,6 +90,8 @@ func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error
 		state.FetchedAt[item.name] = time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 		results[item.name] = "ok"
 	}
+	m.mu.Lock()
+	m.state = state
 	m.rebuildIndexes()
 	if err := m.saveState(); err != nil {
 		results["cache"] = err.Error()
@@ -131,8 +139,10 @@ func (m *Metadata) refreshMTEB(ctx context.Context) error {
 	m.mu.Unlock()
 	scores := m.mtebSource().fetchScores(ctx, ids, previous, time.Now())
 	m.mu.Lock()
-	m.state.MTEB = scores
-	m.state.FetchedAt["mteb"] = time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
+	next := m.state.stagingCopy()
+	next.MTEB = scores
+	m.state = next
+	next.FetchedAt["mteb"] = time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 	m.rebuildIndexes()
 	err = m.saveState()
 	m.mu.Unlock()
