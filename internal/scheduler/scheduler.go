@@ -131,7 +131,9 @@ func (s *Service) every(ctx context.Context, name string, interval time.Duration
 		}
 	}
 	if runAtStart {
-		go run()
+		// Startup work uses the same service dependencies as interval work.
+		// Stop must wait for it before the app closes its database.
+		s.wg.Go(run)
 	}
 	s.wg.Add(1)
 	go func() {
