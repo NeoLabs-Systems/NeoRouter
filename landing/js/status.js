@@ -2,7 +2,8 @@
   'use strict';
   const labels = { operational: 'Operational', degraded: 'Degraded', unavailable: 'Unavailable', unknown: 'Unknown' };
   const titles = { operational: 'All monitored systems operational', degraded: 'Some systems need attention', unavailable: 'Service disruption', unknown: 'Status unavailable' };
-  let timer;
+  const requestTimeoutMs = 10_000;
+  const refreshIntervalMs = 60_000;
   function node(tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -41,12 +42,24 @@
     });
     chart.setAttribute('aria-label', hours.length ? '48 hours of hourly status samples. Grey bars indicate no data.' : 'No status history available.');
   }
-  function refresh() {
-    fetch('/api/public/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
-      .then(function (response) { if (!response.ok) throw new Error('Status unavailable'); return response.json(); })
-      .then(render)
-      .catch(function () { render({ status: 'unknown', note: 'Could not reach the status endpoint. Please try again.' }); })
-      .finally(function () { clearTimeout(timer); timer = setTimeout(refresh, 60000); });
+  async function refresh() {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), requestTimeoutMs);
+    try {
+      const response = await fetch('/api/public/status', {
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Status unavailable');
+      render(await response.json());
+    } catch {
+      render({ status: 'unknown', note: 'Could not reach the status endpoint. Please try again.' });
+    } finally {
+      clearTimeout(deadline);
+      // Start the next interval only after this request and its body finish.
+      setTimeout(refresh, refreshIntervalMs);
+    }
   }
   refresh();
 }());
