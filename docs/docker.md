@@ -10,8 +10,9 @@ docker compose up -d --build
 ```
 
 Then open **http://localhost:4600/app** — the first account you create is the
-administrator. Add a provider, create a router key, and point any OpenAI or
-Anthropic client at `http://localhost:4600/v1`.
+administrator. Add a provider and create a router key. Use
+`http://localhost:4600/v1` as the OpenAI SDK base URL, or
+`http://localhost:4600` for the Anthropic SDK and Claude Code (they add `/v1`).
 
 Without Compose:
 
