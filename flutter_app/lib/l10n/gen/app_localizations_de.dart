@@ -3468,6 +3468,11 @@ class AppL10nDe extends AppL10n {
   String get limitsInvalid => 'Geben Sie eine ganze Zahl ab 1 ein.';
 
   @override
+  String keyInvalidMoneyLimit(String field) {
+    return '$field: Geben Sie eine Zahl ab 0 ohne Tausendertrennzeichen ein. Nur ein leeres Feld bedeutet kein Limit.';
+  }
+
+  @override
   String get providerLimitsChooseConnection =>
       'Wählen Sie die Verbindung, die Sie bearbeiten möchten.';
 
