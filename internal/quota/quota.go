@@ -63,7 +63,8 @@ const (
 	// DayMS is the daily window two of the metrics work on.
 	DayMS = int64(86_400_000)
 
-	dayMinutes = 1440
+	dayMinutes           = 1440
+	pruneIntervalMinutes = 60
 
 	headroomThreshold = 0.2
 	headroomFloor     = 0.1
@@ -292,12 +293,13 @@ type Service struct {
 	// DefaultPlanRateAlpha.
 	PlanRateAlpha float64
 
-	mu      sync.Mutex
-	loaded  bool
-	buckets map[string]map[int64]*bucket
-	dirty   map[string]struct{}
-	records map[string]*limitRecord
-	states  map[string]*stateRecord
+	mu              sync.Mutex
+	loaded          bool
+	lastPruneMinute int64
+	buckets         map[string]map[int64]*bucket
+	dirty           map[string]struct{}
+	records         map[string]*limitRecord
+	states          map[string]*stateRecord
 }
 
 // New builds the service. defs may be nil, in which case no provider publishes
@@ -379,6 +381,7 @@ func (s *Service) load(now int64) error {
 	if _, err := s.db.W.ExecContext(ctx, `DELETE FROM quota_buckets WHERE minute < ?`, minuteOf(now)-dayMinutes-1); err != nil {
 		return fmt.Errorf("quota: prune buckets: %w", err)
 	}
+	s.lastPruneMinute = minuteOf(now)
 	rows, err := s.db.R.QueryContext(ctx, `SELECT scope_key, minute, requests, tokens FROM quota_buckets`)
 	if err != nil {
 		return fmt.Errorf("quota: read buckets: %w", err)
@@ -448,7 +451,8 @@ func (s *Service) load(now int64) error {
 	return nil
 }
 
-// Flush writes the dirty buckets and, when prune is set, drops expired ones.
+// Flush writes the dirty buckets and, when requested, prunes expired buckets
+// at most once per hour. A prune can run even when there is no new usage.
 func (s *Service) Flush(prune bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -456,7 +460,20 @@ func (s *Service) Flush(prune bool) error {
 }
 
 func (s *Service) flush(prune bool, now int64) error {
-	if !s.loaded || len(s.dirty) == 0 {
+	if !s.loaded {
+		return nil
+	}
+	if err := s.flushDirty(); err != nil {
+		return err
+	}
+	if !prune || minuteOf(now)-s.lastPruneMinute < pruneIntervalMinutes {
+		return nil
+	}
+	return s.pruneBuckets(now)
+}
+
+func (s *Service) flushDirty() error {
+	if len(s.dirty) == 0 {
 		return nil
 	}
 	ctx := context.Background()
@@ -494,22 +511,26 @@ func (s *Service) flush(prune bool, now int64) error {
 		return fmt.Errorf("quota: flush buckets: %w", err)
 	}
 	clear(s.dirty)
-	if !prune {
-		return nil
-	}
-	s.pruneBuckets(now)
 	return nil
 }
 
-func (s *Service) pruneBuckets(now int64) {
+func (s *Service) pruneBuckets(now int64) error {
 	cutoff := minuteOf(now) - dayMinutes - 1
-	for _, minutes := range s.buckets {
+	if _, err := s.db.W.ExecContext(context.Background(), `DELETE FROM quota_buckets WHERE minute < ?`, cutoff); err != nil {
+		return fmt.Errorf("quota: prune buckets: %w", err)
+	}
+	for scope, minutes := range s.buckets {
 		for minute := range minutes {
 			if minute < cutoff {
 				delete(minutes, minute)
 			}
 		}
+		if len(minutes) == 0 {
+			delete(s.buckets, scope)
+		}
 	}
+	s.lastPruneMinute = minuteOf(now)
+	return nil
 }
 
 // AddUsage records requests and tokens a scope spent at now.
@@ -1372,4 +1393,5 @@ func (s *Service) Reset() {
 	clear(s.states)
 	s.limits.Reset()
 	s.loaded = false
+	s.lastPruneMinute = 0
 }

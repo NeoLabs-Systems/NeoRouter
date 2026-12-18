@@ -356,6 +356,60 @@ func TestUsageAndLimitsSurviveARestart(t *testing.T) {
 	}
 }
 
+func TestMaintenancePrunesExpiredBucketsWithoutNewUsage(t *testing.T) {
+	service := testService(t)
+	clock := newClock()
+	service.SetClock(clock.Now)
+	old := clock.Now()
+	if err := service.AddUsage("m:old", 1, 5, old); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(26 * time.Hour)
+	current := clock.Now()
+	boundary := current.Add(-24*time.Hour - time.Minute)
+	if err := service.AddUsage("m:boundary", 1, 10, boundary); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.AddUsage("m:current", 2, 42, current); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Flush(false); err != nil {
+		t.Fatal(err)
+	}
+	// Both buckets are on disk and no dirty entry is available to trigger maintenance.
+	count := func(scope string) int {
+		t.Helper()
+		var n int
+		if err := service.db.R.QueryRowContext(t.Context(), `SELECT count(*) FROM quota_buckets WHERE scope_key = ?`, scope).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if count("m:old") != 1 || len(service.dirty) != 0 {
+		t.Fatal("expected one old persisted bucket and no unflushed writes")
+	}
+	if err := service.Flush(true); err != nil {
+		t.Fatal(err)
+	}
+	if count("m:old") != 0 || count("m:boundary") != 1 || count("m:current") != 1 {
+		t.Fatal("maintenance did not isolate expired data")
+	}
+	if _, ok := service.buckets["m:old"]; ok {
+		t.Fatal("old buckets left an empty scope in memory")
+	}
+	usage, err := service.UsageOf("m:current", current)
+	if err != nil || usage.RPD != 2 || usage.TPD != 42 {
+		t.Fatalf("current usage = %+v, %v", usage, err)
+	}
+	clock.Advance(32 * time.Minute)
+	if err := service.Flush(true); err != nil {
+		t.Fatal(err)
+	}
+	if service.lastPruneMinute != minuteOf(current) {
+		t.Fatal("repeated maintenance ran before the interval")
+	}
+}
+
 func TestRefundedAndZeroRequestsKeepBucketsHonest(t *testing.T) {
 	service := testService(t)
 	clock := newClock()
