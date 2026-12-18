@@ -48,6 +48,7 @@ func (d *deps) mountManagement(mux *http.ServeMux) {
 	d.Pools.FederationRoutes(mux)
 	d.Pools.JoinRoute(mux)
 	d.Status.Routes(mux)
+	d.Updates.PublicRoutes(mux)
 	d.mountGatewayMounts(mux)
 }
 
