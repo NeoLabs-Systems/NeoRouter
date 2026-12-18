@@ -206,12 +206,12 @@ func outsideCode(text string, transform func(string) string) string {
 	return out.String()
 }
 
-// whitespace strips zero-width characters and trailing spaces, and collapses runs
-// of blank lines.
+// whitespace strips zero-width characters and trailing spaces, and collapses
+// runs of blank lines outside fenced code blocks.
 func whitespace(text string) string {
-	cleaned := zeroWidthPattern.ReplaceAllString(text, "")
-	return outsideCode(cleaned, func(chunk string) string {
-		return manyNewlines.ReplaceAllString(trailingSpaceRun.ReplaceAllString(chunk, ""), "\n\n")
+	return outsideCode(text, func(chunk string) string {
+		cleaned := zeroWidthPattern.ReplaceAllString(chunk, "")
+		return manyNewlines.ReplaceAllString(trailingSpaceRun.ReplaceAllString(cleaned, ""), "\n\n")
 	})
 }
 
