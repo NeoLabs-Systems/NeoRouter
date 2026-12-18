@@ -55,7 +55,7 @@ func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error
 			return nil
 		}},
 	}
-	if key != "" && m.artificialAnalysisDueLocked(state, time.Now()) {
+	if key != "" && artificialAnalysisDue(state, time.Now()) {
 		tasks = append(tasks,
 			task{"artificialAnalysis", func() error {
 				records, err := m.analysisSource().fetch(ctx, key, state.ArtificialAnalysis)
@@ -142,19 +142,15 @@ func (m *Metadata) refreshMTEB(ctx context.Context) error {
 	return m.RecomputeAll(ctx)
 }
 
-// artificialAnalysisDueLocked is artificialAnalysisDue for a held state.
-func (m *Metadata) artificialAnalysisDueLocked(state *metadataState, now time.Time) bool {
-	if fetchedAt, ok := state.FetchedAt["artificialAnalysis"]; ok {
-		if parsed, err := time.Parse(time.RFC3339Nano, fetchedAt); err == nil && now.Sub(parsed) < aaRefresh {
-			return false
-		}
+// A previously successful snapshot is still refreshable: its presence tells
+// us what to serve, not when it expires. Missing or invalid timestamps are due.
+func artificialAnalysisDue(state *metadataState, now time.Time) bool {
+	last, err := time.Parse(time.RFC3339Nano, state.FetchedAt["artificialAnalysis"])
+	if err != nil {
+		return true
 	}
-	for _, record := range state.ArtificialAnalysis {
-		if record != nil && record.ID != "" {
-			return false
-		}
-	}
-	return true
+	age := now.Sub(last)
+	return age < 0 || age >= aaRefresh
 }
 
 // modelsDevSource is the models.dev source with its defaults applied. A
