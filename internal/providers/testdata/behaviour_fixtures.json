@@ -9585,13 +9585,13 @@
           "metric": "plan_5h",
           "limit": 100,
           "remaining": 20,
-          "resetAt": 1762500100
+          "resetAt": 1762500100000
         },
         {
           "metric": "plan_week",
           "limit": 100,
           "remaining": 55,
-          "resetAt": 1762900100
+          "resetAt": 1762900100000
         }
       ]
     },
@@ -9729,7 +9729,7 @@
           "metric": "plan_5h",
           "limit": 100,
           "remaining": 30,
-          "resetAt": 1762500000
+          "resetAt": 1762500000000
         }
       ]
     },
