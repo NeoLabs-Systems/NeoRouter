@@ -65,6 +65,8 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 		}
 		return rt.RequirePermission("models.manage", next)
 	}
+	mux.HandleFunc("GET /api/v1/model-picker/preferences", rt.pickerPreferences)
+	mux.HandleFunc("PUT /api/v1/model-picker/preferences", rt.pickerPreferences)
 	mux.Handle("GET /api/v1/models", http.HandlerFunc(rt.handleList))
 	mux.Handle("GET /api/v1/models/capabilities", http.HandlerFunc(rt.handleCapabilities))
 	mux.Handle("POST /api/v1/models/bulk", manage(http.HandlerFunc(rt.handleBulk)))
@@ -128,6 +130,17 @@ func (rt *Routes) handleList(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		rt.fail(w, r, err)
 		return
+	}
+	if view := query.Get("view"); view == "picker" || view == "picker-all" {
+		prefs, err := rt.Svc.PickerPreferences(rt.userID(r))
+		if err != nil {
+			rt.fail(w, r, err)
+			return
+		}
+		if view == "picker-all" {
+			prefs.ShowAll = true
+		}
+		entries = pickCatalog(entries, prefs)
 	}
 	models := make([]presentedModel, 0, len(entries))
 	for _, entry := range entries {

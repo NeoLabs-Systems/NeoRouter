@@ -106,6 +106,11 @@ class RouterApi {
   // ---- catalog ---------------------------------------------------------------
   Future<List<CatalogModel>> models({String capability = 'chat'}) async =>
       _list(await client.get('$_base/models?capability=$capability'), 'models', CatalogModel.new);
+  Future<List<CatalogModel>> pickerModels({required String capability}) async =>
+      _list(await client.get(Uri(path: '$_base/models', queryParameters: {'capability': capability, 'view': 'picker'}).toString()), 'models', CatalogModel.new);
+  Future<Map<String, dynamic>> pickerPreferences() => client.get('$_base/model-picker/preferences');
+  Future<void> savePickerPreferences(bool showAll, Set<String> pinned) =>
+      client.put('$_base/model-picker/preferences', {'showAll': showAll, 'pinned': pinned.toList()});
   /// [all] also lists the kinds nothing is connected for yet.
   Future<List<CapabilitySummary>> capabilities({bool all = false}) async =>
       sortCapabilities(_list(await client.get('$_base/models/capabilities${all ? '?all=1' : ''}'), 'capabilities', CapabilitySummary.new));

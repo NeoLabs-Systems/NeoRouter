@@ -388,6 +388,7 @@ func (d *deps) build(ctx context.Context) error {
 	// gateway's pipeline), so the web-search hook reads it through this slot.
 	var mediaRef *media.Service
 	gatewaySvc := gateway.New(gateway.Options{
+		PickerPreferences:    catalogSvc.PickerPreferences,
 		Cfg:                  cfg,
 		Log:                  d.log,
 		Routing:              routingSvc,

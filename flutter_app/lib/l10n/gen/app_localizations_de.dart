@@ -720,6 +720,15 @@ class AppL10nDe extends AppL10n {
   String get searchModels => 'Modelle suchen…';
 
   @override
+  String get pickerFullCatalog => 'Gesamten Katalog anzeigen';
+
+  @override
+  String get pickerPin => 'An Kurzliste anheften';
+
+  @override
+  String get pickerUnpin => 'Aus Kurzliste lösen';
+
+  @override
   String get filterAll => 'Alle';
 
   @override
