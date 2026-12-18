@@ -148,6 +148,11 @@ func TestNodeGlobalInstallHandsOver(t *testing.T) {
 	}
 	root := t.TempDir()
 	home, prefix, repo, old := filepath.Join(root, "home"), filepath.Join(root, "prefix"), filepath.Join(root, "repo"), filepath.Join(root, "old")
+	// npm environment overrides take precedence over a user npmrc. Inherit
+	// neither spelling of a developer or CI runner's real global prefix.
+	t.Setenv("NPM_CONFIG_PREFIX", prefix)
+	t.Setenv("npm_config_prefix", prefix)
+
 	write := func(path, content string) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
