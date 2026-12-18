@@ -17,6 +17,7 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
 <link rel="preload" href="fonts/geist-variable-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
@@ -28,8 +29,8 @@
       <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#5a5a40"></rect><circle cx="50" cy="50" r="17" fill="none" stroke="#ecefe5" stroke-width="5" stroke-linecap="round" stroke-dasharray="78 29" transform="rotate(-35 50 50)"></circle><g class="orb"><circle cx="50" cy="50" r="30" fill="none" stroke="#ecefe5" stroke-width="5" stroke-linecap="round" stroke-dasharray="150 39" transform="rotate(70 50 50)"></circle><circle cx="50" cy="20" r="5.6" fill="#e1b052"></circle></g><circle cx="50" cy="50" r="7" fill="#ecefe5"></circle></svg>
       NeoRouter
     </a>
-    <div class="links"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#setup">Setup</a><a href="downloads.html">Downloads</a><a href="/status">Status</a></div>
-    <div class="nav-r"><a class="hide-m" href="https://github.com/NeoLabs-Systems/NeoRouter" style="padding:9px 12px">GitHub</a><a class="btn btn-p signin" href="/app">Sign in</a></div>
+    <div class="links" id="links"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#setup">Setup</a><a href="downloads.html">Downloads</a><a href="/status" data-server>Status</a><a class="only-m" href="https://github.com/NeoLabs-Systems/NeoRouter">GitHub</a></div>
+    <div class="nav-r"><a class="hide-m" href="https://github.com/NeoLabs-Systems/NeoRouter" style="padding:9px 12px">GitHub</a><a class="btn btn-p" href="/app" data-server>Sign in</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16"></path><path d="M4 16h16"></path></svg></button></div>
   </div>
 </nav>
 
@@ -247,14 +248,15 @@
 <footer><div class="wrap fgrid">
   <div style="max-width:320px;display:flex;flex-direction:column;gap:10px"><span style="color:var(--ink);font-weight:500">NeoRouter</span><span style="line-height:1.6">All your AI accounts behind one key, free models first. Open source under AGPL-3.0, on your own server.</span><span>© 2026 NeoLabs</span></div>
   <div class="fcols">
-    <nav aria-label="Product"><span>Product</span><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="downloads.html">Downloads</a><a href="/status">Status</a></nav>
-    <nav aria-label="Resources"><span>Resources</span><a href="https://github.com/NeoLabs-Systems/NeoRouter#-install">Install</a><a href="api/">API reference</a><a href="https://github.com/NeoLabs-Systems/NeoRouter">GitHub</a></nav>
+    <nav aria-label="Product"><span>Product</span><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="downloads.html">Downloads</a><a href="/status" data-server>Status</a></nav>
+    <nav aria-label="Resources"><span>Resources</span><a href="https://github.com/NeoLabs-Systems/NeoRouter#-install">Install</a><a href="api">API reference</a><a href="https://github.com/NeoLabs-Systems/NeoRouter">GitHub</a></nav>
     <nav aria-label="Trust"><span>Trust</span><a href="https://github.com/NeoLabs-Systems/NeoRouter/blob/main/SECURITY.md">Security</a><a href="https://github.com/NeoLabs-Systems/NeoRouter/blob/main/LICENSE">AGPL-3.0 license</a><a href="https://discord.gg/f59rg2RwUT">Community</a></nav>
   </div>
 </div></footer>
 
+<script src="js/site.js"></script>
 <script src="js/vendor/anime.umd.min.js"></script>
 <script src="js/home.js"></script>
-<script src="/js/cookie-notice.js" defer></script>
+<script src="js/cookie-notice.js" defer></script>
 </body>
 </html>

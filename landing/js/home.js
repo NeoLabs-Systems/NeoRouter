@@ -26,16 +26,6 @@
   }
   readTheme();
 
-  /* ---------- nav ---------- */
-  const nav = $('#nav');
-  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 20), { passive: true });
-
-  // GitHub Pages hosts the page without the app behind it
-  if (location.hostname.includes('github.io')) {
-    $$('a.signin').forEach((a) => { a.style.display = 'none'; });
-    $$('a[data-start]').forEach((a) => { a.href = 'https://github.com/NeoLabs-Systems/NeoRouter#-install'; });
-  }
-
   /* ---------- install command ---------- */
   const copyBtn = $('#copy');
   copyBtn.addEventListener('click', async () => {

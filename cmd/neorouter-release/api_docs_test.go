@@ -97,7 +97,7 @@ func TestAPIDocsWritesMarkdownAndPage(t *testing.T) {
 	for _, want := range []string{
 		"<!doctype html>\n<html lang=\"en\">",
 		`<link rel="alternate" type="text/markdown" href="index.md">`,
-		`<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=IBM+Plex+Mono:wght@450;500&family=Inter:wght@440;600&display=swap" rel="stylesheet">`,
+		`src: url("../fonts/geist-variable-latin.woff")`,
 		"--gold: #b07d2b;",
 		`<p class="agents">Reading this as an agent? Fetch <a href="index.md">index.md</a> for plain Markdown.`,
 		"</main>\n</body>\n</html>\n",
