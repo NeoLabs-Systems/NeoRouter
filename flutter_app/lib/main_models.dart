@@ -101,6 +101,7 @@ class _ModelsScreenState extends State<ModelsScreen> {
   List<CapabilitySummary> _capabilities = <CapabilitySummary>[];
   String _capability = 'chat';
   List<CatalogModel> _models = <CatalogModel>[];
+  int _loadGeneration = 0;
   bool _loading = true;
   String? _error;
   String _query = '';
@@ -114,19 +115,29 @@ class _ModelsScreenState extends State<ModelsScreen> {
     _load();
   }
 
+  bool _isCurrentLoad(int load) => mounted && load == _loadGeneration;
+
   Future<void> _load() async {
-    setState(() => _error = null);
+    if (!mounted) return;
+    final load = ++_loadGeneration;
+    final capability = _capability;
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
     try {
       final api = widget.controller.api;
-      final results = await Future.wait(<Future<Object>>[api.capabilities(), api.models(capability: _capability)]);
+      final results = await Future.wait(<Future<Object>>[api.capabilities(), api.models(capability: capability)]);
+      // Older loads can finish after the user has switched tabs or left.
+      if (!_isCurrentLoad(load)) return;
       setState(() {
         _capabilities = results[0] as List<CapabilitySummary>;
         _models = results[1] as List<CatalogModel>;
       });
     } catch (error) {
-      setState(() => _error = '$error');
+      if (_isCurrentLoad(load)) setState(() => _error = '$error');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (_isCurrentLoad(load)) setState(() => _loading = false);
     }
   }
 
@@ -136,7 +147,6 @@ class _ModelsScreenState extends State<ModelsScreen> {
       _provider = null;
       _filter = _Filter.all;
       _shown = _pageSize;
-      _loading = true;
     });
     _load();
   }
