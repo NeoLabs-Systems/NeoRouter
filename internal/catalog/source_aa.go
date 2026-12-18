@@ -108,10 +108,10 @@ func (s *artificialAnalysisSource) fetchList(ctx context.Context, path, apiKey s
 		}
 		items = append(items, data.Data...)
 		if !data.Pagination.HasMore {
-			break
+			return items, nil
 		}
 	}
-	return items, nil
+	return nil, fmt.Errorf("Artificial Analysis (%s) exceeds the %d-page safety limit; keeping the previous snapshot", listPath, aaMaxPages)
 }
 
 // fetch reads the language model list on top of what was already known.
