@@ -2,7 +2,8 @@
   'use strict';
   const labels = { operational: 'Working', degraded: 'Partly working', unavailable: 'Down', unknown: 'Unknown' };
   const titles = { operational: 'Everything is working.', degraded: 'Something needs attention.', unavailable: 'NeoRouter is down.', unknown: 'No status right now.' };
-  let timer;
+  const requestTimeoutMs = 10_000;
+  const refreshIntervalMs = 60_000;
   let first = true;
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -42,12 +43,24 @@
     });
     chart.setAttribute('aria-label', hours.length ? '48 hours of hourly status samples. Grey bars indicate no data.' : 'No status history available.');
   }
-  function refresh() {
-    fetch('/api/public/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
-      .then(function (response) { if (!response.ok) throw new Error('Status unavailable'); return response.json(); })
-      .then(render)
-      .catch(function () { render({ status: 'unknown', note: 'This page could not reach the server. It tries again every minute.' }); })
-      .finally(function () { clearTimeout(timer); timer = setTimeout(refresh, 60000); });
+  async function refresh() {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), requestTimeoutMs);
+    try {
+      const response = await fetch('/api/public/status', {
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Status unavailable');
+      render(await response.json());
+    } catch {
+      render({ status: 'unknown', note: 'This page could not reach the server. It tries again every minute.' });
+    } finally {
+      clearTimeout(deadline);
+      // Start the next interval only after this request and its body finish.
+      setTimeout(refresh, refreshIntervalMs);
+    }
   }
   refresh();
 }());
