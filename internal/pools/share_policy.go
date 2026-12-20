@@ -291,6 +291,12 @@ type Admission struct {
 	released bool
 }
 
+func (s *Service) releaseInflight(linkID string) {
+	s.shareMu.Lock()
+	s.inflight[linkID] = maxInt64(0, s.inflight[linkID]-1)
+	s.shareMu.Unlock()
+}
+
 // Release ends the request. served false means nothing here could answer it, so
 // it is not counted against the day's share.
 func (a *Admission) Release(served bool) {
@@ -355,6 +361,7 @@ func (s *Service) Admit(ctx context.Context, key *routerkeys.Row, now int64) (*A
 		s.inflight[link.ID]++
 		s.shareMu.Unlock()
 		if err := s.trafficAdd(ctx, link.ID, "given", 1, 0, now); err != nil {
+			s.releaseInflight(link.ID)
 			return nil, err
 		}
 		return &Admission{Reserve: caps.Reserve, PoolID: link.PoolID, Headers: http.Header{}, service: s, linkID: link.ID}, nil
@@ -375,6 +382,7 @@ func (s *Service) Admit(ctx context.Context, key *routerkeys.Row, now int64) (*A
 	s.inflight[link.ID] = running + 1
 	s.shareMu.Unlock()
 	if err := s.trafficAdd(ctx, link.ID, "given", 1, 0, now); err != nil {
+		s.releaseInflight(link.ID)
 		return nil, err
 	}
 	headers := http.Header{}

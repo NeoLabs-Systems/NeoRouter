@@ -115,10 +115,12 @@ func parsePricing(raw map[string]any) price {
 		if jsString(pricing["unit"]) == "token" {
 			unit = "token"
 		}
-		prompt := ToNumber(firstNonNull(pricing["prompt"], pricing["input"], pricing["input_tokens"], pricing["input_per_m"]))
-		completion := ToNumber(firstNonNull(pricing["completion"], pricing["output"], pricing["output_tokens"], pricing["output_per_m"]))
+		prompt := ToNumber(firstNonNull(pricing["prompt"], pricing["input"], pricing["input_tokens"]))
+		completion := ToNumber(firstNonNull(pricing["completion"], pricing["output"], pricing["output_tokens"]))
 		// CoralBricks lists USD per million tokens (input_per_m, output_per_m).
-		if pricing["input_per_m"] != nil && pricing["output_per_m"] != nil {
+		if prompt == nil && completion == nil && pricing["input_per_m"] != nil && pricing["output_per_m"] != nil {
+			prompt = ToNumber(pricing["input_per_m"])
+			completion = ToNumber(pricing["output_per_m"])
 			unit = "million"
 		}
 		// A negative price ("-1") marks a dynamic price only known after the

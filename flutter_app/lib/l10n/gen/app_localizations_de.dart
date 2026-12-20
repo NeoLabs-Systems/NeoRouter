@@ -4784,7 +4784,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get poolUnlimitedOnHint =>
-      'Kein Tagesanteil und nichts für Sie zurückgehalten: Partner nutzen alles, was Ihre geteilten Verbindungen hergeben. Ihre eigenen Anfragen haben weiter Vorrang.';
+      'Kein Tagesanteil und nichts für Sie zurückgehalten: Partner nutzen alles, was Ihre geteilten Verbindungen hergeben.';
 
   @override
   String get poolUnlimitedConfirmTitle => 'Ohne Limits teilen?';

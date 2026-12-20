@@ -47,7 +47,7 @@ type envCommand struct {
 
 // parseEnvCommand validates before the caller can initialize an install.
 func parseEnvCommand(args []string) (envCommand, error) {
-	if len(args) == 0 {
+	if len(args) == 0 || (len(args) == 1 && args[0] == "--details") {
 		return envCommand{}, nil
 	}
 	cmd := envCommand{action: strings.ToLower(strings.TrimSpace(args[0]))}
@@ -80,7 +80,7 @@ func parseEnvCommand(args []string) (envCommand, error) {
 	}
 	cmd.key = params[0]
 	// get reads whatever the file holds, including a hand-edited unusual name;
-	// writing one is refused.
+	// writing or removing one is validated before creating an install.
 	if cmd.action != "get" {
 		if err := validateEnvKey(cmd.key); err != nil {
 			return envCommand{}, inputError(err.Error())
