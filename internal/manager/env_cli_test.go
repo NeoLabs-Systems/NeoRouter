@@ -53,3 +53,12 @@ func TestEnvSetPreservesLiteralMultiWordValues(t *testing.T) {
 		t.Fatalf("env get = %q, err = %v", got, err)
 	}
 }
+
+func TestEnvGetReadsAHandEditedName(t *testing.T) {
+	s := newTestSetup(t)
+	writeFile(t, filepath.Join(s.env["NEOROUTER_HOME"], ".env"), "MY-NAME=saved\n", 0o600)
+	got, err := runCLI(t, s, "env", "get", "MY-NAME")
+	if err != nil || strings.TrimSpace(got) != "saved" {
+		t.Fatalf("env get = %q, err = %v", got, err)
+	}
+}

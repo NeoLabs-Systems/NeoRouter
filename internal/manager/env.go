@@ -79,8 +79,12 @@ func parseEnvCommand(args []string) (envCommand, error) {
 		return envCommand{}, inputError("Usage: neorouter env [list|get|set|unset] ...")
 	}
 	cmd.key = params[0]
-	if err := validateEnvKey(cmd.key); err != nil {
-		return envCommand{}, inputError(err.Error())
+	// get reads whatever the file holds, including a hand-edited unusual name;
+	// writing one is refused.
+	if cmd.action != "get" {
+		if err := validateEnvKey(cmd.key); err != nil {
+			return envCommand{}, inputError(err.Error())
+		}
 	}
 	return cmd, nil
 }
