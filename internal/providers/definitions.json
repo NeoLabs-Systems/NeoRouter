@@ -888,33 +888,6 @@
     "fields": [],
     "headers": {},
     "models": {
-      "static": [
-        {
-          "id": "deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash",
-          "context_length": 1000000
-        },
-        {
-          "id": "amazon-ergo-1.0",
-          "name": "Amazon Ergo 1.0",
-          "context_length": 1000000
-        },
-        {
-          "id": "deepseek-v4.1-flash-abliterated",
-          "name": "DeepSeek V4.1 Flash Abliterated",
-          "context_length": 1000000
-        },
-        {
-          "id": "qwen4-35b-a3b",
-          "name": "Qwen4 35B A3B",
-          "context_length": 1000000
-        },
-        {
-          "id": "qwen4-35b-a3b-abliterated",
-          "name": "Qwen4 35B A3B Abliterated",
-          "context_length": 1000000
-        }
-      ],
       "extraPaths": [],
       "optIn": []
     },
@@ -967,8 +940,7 @@
       "jurisdiction": "us",
       "policyUrl": "https://coralbricks.ai/privacy",
       "notes": "No training on prompts or completions. Content is kept up to 30 days unless the organisation turns on Zero Data Retention in the dashboard. Requests may run in the US, EU or India; SOC 2 Type II is in progress."
-    },
-    "validate": false
+    }
   },
   {
     "id": "cloudflare",
