@@ -11,6 +11,7 @@ import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
 import 'src/capabilities.dart';
+import 'src/key_money_limits.dart';
 import 'src/models.dart';
 
 enum _ConnectStep { code, loading, ask, approved, denied, failed }
@@ -103,6 +104,13 @@ class _ConnectAppScreenState extends State<ConnectAppScreen> {
       setState(() => _error = t.pickOneKind);
       return;
     }
+    final KeyMoneyLimits money;
+    try {
+      money = KeyMoneyLimits.parse(paid: approve && _paid, budget: _budget.text, maxPrice: _maxPrice.text);
+    } on InvalidKeyMoneyLimit catch (error) {
+      setState(() => _error = t.keyInvalidMoneyLimit(error.field == KeyMoneyField.budget ? t.keyBudgetTitle : t.keyMaxPriceTitle));
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -117,12 +125,12 @@ class _ConnectAppScreenState extends State<ConnectAppScreen> {
                 'allowFree': _free,
                 'allowPlan': _plan,
                 'allowPaid': _paid,
-                'budgetUsd': _paid ? double.tryParse(_budget.text.trim().replaceAll(',', '.')) : null,
+                'budgetUsd': money.budget,
                 'budgetPeriod': _period,
                 'rpmLimit': int.tryParse(_rpm.text.trim()),
                 'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
                 'tokenPeriod': _tokenPeriod,
-                'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+                'maxPricePerMillion': money.maxPrice,
                 'minPrivacyScore': _minPrivacy,
               }
             : null,

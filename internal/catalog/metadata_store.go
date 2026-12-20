@@ -45,7 +45,7 @@ func (m *Metadata) RecomputeCanonical(ctx context.Context, canonical string) err
 	// connection and wait for the lock.
 	rows, err := m.db.R.QueryContext(ctx, `SELECT model_id, capability FROM models WHERE canonical_id = ? LIMIT 5`, canonical)
 	if err != nil {
-		return nil
+		return fmt.Errorf("catalog: read models for canonical %q: %w", canonical, err)
 	}
 	ids := []string{}
 	capability := "chat"
@@ -54,7 +54,7 @@ func (m *Metadata) RecomputeCanonical(ctx context.Context, canonical string) err
 		var kind string
 		if err := rows.Scan(&modelID, &kind); err != nil {
 			rows.Close()
-			return nil
+			return fmt.Errorf("catalog: scan model for canonical %q: %w", canonical, err)
 		}
 		if len(ids) == 0 {
 			capability = kind
@@ -62,6 +62,9 @@ func (m *Metadata) RecomputeCanonical(ctx context.Context, canonical string) err
 		ids = append(ids, modelID)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("catalog: finish model scan for canonical %q: %w", canonical, err)
+	}
 	var record Record
 	m.withView(func(v *metadataView) {
 		record = m.computeCanonical(v, canonical, ids, capability)

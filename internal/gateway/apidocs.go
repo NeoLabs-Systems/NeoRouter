@@ -25,7 +25,8 @@ OpenAI-style embeddings, images, speech, transcription, moderation, video,
 web search and weather. It routes each request to one of the providers its owner has
 connected and falls back to another model when one fails.
 
-- Base URL: §{{base}}§
+- OpenAI SDK base URL: §{{base}}§
+- Anthropic SDK base URL: §{{origin}}§ (the SDK adds §/v1§)
 - Model kinds on this server: {{kinds}}
 - This document: §GET {{origin}}/api/docs§ (Markdown)
 {{placeholder}}
@@ -33,7 +34,7 @@ connected and falls back to another model when one fails.
 
 1. Get a router key (§nrt_…§): create one in the web app at §{{origin}}/app/§
    (Keys), or let your app ask for one with OAuth (see "Getting a key from an app").
-2. Point any OpenAI or Anthropic SDK at §{{base}}§ with that key.
+2. Configure your SDK with the base URL above for that client and use the router key.
 3. Use §"model": "auto"§ unless you need a specific model.
 4. Stream whenever your app can (§"stream": true§). See "Use streaming".
 

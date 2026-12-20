@@ -230,6 +230,42 @@ func TestWorkBuddyValidateReadsTheAnswer(t *testing.T) {
 	}
 }
 
+// TestWorkBuddyValidateAcceptsAReasoningOnlyAnswer is the live behaviour every
+// WorkBuddy model shows: the host bills its thinking against max_tokens, so a
+// small budget comes back as reasoning_content only, with finish_reason
+// "length". That is a good key, not an unknown one — reading it as unknown put
+// a working connection in status "error" on every scheduled key check.
+func TestWorkBuddyValidateAcceptsAReasoningOnlyAnswer(t *testing.T) {
+	upstream := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		chatSSE(w, []string{
+			`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"hy4flash-free","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""},"finish_reason":""}]}`,
+			`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"hy4flash-free","choices":[{"index":0,"delta":{"content":"","reasoning_content":"The user sent ping"},"finish_reason":""}]}`,
+			`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"hy4flash-free","choices":[{"index":0,"delta":{"content":""},"finish_reason":"length"}],"usage":{"prompt_tokens":59,"completion_tokens":64,"total_tokens":123}}`,
+		}, true)
+	})
+	adapter := workBuddyAdapter(t, upstream.url())
+	verdict, err := adapter.Validate(context.Background())
+	if err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if verdict.Status != providers.ValidationHealthy {
+		t.Fatalf("verdict = %v %v, want healthy: a reasoning-only answer proves the key", verdict.Status, verdict.Message)
+	}
+
+	// A real auth refusal is still a bad key.
+	refusing := newChatProvider(t, func(w http.ResponseWriter, r *http.Request, call chatCall) {
+		chatJSON(w, http.StatusUnauthorized, `{"message":"invalid_secret"}`)
+	})
+	refused := workBuddyAdapter(t, refusing.url())
+	verdict, err = refused.Validate(context.Background())
+	if err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if verdict.Status != providers.ValidationInvalid {
+		t.Fatalf("verdict = %v, want invalid", verdict.Status)
+	}
+}
+
 func TestWorkBuddyStreamOutlivesTheCallTimeout(t *testing.T) {
 	// A stream is bounded by the caller's context, not the upstream timeout, so
 	// a long answer is never cut off while it is still arriving.

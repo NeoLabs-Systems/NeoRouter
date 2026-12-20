@@ -537,6 +537,7 @@ class _RequestListState extends State<_RequestList> {
   String? _error;
   String? _status;
   String? _open;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -545,14 +546,20 @@ class _RequestListState extends State<_RequestList> {
   }
 
   Future<void> _load() async {
-    setState(() => _error = null);
+    final generation = ++_loadGeneration;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final logs = await widget.controller.api.logs(limit: 200, status: _status, keyIds: widget.keyIds);
+      if (!mounted || generation != _loadGeneration) return;
       setState(() => _logs = logs);
     } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() => _error = '$error');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _loadGeneration) setState(() => _loading = false);
     }
   }
 

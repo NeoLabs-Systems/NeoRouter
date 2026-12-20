@@ -3,6 +3,7 @@ package routing
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -127,10 +128,7 @@ func (f *liveFeed) state(userID string) *liveUser {
 }
 
 // push appends an event and wakes long polls.
-func (f *liveFeed) push(userID string, event LiveEvent) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	state := f.state(userID)
+func (f *liveFeed) pushLocked(state *liveUser, event LiveEvent) {
 	state.seq++
 	event.Seq = state.seq
 	event.At = time.Now().UnixMilli()
@@ -150,54 +148,50 @@ func (s *Service) LiveStarted(userID, id, key, task string) {
 		request.Task = &task
 	}
 	s.live.mu.Lock()
-	s.live.state(userID).inFlight[id] = request
-	s.live.mu.Unlock()
-	s.live.push(userID, LiveEvent{Type: "start", ID: id, Key: key, Task: task})
+	defer s.live.mu.Unlock()
+	state := s.live.state(userID)
+	state.inFlight[id] = request
+	s.live.pushLocked(state, LiveEvent{Type: "start", ID: id, Key: key, Task: task})
 }
 
 // LiveAttempt notes that an attempt went to a connection.
 func (s *Service) LiveAttempt(userID, id, slug, model string) {
 	s.live.mu.Lock()
-	if state, ok := s.live.users[userID]; ok {
-		if request, ok := state.inFlight[id]; ok {
-			request.Attempts = append(request.Attempts, LiveAttempt{Slug: slug, Model: model, State: "running"})
-		}
+	defer s.live.mu.Unlock()
+	state := s.live.state(userID)
+	if request := state.inFlight[id]; request != nil {
+		request.Attempts = append(request.Attempts, LiveAttempt{Slug: slug, Model: model, State: "running"})
 	}
-	s.live.mu.Unlock()
-	s.live.push(userID, LiveEvent{Type: "attempt", ID: id, Slug: slug, Model: model})
+	s.live.pushLocked(state, LiveEvent{Type: "attempt", ID: id, Slug: slug, Model: model})
 }
 
 // LiveFailed notes that a provider failed an attempt.
 func (s *Service) LiveFailed(userID, id, slug string) {
 	s.live.mu.Lock()
-	if state, ok := s.live.users[userID]; ok {
-		if request, ok := state.inFlight[id]; ok {
-			for i := range request.Attempts {
-				attempt := &request.Attempts[i]
-				if attempt.Slug == slug && attempt.State == "running" {
-					attempt.State = "failed"
-					break
-				}
+	defer s.live.mu.Unlock()
+	state := s.live.state(userID)
+	if request := state.inFlight[id]; request != nil {
+		for i := range request.Attempts {
+			attempt := &request.Attempts[i]
+			if attempt.Slug == slug && attempt.State == "running" {
+				attempt.State = "failed"
+				break
 			}
 		}
 	}
-	s.live.mu.Unlock()
-	s.live.push(userID, LiveEvent{Type: "fail", ID: id, Slug: slug})
+	s.live.pushLocked(state, LiveEvent{Type: "fail", ID: id, Slug: slug})
 }
 
 // LiveFinished notes that a request ended.
 func (s *Service) LiveFinished(userID, id string, success bool, model string) {
 	s.live.mu.Lock()
+	defer s.live.mu.Unlock()
 	state, ok := s.live.users[userID]
-	if ok {
-		delete(state.inFlight, id)
-	}
-	s.live.mu.Unlock()
-	// A request that ended without saying so does not push.
 	if !ok {
 		return
 	}
-	s.live.push(userID, LiveEvent{Type: "done", ID: id, Success: &success, Model: model})
+	delete(state.inFlight, id)
+	s.live.pushLocked(state, LiveEvent{Type: "done", ID: id, Success: &success, Model: model})
 }
 
 // ReadLive returns the events after since. When there are none yet, it waits up
@@ -214,19 +208,7 @@ func (s *Service) ReadLive(ctx context.Context, userID string, since int64, wait
 			delete(state.inFlight, id)
 		}
 	}
-	oldest := state.seq + 1
-	if len(state.events) > 0 {
-		oldest = state.events[0].Seq
-	}
-	if since == 0 || since < oldest-1 || since > state.seq {
-		result := LiveRead{Seq: state.seq, Snapshot: true, InFlight: []LiveRequest{}, Events: []LiveEvent{}}
-		for _, request := range state.inFlight {
-			result.InFlight = append(result.InFlight, *request)
-		}
-		s.live.mu.Unlock()
-		return result
-	}
-	if since == state.seq && wait > 0 {
+	if since != 0 && since == state.seq && wait > 0 {
 		changed := state.changed
 		s.live.mu.Unlock()
 		timer := time.NewTimer(wait)
@@ -238,6 +220,20 @@ func (s *Service) ReadLive(ctx context.Context, userID string, since int64, wait
 		}
 		s.live.mu.Lock()
 		state = s.live.state(userID)
+	}
+	oldest := state.seq + 1
+	if len(state.events) > 0 {
+		oldest = state.events[0].Seq
+	}
+	if since == 0 || since < oldest-1 || since > state.seq {
+		result := LiveRead{Seq: state.seq, Snapshot: true, InFlight: []LiveRequest{}, Events: []LiveEvent{}}
+		for _, request := range state.inFlight {
+			snapshot := *request
+			snapshot.Attempts = slices.Clone(request.Attempts)
+			result.InFlight = append(result.InFlight, snapshot)
+		}
+		s.live.mu.Unlock()
+		return result
 	}
 	result := LiveRead{Seq: state.seq, Events: []LiveEvent{}}
 	for _, event := range state.events {

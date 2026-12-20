@@ -68,7 +68,10 @@ The installer follows the stable channel. For beta, prefix the command with `NEO
 
 **Coming from the Node.js version?** Run `neorouter update`, or the installer again. Your data in `~/.neorouter` is backed up first and kept: accounts, router keys and provider keys carry over. Going back to Node.js needs that backup: Node cannot read what the new server writes, so restore it with `neorouter restore <backup>` (`neorouter backup list` shows the names) before starting the old version.
 
-Then open **http://localhost:4600/app**. The first account you create becomes the administrator. Add a provider, create a router key, and point any OpenAI or Anthropic SDK at `http://localhost:4600/v1`.
+Then open **http://localhost:4600/app**. The first account you create becomes the administrator. Add a provider and create a router key.
+
+- **OpenAI SDK:** use `http://localhost:4600/v1` as the base URL.
+- **Anthropic SDK / Claude Code:** use `http://localhost:4600` without `/v1`. The client adds it.
 
 ```python
 from openai import OpenAI

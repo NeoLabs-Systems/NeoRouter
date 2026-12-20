@@ -454,9 +454,10 @@ func runAttempt(ctx context.Context, entry *routing.Entry, adapter providers.Ada
 	if wantsJSON && len(accumulator.ToolCalls) == 0 {
 		// A JSON answer is read by a program, which can do nothing with half of
 		// one, so it is read whole before it is committed: a model that answers
-		// with prose or nothing usable is replaced like one that failed.
+		// with prose or nothing usable is replaced like one that failed. It
+		// is still uncommitted, so keep the same attempt deadline in force.
 		for {
-			chunk, err := reader.next(nil, "")
+			chunk, err := reader.next(firstAnswer.C, "No complete JSON answer before the upstream timeout.")
 			if err != nil {
 				reader.close()
 				return nil, restartable(err)
