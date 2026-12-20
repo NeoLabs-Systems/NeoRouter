@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,15 +11,14 @@ import (
 )
 
 func TestArtificialAnalysisRecordsReadTheCurrentResponseShape(t *testing.T) {
-	item := aaItem{
-		ID: "id-1", Slug: "claude-sonnet-5-5-medium", Name: "Claude Sonnet 5.5", ReleaseDate: "2026-09-28",
-		Evaluations: map[string]any{
-			"artificial_analysis_intelligence_index": 30.8,
-			"artificial_analysis_coding_index":       nil,
-		},
+	var item aaItem
+	err := json.Unmarshal([]byte(`{"id":"id-1","slug":"claude-sonnet-5-5-medium","name":"Claude Sonnet 5.5","release_date":"2026-09-28",
+		"evaluations":{"artificial_analysis_intelligence_index":30.8,"artificial_analysis_coding_index":null},
+		"performance":{"median_output_tokens_per_second":10,"median_time_to_first_token_seconds":99},
+		"performance_v3":{"mean_output_tokens_per_second":62,"mean_time_to_first_token_seconds":3.45,"mean_time_to_first_answer_token_seconds":79.11}}`), &item)
+	if err != nil {
+		t.Fatal(err)
 	}
-	item.Performance.MedianOutputTokensPerSecond = 88.82
-	item.Performance.MedianTimeToFirstTokenSeconds = 1.47
 	record := toArtificialAnalysisFact(item)
 	if record.ID != "id-1" || record.Slug != "claude-sonnet-5-5-medium" || record.Name != "Claude Sonnet 5.5" {
 		t.Fatalf("identity = %+v", record)
@@ -29,11 +29,11 @@ func TestArtificialAnalysisRecordsReadTheCurrentResponseShape(t *testing.T) {
 	if len(record.Benchmarks) != 0 {
 		t.Errorf("benchmarks = %v, want none", record.Benchmarks)
 	}
-	if record.OutputTps == nil || *record.OutputTps != 88.82 {
-		t.Errorf("outputTps = %v, want 88.82", record.OutputTps)
+	if record.OutputTps == nil || *record.OutputTps != 62 {
+		t.Errorf("outputTps = %v, want 62", record.OutputTps)
 	}
-	if record.TtftSeconds == nil || *record.TtftSeconds != 1.47 {
-		t.Errorf("ttftSeconds = %v, want 1.47", record.TtftSeconds)
+	if record.TtftSeconds == nil || *record.TtftSeconds != 3.45 {
+		t.Errorf("ttftSeconds = %v, want 3.45", record.TtftSeconds)
 	}
 	if record.ReleaseDate != "2026-09-28" {
 		t.Errorf("releaseDate = %q", record.ReleaseDate)

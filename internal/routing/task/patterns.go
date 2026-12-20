@@ -2,6 +2,7 @@ package task
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -26,6 +27,7 @@ func (p textPattern) count(s string) int { return len(p.re.FindAllStringIndex(s,
 // wordAlt is one alternative of a words() pattern.
 type wordAlt struct {
 	whole bool // the source ended with $: the word must end there
+	group int
 }
 
 // wordPattern is the words(...) helper: a case-insensitive whole-word match of
@@ -46,19 +48,23 @@ type wordPattern struct {
 func words(patterns ...string) *wordPattern {
 	alts := make([]wordAlt, 0, len(patterns))
 	parts := make([]string, 0, len(patterns))
-	for _, pattern := range patterns {
+	for i, pattern := range patterns {
 		alt := wordAlt{}
 		if strings.HasSuffix(pattern, "$") {
 			alt.whole = true
 			pattern = strings.TrimSuffix(pattern, "$")
 		}
 		alts = append(alts, alt)
-		// Each alternative is wrapped in a non-capturing group; the group
-		// index identifies which alternative matched.
-		parts = append(parts, "(?:"+pattern+")")
+		// Capture each alternative separately so the trailing-boundary rule
+		// belongs to the matched alternative, even with internal groups.
+		parts = append(parts, "(?P<word"+strconv.Itoa(i)+">"+pattern+")")
 	}
-	expr := `(?i)(^|[^\p{L}])` + "(" + strings.Join(parts, "|") + ")"
-	return &wordPattern{re: regexp.MustCompile(expr), alts: alts}
+	expr := `(?i)(^|[^\p{L}])` + "(?:" + strings.Join(parts, "|") + ")"
+	re := regexp.MustCompile(expr)
+	for i := range alts {
+		alts[i].group = re.SubexpIndex("word" + strconv.Itoa(i))
+	}
+	return &wordPattern{re: re, alts: alts}
 }
 
 // matches walks every match, calling fn with the alternative index, the
@@ -67,8 +73,8 @@ func words(patterns ...string) *wordPattern {
 func (w *wordPattern) matches(text string, fn func(alt int, word string, end int) bool) {
 	for _, loc := range w.re.FindAllStringSubmatchIndex(text, -1) {
 		alt, start, end := -1, -1, -1
-		for i := range w.alts {
-			group := i + 2 // group 1 is the separator
+		for i, candidate := range w.alts {
+			group := candidate.group
 			if 2*group+1 < len(loc) && loc[2*group] >= 0 {
 				alt, start, end = i, loc[2*group], loc[2*group+1]
 				break
@@ -99,17 +105,12 @@ func (w *wordPattern) test(text string) bool {
 // findIndex is where the first match starts (the word itself, not the
 // separator), or -1.
 func (w *wordPattern) findIndex(text string) int {
-	loc := w.re.FindStringSubmatchIndex(text)
-	if loc == nil {
-		return -1
-	}
-	for i := range w.alts {
-		group := i + 2
-		if 2*group+1 < len(loc) && loc[2*group] >= 0 {
-			return loc[2*group]
-		}
-	}
-	return -1
+	first := -1
+	w.matches(text, func(_ int, word string, end int) bool {
+		first = end - len(word)
+		return false
+	})
+	return first
 }
 
 // hits is signals.hits: how many different words of the pattern a text uses

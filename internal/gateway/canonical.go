@@ -11,7 +11,6 @@ import (
 	"math"
 	"strings"
 	"time"
-	"unicode/utf16"
 )
 
 // passthroughFields are the request fields every dialect sends upstream as they
@@ -160,12 +159,14 @@ func EstimateInputTokens(request *Obj) int {
 
 // utf16Len is the length in UTF-16 code units.
 func utf16Len(text string) int {
+	units := 0
 	for _, r := range text {
+		units++
 		if r > 0xFFFF {
-			return len(utf16.Encode([]rune(text)))
+			units++
 		}
 	}
-	return len(text)
+	return units
 }
 
 // NormalizeUsage is normalizeUsage: every provider's usage block reduced to the

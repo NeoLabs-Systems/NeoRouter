@@ -1,6 +1,7 @@
 package routing
 
 import (
+	"container/list"
 	"crypto/sha256"
 	"encoding/hex"
 	"sync"
@@ -11,18 +12,19 @@ import (
 // provider's prompt cache keeps hitting. Only a digest of the session is kept,
 // in memory.
 type affinityEntry struct {
+	key string
 	ref int64
 	at  int64
 }
 
 type affinityStore struct {
 	mu       sync.Mutex
-	sessions map[string]affinityEntry
-	order    []string
+	sessions map[string]*list.Element
+	order    list.List
 }
 
 func newAffinityStore() *affinityStore {
-	return &affinityStore{sessions: map[string]affinityEntry{}}
+	return &affinityStore{sessions: map[string]*list.Element{}}
 }
 
 func affinityDigest(scope, session string) string {
@@ -52,19 +54,23 @@ func (s *Service) RememberAffinity(scope, session string, entry *Entry, now time
 	ttl := cfg.CacheAffinityTTL.Milliseconds()
 	s.affinity.mu.Lock()
 	defer s.affinity.mu.Unlock()
-	for key, value := range s.affinity.sessions {
-		if nowMs-value.at > ttl {
-			delete(s.affinity.sessions, key)
-		}
-	}
 	key := affinityDigest(scope, session)
-	delete(s.affinity.sessions, key)
-	s.affinity.sessions[key] = affinityEntry{ref: entry.Ref, at: nowMs}
-	s.affinity.order = append(s.affinity.order, key)
-	for int64(len(s.affinity.sessions)) > int64(cfg.CacheAffinitySessions) && len(s.affinity.order) > 0 {
-		oldest := s.affinity.order[0]
-		s.affinity.order = s.affinity.order[1:]
-		delete(s.affinity.sessions, oldest)
+	value := affinityEntry{key: key, ref: entry.Ref, at: nowMs}
+	if existing := s.affinity.sessions[key]; existing != nil {
+		existing.Value = value
+		s.affinity.order.MoveToFront(existing)
+	} else {
+		s.affinity.sessions[key] = s.affinity.order.PushFront(value)
+	}
+	// Keep one node per session, and evict the least recently updated
+	// conversation rather than a stale duplicate of a current one.
+	for oldest := s.affinity.order.Back(); oldest != nil; oldest = s.affinity.order.Back() {
+		saved := oldest.Value.(affinityEntry)
+		if len(s.affinity.sessions) <= cfg.CacheAffinitySessions && nowMs-saved.at <= ttl {
+			break
+		}
+		delete(s.affinity.sessions, saved.key)
+		s.affinity.order.Remove(oldest)
 	}
 }
 
@@ -74,17 +80,21 @@ func (s *Service) AffinityRef(scope, session string, now time.Time) *int64 {
 	if session == "" {
 		return nil
 	}
+	ttl := s.routingCfg().CacheAffinityTTL.Milliseconds()
+	key := affinityDigest(scope, session)
 	s.affinity.mu.Lock()
-	hit, ok := s.affinity.sessions[affinityDigest(scope, session)]
-	s.affinity.mu.Unlock()
-	if !ok {
+	defer s.affinity.mu.Unlock()
+	node := s.affinity.sessions[key]
+	if node == nil {
 		return nil
 	}
-	if now.UnixMilli()-hit.at > s.routingCfg().CacheAffinityTTL.Milliseconds() {
+	hit := node.Value.(affinityEntry)
+	if now.UnixMilli()-hit.at > ttl {
+		delete(s.affinity.sessions, key)
+		s.affinity.order.Remove(node)
 		return nil
 	}
-	ref := hit.ref
-	return &ref
+	return &hit.ref
 }
 
 // CacheRates is the recent measured share of input served from cache per model.

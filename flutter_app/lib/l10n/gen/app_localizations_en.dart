@@ -3438,6 +3438,11 @@ class AppL10nEn extends AppL10n {
   String get limitsInvalid => 'Enter a whole number, 1 or more.';
 
   @override
+  String keyInvalidMoneyLimit(String field) {
+    return '$field: Enter a number of 0 or more without thousands separators. Leave blank only for no limit.';
+  }
+
+  @override
   String get providerLimitsChooseConnection =>
       'Choose which connection to edit.';
 

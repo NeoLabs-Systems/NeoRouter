@@ -54,11 +54,19 @@ func (m *Manager) homeActions(facts statusFacts) cli.HomeActions {
 
 // openInBrowser opens url with the desktop's own handler.
 func openInBrowser(url string) error {
-	opener := map[string]string{"darwin": "open", "windows": "explorer"}[Platform()]
-	if opener == "" {
-		opener = "xdg-open"
+	return exec.Command(browserOpener(Platform()), url).Start()
+}
+
+// browserOpener takes the normalized release name returned by Platform.
+func browserOpener(platform string) string {
+	switch platform {
+	case "macos":
+		return "open"
+	case "windows":
+		return "explorer"
+	default:
+		return "xdg-open"
 	}
-	return exec.Command(opener, url).Start()
 }
 
 // cmdVersion prints the installed version and nothing else, so scripts can read

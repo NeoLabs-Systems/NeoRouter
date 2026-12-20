@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+	"time"
 )
 
 // TestQuotaParsers replays every recorded probe answer and requires the same
@@ -71,14 +72,35 @@ func TestMinimaxWindowsKeepsTheTightestModel(t *testing.T) {
 	if len(windows) != 2 {
 		t.Fatalf("windows = %+v", windows)
 	}
-	if windows[0].Metric != "plan_5h" || *windows[0].Remaining != 15 || *windows[0].ResetAt != 1762500100 {
+	if windows[0].Metric != "plan_5h" || *windows[0].Remaining != 15 || windows[0].ResetAt == nil || *windows[0].ResetAt != 1762500100000 {
 		t.Fatalf("5h window = %+v", windows[0])
 	}
-	if windows[1].Metric != "plan_week" || *windows[1].Remaining != 40 {
+	if windows[1].Metric != "plan_week" || *windows[1].Remaining != 40 || windows[1].ResetAt == nil || *windows[1].ResetAt != 1762900100000 {
 		t.Fatalf("week window = %+v", windows[1])
 	}
 	if *windows[0].Limit != 100 {
 		t.Fatalf("limit = %v", *windows[0].Limit)
+	}
+}
+
+func TestMinimaxWindowsKeepFutureResetsInMilliseconds(t *testing.T) {
+	now := time.Unix(1800000000, 0)
+	fiveHoursReset, weeklyReset := now.Add(time.Hour), now.Add(48*time.Hour)
+	windows := minimaxWindows(map[string]any{"model_remains": []any{
+		map[string]any{
+			"model_name":                         "MiniMax-M3",
+			"current_interval_remaining_percent": 15, "end_time": fiveHoursReset.Unix(),
+			"current_weekly_remaining_percent": 40, "weekly_end_time": weeklyReset.Unix(),
+		},
+	}})
+	if len(windows) != 2 {
+		t.Fatalf("windows = %+v", windows)
+	}
+	for i, reset := range []time.Time{fiveHoursReset, weeklyReset} {
+		actual := windows[i].ResetAt
+		if actual == nil || *actual != reset.UnixMilli() || *actual <= now.UnixMilli() {
+			t.Errorf("%s reset = %v, want future reset at %d ms", windows[i].Metric, actual, reset.UnixMilli())
+		}
 	}
 }
 
