@@ -201,7 +201,7 @@
     },
     {
       "url": "canvaskit/canvaskit.js.gz",
-      "hash": "ef0b5ed7",
+      "hash": "07741f48",
       "size": 27528,
       "urlHashed": false
     },
@@ -219,7 +219,7 @@
     },
     {
       "url": "canvaskit/canvaskit.wasm.gz",
-      "hash": "777cbfc0",
+      "hash": "ef1ef2c0",
       "size": 2927996,
       "urlHashed": false
     },
@@ -237,7 +237,7 @@
     },
     {
       "url": "canvaskit/chromium/canvaskit.js.gz",
-      "hash": "41fb2666",
+      "hash": "abde3510",
       "size": 27318,
       "urlHashed": false
     },
@@ -255,7 +255,7 @@
     },
     {
       "url": "canvaskit/chromium/canvaskit.wasm.gz",
-      "hash": "8b3610d6",
+      "hash": "e589d4b5",
       "size": 2075275,
       "urlHashed": false
     },
@@ -273,7 +273,7 @@
     },
     {
       "url": "canvaskit/skwasm.js.gz",
-      "hash": "bd77e1d2",
+      "hash": "90ce7e72",
       "size": 17061,
       "urlHashed": false
     },
@@ -291,7 +291,7 @@
     },
     {
       "url": "canvaskit/skwasm.wasm.gz",
-      "hash": "6a658611",
+      "hash": "221511a9",
       "size": 1544232,
       "urlHashed": false
     },
@@ -309,7 +309,7 @@
     },
     {
       "url": "canvaskit/skwasm_heavy.js.gz",
-      "hash": "3f25fdd3",
+      "hash": "6034e818",
       "size": 17079,
       "urlHashed": false
     },
@@ -327,7 +327,7 @@
     },
     {
       "url": "canvaskit/skwasm_heavy.wasm.gz",
-      "hash": "0b8ac7d5",
+      "hash": "2d2c2c50",
       "size": 2293715,
       "urlHashed": false
     },
@@ -345,7 +345,7 @@
     },
     {
       "url": "canvaskit/webparagraph/canvaskit.js.gz",
-      "hash": "d78f4f92",
+      "hash": "588838ad",
       "size": 24707,
       "urlHashed": false
     },
@@ -363,7 +363,7 @@
     },
     {
       "url": "canvaskit/webparagraph/canvaskit.wasm.gz",
-      "hash": "c45c6cf2",
+      "hash": "151656c4",
       "size": 1413936,
       "urlHashed": false
     },
@@ -381,7 +381,7 @@
     },
     {
       "url": "canvaskit/wimp.js.gz",
-      "hash": "f734e807",
+      "hash": "bc1fd51f",
       "size": 16739,
       "urlHashed": false
     },
@@ -399,7 +399,7 @@
     },
     {
       "url": "canvaskit/wimp.wasm.gz",
-      "hash": "b0878f2d",
+      "hash": "2b828d4f",
       "size": 1454797,
       "urlHashed": false
     },
@@ -423,26 +423,26 @@
     },
     {
       "url": "flutter.js.gz",
-      "hash": "152df0bb",
+      "hash": "84a4479b",
       "size": 5045,
       "urlHashed": false
     },
     {
       "url": "flutter_bootstrap.js",
-      "hash": "bf0222e6",
+      "hash": "04ab2eb0",
       "size": 15607,
       "urlHashed": false
     },
     {
       "url": "flutter_bootstrap.js.br",
-      "hash": "0a661df1",
-      "size": 5199,
+      "hash": "bf015e3d",
+      "size": 5200,
       "urlHashed": false
     },
     {
       "url": "flutter_bootstrap.js.gz",
-      "hash": "e4fce441",
-      "size": 5975,
+      "hash": "5415570a",
+      "size": 5974,
       "urlHashed": false
     },
     {
@@ -453,7 +453,7 @@
     },
     {
       "url": "flutter_service_worker.js.gz",
-      "hash": "80770274",
+      "hash": "e27320ed",
       "size": 382,
       "urlHashed": false
     },
@@ -495,7 +495,7 @@
     },
     {
       "url": "index.html.gz",
-      "hash": "4769bbc6",
+      "hash": "c60fe581",
       "size": 994,
       "urlHashed": false
     },
@@ -537,7 +537,7 @@
     },
     {
       "url": "main.dart.5edc8191.mjs.gz",
-      "hash": "0b3e45e4",
+      "hash": "3eac1fc9",
       "size": 8067,
       "urlHashed": false
     },
@@ -560,10 +560,34 @@
       "urlHashed": true
     },
     {
+      "url": "main.dart.9c6032ae.wasm.br",
+      "hash": "d417c25b",
+      "size": 1402736,
+      "urlHashed": false
+    },
+    {
+      "url": "main.dart.9c6032ae.wasm.gz",
+      "hash": "899d89db",
+      "size": 1835887,
+      "urlHashed": false
+    },
+    {
       "url": "main.dart.b9aa9ee4.js",
       "hash": "b9aa9ee4",
       "size": 5765260,
       "urlHashed": true
+    },
+    {
+      "url": "main.dart.b9aa9ee4.js.br",
+      "hash": "a8317776",
+      "size": 1210264,
+      "urlHashed": false
+    },
+    {
+      "url": "main.dart.b9aa9ee4.js.gz",
+      "hash": "724279f9",
+      "size": 1636600,
+      "urlHashed": false
     },
     {
       "url": "main.dart.c88906e2.js.br",
@@ -591,20 +615,20 @@
     },
     {
       "url": "manifest.json.gz",
-      "hash": "d505131b",
+      "hash": "f797b0d0",
       "size": 313,
       "urlHashed": false
     },
     {
       "url": "precache_manifest.json.br",
-      "hash": "8112d0ea",
-      "size": 1764,
+      "hash": "eab7b59a",
+      "size": 1766,
       "urlHashed": false
     },
     {
       "url": "precache_manifest.json.gz",
-      "hash": "fd1ab25c",
-      "size": 2073,
+      "hash": "848a2f54",
+      "size": 2077,
       "urlHashed": false
     },
     {
@@ -621,7 +645,7 @@
     },
     {
       "url": "version.json.gz",
-      "hash": "37bca35b",
+      "hash": "b2656d19",
       "size": 100,
       "urlHashed": false
     }

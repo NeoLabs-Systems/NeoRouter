@@ -40,8 +40,26 @@ git checkout v1.2.3 && docker compose up -d --build                        # one
 `NEOROUTER_CHANNEL` (`stable` by default) only sets the release channel the image
 reports. Compose also reads it from a `.env` file next to `compose.yaml`.
 
-Or skip the build and use a published image,
-`ghcr.io/neolabs-systems/neorouter`:
+### Use the published image without building
+
+In `compose.yaml`, replace the entire `build:` block under `services.neorouter`
+with this line at the same indentation:
+
+```yaml
+    image: ghcr.io/neolabs-systems/neorouter:latest
+```
+
+Keep the rest of the service and its volume configuration. For an existing
+installation, use the same Compose project name so it reuses your data volume.
+Then, from the directory with `compose.yaml`:
+
+```bash
+docker compose pull neorouter
+docker compose up -d --no-build neorouter
+```
+
+Choose the image tag separately from `NEOROUTER_CHANNEL`, which is only used
+for builds from source:
 
 | Tag | Follows |
 | --- | --- |
@@ -228,7 +246,7 @@ cd flutter_app && flutter build web --release --no-tree-shake-icons --base-href 
 
 ```bash
 git pull && docker compose up -d --build              # built from a checkout
-docker compose pull && docker compose up -d           # published image
+docker compose pull neorouter && docker compose up -d --no-build neorouter  # published image
 ```
 
 The volume is untouched either way. Database changes run at start and cannot be
