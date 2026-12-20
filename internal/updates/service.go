@@ -73,6 +73,16 @@ type Service struct {
 	mu       sync.Mutex
 	last     lastCheck
 	override string
+
+	listMu sync.Mutex
+	list   releaseList
+}
+
+func (s *Service) releaseClient() *release.Client {
+	if s.Releases != nil {
+		return s.Releases
+	}
+	return defaultReleaseClient(s.Version)
 }
 
 func (s *Service) cfg() config.Config {
@@ -183,10 +193,7 @@ func (s *Service) Check(ctx context.Context) Status {
 	if s.BlockedReason() != nil {
 		return s.Status()
 	}
-	client := s.Releases
-	if client == nil {
-		client = defaultReleaseClient(s.Version)
-	}
+	client := s.releaseClient()
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	latest, err := Latest(ctx, client, channel)

@@ -1031,6 +1031,7 @@ S = {
   'limitConcurrentDocumented': ('up to {count}', 'bis {count}'),
   'limitsSectionTitle': ('Limits', 'Limits'),
   'limitsInvalid': ('Enter a whole number, 1 or more.', 'Geben Sie eine ganze Zahl ab 1 ein.'),
+  'keyInvalidMoneyLimit': ('{field}: Enter a number of 0 or more without thousands separators. Leave blank only for no limit.', '{field}: Geben Sie eine Zahl ab 0 ohne Tausendertrennzeichen ein. Nur ein leeres Feld bedeutet kein Limit.'),
   'providerLimitsChooseConnection': ('Choose which connection to edit.', 'Wählen Sie die Verbindung, die Sie bearbeiten möchten.'),
   'trafficLimitsTitle': ('Traffic limits', 'Anfragelimits'),
   'providerTrafficLimitsHint': ('Applies to all models on this connection. Enter a limit to override NeoRouter’s estimate, or leave it blank for automatic limits. Provider restrictions still apply.', 'Gilt für alle Modelle dieser Verbindung. Tragen Sie ein Limit ein, um NeoRouters Schätzung zu überschreiben, oder lassen Sie das Feld für automatische Limits leer. Einschränkungen des Anbieters gelten weiterhin.'),

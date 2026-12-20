@@ -24,6 +24,22 @@ func jsonOr(text *string, fallback json.RawMessage) json.RawMessage {
 	return fallback
 }
 
+// publicConnectionOptions omits custom upstream headers from the ordinary
+// account-data export. They may contain authentication material under any name;
+// the separately confirmed provider-keys export still includes them.
+func publicConnectionOptions(raw string) json.RawMessage {
+	options, ok := parseOrderedObject([]byte(raw))
+	if !ok {
+		return jsonObject
+	}
+	options.remove("headers")
+	encoded, err := options.MarshalJSON()
+	if err != nil {
+		return jsonObject
+	}
+	return encoded
+}
+
 // jsonOrSelf keeps an unparsable value as the string it was, not as null.
 func jsonOrSelf(text string) json.RawMessage {
 	if text != "" && json.Valid([]byte(text)) {

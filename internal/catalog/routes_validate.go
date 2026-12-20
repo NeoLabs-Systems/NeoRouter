@@ -102,6 +102,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 		kind     string
 		min, max *float64
 		integer  bool
+		positive bool
 		enum     []string
 	}{
 		{key: "free", kind: "boolean"},
@@ -109,8 +110,8 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 		{key: "priceCachedIn", kind: "number", min: ptrFloat(0)},
 		{key: "priceCacheWrite", kind: "number", min: ptrFloat(0)},
 		{key: "priceOut", kind: "number", min: ptrFloat(0)},
-		{key: "contextWindow", kind: "number", integer: true},
-		{key: "maxOutput", kind: "number", integer: true},
+		{key: "contextWindow", kind: "number", integer: true, positive: true},
+		{key: "maxOutput", kind: "number", integer: true, positive: true},
 		{key: "tools", kind: "boolean"},
 		{key: "vision", kind: "boolean"},
 		{key: "intelligence", kind: "number", min: ptrFloat(0), max: ptrFloat(1)},
@@ -171,7 +172,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 			if check.max != nil && number > *check.max {
 				return update, invalid(validationIssue{path, "Number must be less than or equal to " + formatNumber(*check.max)})
 			}
-			if check.integer && number <= 0 {
+			if check.positive && number <= 0 {
 				return update, invalid(validationIssue{path, "Number must be greater than 0"})
 			}
 		}
