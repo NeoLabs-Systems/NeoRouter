@@ -522,6 +522,8 @@ class PoolShare {
   int? get tokensPerDay => _int(raw['tokensPerDay']);
   int? get concurrent => _int(raw['concurrent']);
   double? get reserve => _double(raw['reserve']);
+  /// Partners use the shared connections without a daily share or a reserve.
+  bool get unlimited => raw['unlimited'] == true;
 }
 
 /// One pool this person is in.

@@ -6040,6 +6040,12 @@ abstract class AppL10n {
   /// **'Enter a whole number, 1 or more.'**
   String get limitsInvalid;
 
+  /// No description provided for @keyInvalidMoneyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: Enter a number of 0 or more without thousands separators. Leave blank only for no limit.'**
+  String keyInvalidMoneyLimit(String field);
+
   /// No description provided for @providerLimitsChooseConnection.
   ///
   /// In en, this message translates to:
@@ -8253,6 +8259,48 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Limits show up here once someone joins.'**
   String get poolLimitsNoPartners;
+
+  /// No description provided for @poolUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Share without limits'**
+  String get poolUnlimited;
+
+  /// No description provided for @poolUnlimitedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Partners can use your shared connections as much as they like. Your own requests still go first.'**
+  String get poolUnlimitedHint;
+
+  /// No description provided for @poolUnlimitedOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No daily share and nothing kept back for you: partners use whatever your shared connections give. Your own requests still go first.'**
+  String get poolUnlimitedOnHint;
+
+  /// No description provided for @poolUnlimitedConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share without limits?'**
+  String get poolUnlimitedConfirmTitle;
+
+  /// No description provided for @poolUnlimitedConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Partners in {pool} can then use your shared connections as much as they like. The fair daily share and the part kept for you are switched off, so a busy partner can use up a connection’s free limits. Your own requests still go first, and you can switch this off at any time.'**
+  String poolUnlimitedConfirmBody(String pool);
+
+  /// No description provided for @poolUnlimitedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Share without limits'**
+  String get poolUnlimitedConfirm;
+
+  /// No description provided for @graphNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get graphNoLimit;
 
   /// No description provided for @poolLimitsAdvanced.
   ///
@@ -11517,12 +11565,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No voices are installed on this server yet. Ask your admin to install one.'**
   String get extSubnauticaVoiceEmptyUser;
-
-  /// No description provided for @extSubnauticaVoiceUsageHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).'**
-  String get extSubnauticaVoiceUsageHint;
 
   /// No description provided for @navExtensions.
   ///

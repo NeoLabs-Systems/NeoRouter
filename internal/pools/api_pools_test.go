@@ -383,6 +383,73 @@ func TestTheDaysShareIsUsedUp(t *testing.T) {
 	}
 }
 
+// TestSharingWithoutLimits checks that an unlimited share lets a partner past
+// every cap, keeps nothing back for the owner, still counts what was given, and
+// that switching it off brings the caps back.
+func TestSharingWithoutLimits(t *testing.T) {
+	harness := newHarness(t)
+	defer harness.close()
+	ctx := context.Background()
+	alex := harness.register("alex")
+	bea := harness.register("bea")
+	created := decoded(t, harness.api(alex, http.MethodPost, "/pools", map[string]any{
+		"name": "Friends", "selfName": "alex", "sharedAccountIds": []string{alex.Account},
+	}))
+	poolID := created["poolId"].(string)
+	harness.join(bea, harness.invite(alex, poolID), "bea", []string{bea.Account})
+	beaSide, err := harness.svc.linkToMember(ctx, bea.ID, poolID, alex.MemberID)
+	if err != nil || beaSide == nil {
+		t.Fatalf("read bea's link: %v", err)
+	}
+	key := harness.partnerKey(t, bea, beaSide.ID, "alex")
+	now := harness.svc.nowMS()
+
+	if bad := harness.api(bea, http.MethodPut, "/pools/"+poolID+"/share", map[string]any{"unlimited": "yes"}); bad.Code != http.StatusBadRequest {
+		t.Fatalf("a non-boolean switch: %d", bad.Code)
+	}
+	on := harness.api(bea, http.MethodPut, "/pools/"+poolID+"/share", map[string]any{"unlimited": true, "requestsPerDay": 1, "concurrent": 1})
+	if on.Code != http.StatusOK {
+		t.Fatalf("share without limits: %d %s", on.Code, on.Body.String())
+	}
+	share, _ := poolViewIn(t, decoded(t, on), poolID)["share"].(map[string]any)
+	if share["unlimited"] != true {
+		t.Fatalf("the switch is not shown: %v", share)
+	}
+	// Past the fixed daily cap and the parallel cap, all held open at once.
+	held := []*Admission{}
+	for i := 0; i < 5; i++ {
+		admit, err := harness.svc.Admit(ctx, key, now)
+		if err != nil {
+			t.Fatalf("request %d without limits: %v", i+1, err)
+		}
+		if admit.Reserve == nil || admit.Reserve.float() != 0 {
+			t.Fatalf("something is kept back for the owner: %v", admit.Reserve)
+		}
+		if admit.Headers.Get("x-ratelimit-limit-requests-day") != "" {
+			t.Fatalf("a daily limit is announced: %v", admit.Headers)
+		}
+		held = append(held, admit)
+	}
+	for _, admit := range held {
+		admit.Release(true)
+	}
+	given, err := harness.svc.trafficToday(ctx, beaSide.ID, "given", now)
+	if err != nil || given.Requests != 5 {
+		t.Fatalf("given = %d (%v), want 5", given.Requests, err)
+	}
+
+	// Off again: the fixed cap of one a day applies.
+	off := harness.api(bea, http.MethodPut, "/pools/"+poolID+"/share", map[string]any{"unlimited": false})
+	if off.Code != http.StatusOK {
+		t.Fatalf("switch limits back on: %d %s", off.Code, off.Body.String())
+	}
+	_, err = harness.svc.Admit(ctx, key, now)
+	var poolErr *HttpError
+	if !errors.As(err, &poolErr) || poolErr.Code != "POOL_SHARE_USED_UP" {
+		t.Fatalf("limits back on: %v", err)
+	}
+}
+
 // TestTheQuickSwitchPauses checks that off pauses giving and using at once, and on
 // restores everything.
 func TestTheQuickSwitchPauses(t *testing.T) {

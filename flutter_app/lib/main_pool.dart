@@ -674,7 +674,8 @@ class _PoolOverviewState extends State<_PoolOverview> {
     // How much of what partners may take from us today is still free: what
     // they took (our "gave") against the sum of their limits for today.
     final capacity = math.max(1, pool.partners.fold<int>(0, (sum, partner) => sum + partner.capRequests));
-    final level = pool.partners.isEmpty ? 1.0 : (1 - you.gave / capacity).clamp(0.0, 1.0);
+    final unlimited = pool.share.unlimited;
+    final level = pool.partners.isEmpty || unlimited ? 1.0 : (1 - you.gave / capacity).clamp(0.0, 1.0);
     final selected = members.where((member) => member.id == _selected).firstOrNull ?? you;
     final graph = PoolGraph(
       youFace: (size) => RouterMascot(controller: widget.controller, size: size),
@@ -693,9 +694,9 @@ class _PoolOverviewState extends State<_PoolOverview> {
           ),
       ],
       level: level,
-      levelLabel: '${(level * 100).round()}%',
+      levelLabel: unlimited ? t.graphNoLimit : '${(level * 100).round()}%',
       levelCaption: t.graphFreeToday,
-      footnote: pool.partners.isEmpty ? t.graphRequestsToday('0') : t.graphShareUsed(formatCount(you.gave), formatCount(capacity)),
+      footnote: pool.partners.isEmpty || unlimited ? t.graphRequestsToday(formatCount(you.gave)) : t.graphShareUsed(formatCount(you.gave), formatCount(capacity)),
       active: !pool.paused,
       selectedId: selected.id,
       onSelect: (id) => setState(() => _selected = id),
@@ -1037,13 +1038,16 @@ class _SharingSectionState extends State<_SharingSection> {
         ),
         SettingsGroup(
           title: t.poolLimitsTitle,
-          description: t.poolLimitsAutoHint,
+          description: widget.pool.share.unlimited ? t.poolUnlimitedOnHint : t.poolLimitsAutoHint,
           children: <Widget>[
-            if (widget.pool.partners.isEmpty) SettingsRow(label: t.poolLimitsNoPartners),
-            for (final partner in widget.pool.partners)
-              SettingsRow(label: partner.name, description: t.poolPartnerCaps(formatCount(partner.capRequests), formatCount(partner.capTokens), '${partner.capConcurrent}')),
-            // Rebuilt when the stored limits change, so the fields show what was saved.
-            _FixedLimits(key: ValueKey<String>('limits-${widget.pool.id}-${widget.pool.share.raw}'), controller: widget.controller, pool: widget.pool),
+            _UnlimitedSwitch(controller: widget.controller, pool: widget.pool),
+            if (!widget.pool.share.unlimited) ...<Widget>[
+              if (widget.pool.partners.isEmpty) SettingsRow(label: t.poolLimitsNoPartners),
+              for (final partner in widget.pool.partners)
+                SettingsRow(label: partner.name, description: t.poolPartnerCaps(formatCount(partner.capRequests), formatCount(partner.capTokens), '${partner.capConcurrent}')),
+              // Rebuilt when the stored limits change, so the fields show what was saved.
+              _FixedLimits(key: ValueKey<String>('limits-${widget.pool.id}-${widget.pool.share.raw}'), controller: widget.controller, pool: widget.pool),
+            ],
           ],
         ),
         InlineHint(message: t.poolTosNotice),
@@ -1630,6 +1634,50 @@ class _SharePoolsDialogState extends State<_SharePoolsDialog> {
         ],
       ),
       actions: <Widget>[FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.close))],
+    );
+  }
+}
+
+/// Shares the pool's connections without the fair daily share or the part kept
+/// for the owner. Turning it on asks for a clear yes; off needs none.
+class _UnlimitedSwitch extends StatefulWidget {
+  const _UnlimitedSwitch({required this.controller, required this.pool});
+
+  final NeoRouterController controller;
+  final PoolInfo pool;
+
+  @override
+  State<_UnlimitedSwitch> createState() => _UnlimitedSwitchState();
+}
+
+class _UnlimitedSwitchState extends State<_UnlimitedSwitch> {
+  bool _saving = false;
+
+  Future<void> _set(bool on) async {
+    final t = AppL10n.of(context);
+    if (on) {
+      final confirmed = await confirmAction(
+        context,
+        title: t.poolUnlimitedConfirmTitle,
+        message: t.poolUnlimitedConfirmBody(widget.pool.name),
+        confirmLabel: t.poolUnlimitedConfirm,
+        cancelLabel: t.cancel,
+        destructive: false,
+      );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() => _saving = true);
+    await _apply(context, widget.controller, () => widget.controller.api.updatePoolShare(widget.pool.id, <String, Object?>{'unlimited': on}));
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    return SettingsRow(
+      label: t.poolUnlimited,
+      description: t.poolUnlimitedHint,
+      control: Switch(value: widget.pool.share.unlimited, onChanged: _saving || !widget.controller.canManagePool ? null : _set),
     );
   }
 }

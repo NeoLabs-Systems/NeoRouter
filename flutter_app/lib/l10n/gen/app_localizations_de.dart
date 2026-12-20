@@ -3477,6 +3477,11 @@ class AppL10nDe extends AppL10n {
   String get limitsInvalid => 'Geben Sie eine ganze Zahl ab 1 ein.';
 
   @override
+  String keyInvalidMoneyLimit(String field) {
+    return '$field: Geben Sie eine Zahl ab 0 ohne Tausendertrennzeichen ein. Nur ein leeres Feld bedeutet kein Limit.';
+  }
+
+  @override
   String get providerLimitsChooseConnection =>
       'Wählen Sie die Verbindung, die Sie bearbeiten möchten.';
 
@@ -4769,6 +4774,31 @@ class AppL10nDe extends AppL10n {
   @override
   String get poolLimitsNoPartners =>
       'Die Limits erscheinen hier, sobald jemand beitritt.';
+
+  @override
+  String get poolUnlimited => 'Ohne Limits teilen';
+
+  @override
+  String get poolUnlimitedHint =>
+      'Partner können Ihre geteilten Verbindungen so viel nutzen, wie sie möchten. Ihre eigenen Anfragen haben weiter Vorrang.';
+
+  @override
+  String get poolUnlimitedOnHint =>
+      'Kein Tagesanteil und nichts für Sie zurückgehalten: Partner nutzen alles, was Ihre geteilten Verbindungen hergeben. Ihre eigenen Anfragen haben weiter Vorrang.';
+
+  @override
+  String get poolUnlimitedConfirmTitle => 'Ohne Limits teilen?';
+
+  @override
+  String poolUnlimitedConfirmBody(String pool) {
+    return 'Partner in $pool können Ihre geteilten Verbindungen dann so viel nutzen, wie sie möchten. Der faire Tagesanteil und Ihr zurückgehaltener Teil sind aus, ein fleißiger Partner kann also die Gratis-Limits einer Verbindung aufbrauchen. Ihre eigenen Anfragen haben weiter Vorrang, und Sie können das jederzeit wieder ausschalten.';
+  }
+
+  @override
+  String get poolUnlimitedConfirm => 'Ohne Limits teilen';
+
+  @override
+  String get graphNoLimit => 'Kein Limit';
 
   @override
   String get poolLimitsAdvanced => 'Feste Limits (erweitert)';
@@ -6674,10 +6704,6 @@ class AppL10nDe extends AppL10n {
   @override
   String get extSubnauticaVoiceEmptyUser =>
       'Auf diesem Server sind noch keine Stimmen installiert. Bitten Sie Ihren Admin darum.';
-
-  @override
-  String get extSubnauticaVoiceUsageHint =>
-      'Als lokale Sprachmodelle in /v1/audio/speech und im Playground verfügbar (0 API-Kosten, 100 % lokal).';
 
   @override
   String get navExtensions => 'Erweiterungen';

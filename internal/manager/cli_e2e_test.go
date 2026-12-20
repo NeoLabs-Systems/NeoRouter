@@ -83,6 +83,11 @@ func TestCLIStatusAndDoctorRunWithoutChangingAnything(t *testing.T) {
 			t.Errorf("status is missing %q:\n%s", want, out)
 		}
 	}
+	home := s.config(t).Paths.Home
+	sentinel := filepath.Join(home, ".doctor-probe")
+	if err := os.WriteFile(sentinel, []byte("existing"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	out, err = runCLI(t, s, "doctor")
 	if err != nil {
 		t.Fatalf("doctor: %v", err)
@@ -90,6 +95,18 @@ func TestCLIStatusAndDoctorRunWithoutChangingAnything(t *testing.T) {
 	for _, want := range []string{"Checking NeoRouter", "Nothing is changed while this runs.", "Settings", "neorouter setup"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("doctor is missing %q:\n%s", want, out)
+		}
+	}
+	if got, err := os.ReadFile(sentinel); err != nil || string(got) != "existing" {
+		t.Fatalf("doctor changed an existing file: got %q, err %v", got, err)
+	}
+	entries, err := os.ReadDir(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".doctor-probe-") {
+			t.Errorf("doctor left %q behind", entry.Name())
 		}
 	}
 	if _, err := runCLI(t, s, "logs"); err != nil {

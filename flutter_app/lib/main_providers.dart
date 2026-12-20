@@ -50,6 +50,7 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   List<ProviderDefinition> _definitions = <ProviderDefinition>[];
   final Set<String> _busy = <String>{};
   bool _loading = true;
+  int _loadSequence = 0;
   String? _error;
   late _ProvidersTab _tab = widget.controller.savedTab('providers', _ProvidersTab.values, _ProvidersTab.connected);
   // Opened for one connection ("Fix" on the home screen): shown, marked, and its key form opened if the key was refused.
@@ -121,26 +122,31 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
+    final sequence = ++_loadSequence;
     setState(() => _error = null);
     try {
       final api = widget.controller.api;
       final results = await Future.wait(<Future<Object>>[api.accounts(), if (_definitions.isEmpty) api.definitions()]);
+      if (!mounted || sequence != _loadSequence) return;
       setState(() {
         _accounts = results[0] as List<ProviderAccount>;
         if (results.length > 1) _definitions = results[1] as List<ProviderDefinition>;
       });
     } catch (error) {
-      setState(() => _error = '$error');
+      if (mounted && sequence == _loadSequence) setState(() => _error = '$error');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && sequence == _loadSequence) setState(() => _loading = false);
     }
   }
 
   Future<void> _run(String accountId, Future<String?> Function() action) async {
+    if (!mounted) return;
     setState(() => _busy.add(accountId));
     try {
       final message = await action();
-      if (mounted && message != null) showSnack(context, message);
+      if (!mounted) return;
+      if (message != null) showSnack(context, message);
       await _load();
     } on ApiException catch (error) {
       if (mounted) showSnack(context, error.message);
@@ -1583,12 +1589,13 @@ class _LimitsViewState extends State<_LimitsView> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _error = null);
     try {
       final accounts = await widget.controller.api.quotas();
-      setState(() => _accounts = accounts);
+      if (mounted) setState(() => _accounts = accounts);
     } catch (error) {
-      setState(() => _error = '$error');
+      if (mounted) setState(() => _error = '$error');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

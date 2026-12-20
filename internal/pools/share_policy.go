@@ -11,6 +11,9 @@ package pools
 //     to three times that, one who only takes down to half. Never a hard stop.
 //  3. Fixed limits: the owner may set any cap by hand; a set value replaces the
 //     automatic one for that cap.
+//  4. No limits: the owner may share without any of the above. Partners then use
+//     whatever the shared connections give; only the queue order (partner keys
+//     go last) still favours the owner.
 //
 // Only models on connections the owner chose to share are offered, and only the
 // kinds chosen for that connection in that pool: free (the default), plan and
@@ -101,7 +104,16 @@ type ShareSettings struct {
 	TokensPerDay   *jsNum `json:"tokensPerDay"`
 	Concurrent     *jsNum `json:"concurrent"`
 	Reserve        *jsNum `json:"reserve"`
+	// Unlimited shares without the daily share, the parallel cap and the reserve
+	// kept for the owner.
+	Unlimited bool `json:"unlimited"`
 }
+
+// unlimitedField is the share setting that turns every limit off.
+const unlimitedField = "unlimited"
+
+// noReserve is the reserve an unlimited share keeps for the owner: nothing.
+var noReserve = jsNum(0)
 
 // field reads one setting; ok is false when it is automatic.
 func (s ShareSettings) field(name string) (float64, bool) {
@@ -130,6 +142,7 @@ func shareSettingsOf(value *pool) ShareSettings {
 		stored = value.Share
 	}
 	settings := ShareSettings{}
+	settings.Unlimited, _ = stored[unlimitedField].(bool)
 	for _, name := range shareFields {
 		bounds := shareBounds[name]
 		raw, present := stored[name]
@@ -225,6 +238,8 @@ type Caps struct {
 	Reserve    *jsNum          `json:"reserve"`
 	Factor     float64         `json:"factor"`
 	Auto       map[string]bool `json:"auto"`
+	// Unlimited: none of the caps above apply.
+	Unlimited bool `json:"unlimited"`
 }
 
 // capsFor is today's caps for one partner: automatic (the base share times the
@@ -253,6 +268,11 @@ func (s *Service) capsFor(ctx context.Context, linkID string, settings ShareSett
 	}
 	if reserve, fixed := settings.field("reserve"); fixed {
 		caps.Reserve = numPtr(reserve)
+	}
+	if settings.Unlimited {
+		caps.Unlimited = true
+		reserve := noReserve
+		caps.Reserve = &reserve
 	}
 	return caps
 }
@@ -329,6 +349,16 @@ func (s *Service) Admit(ctx context.Context, key *routerkeys.Row, now int64) (*A
 		return nil, err
 	}
 	resetSeconds := maxInt64(1, int64(math.Ceil(float64(trafficNextReset(now)-now)/1000)))
+	if caps.Unlimited {
+		// Still counted, so the balance and the partner's panel stay right.
+		s.shareMu.Lock()
+		s.inflight[link.ID]++
+		s.shareMu.Unlock()
+		if err := s.trafficAdd(ctx, link.ID, "given", 1, 0, now); err != nil {
+			return nil, err
+		}
+		return &Admission{Reserve: caps.Reserve, PoolID: link.PoolID, Headers: http.Header{}, service: s, linkID: link.ID}, nil
+	}
 	if float64(used.Requests) >= caps.Requests.float() || float64(used.Tokens) >= caps.Tokens.float() {
 		usedUp := fail(http.StatusTooManyRequests, "POOL_SHARE_USED_UP", "Today’s share from this partner is used up.")
 		usedUp.Details = map[string]any{"retryAfterSeconds": resetSeconds}

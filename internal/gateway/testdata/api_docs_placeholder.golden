@@ -6,7 +6,8 @@ OpenAI-style embeddings, images, speech, transcription, moderation, video,
 web search and weather. It routes each request to one of the providers its owner has
 connected and falls back to another model when one fails.
 
-- Base URL: `https://neorouter.example.com/v1`
+- OpenAI SDK base URL: `https://neorouter.example.com/v1`
+- Anthropic SDK base URL: `https://neorouter.example.com` (the SDK adds `/v1`)
 - Model kinds on this server: `chat` (Chat), `embedding` (Embeddings), `image` (Images), `speech` (Speech), `transcription` (Transcription), `moderation` (System One), `video` (Video), `search` (Web search), `weather` (Weather), `live` (Live voice)
 - This document: `GET https://neorouter.example.com/api/docs` (Markdown)
 - Examples use `https://neorouter.example.com`. Replace it with the address of your NeoRouter server.
@@ -15,7 +16,7 @@ connected and falls back to another model when one fails.
 
 1. Get a router key (`nrt_…`): create one in the web app at `https://neorouter.example.com/app/`
    (Keys), or let your app ask for one with OAuth (see "Getting a key from an app").
-2. Point any OpenAI or Anthropic SDK at `https://neorouter.example.com/v1` with that key.
+2. Configure your SDK with the base URL above for that client and use the router key.
 3. Use `"model": "auto"` unless you need a specific model.
 4. Stream whenever your app can (`"stream": true`). See "Use streaming".
 
@@ -85,6 +86,14 @@ policy are refused or routed around; you cannot widen it from the request.
 allowed to use the pool may be answered by a partner's connection when that
 fits best. If the owner wants it, very sensitive requests stay on the owner's
 own connections (see `X-NeoRouter-Kept-Private`).
+
+What a partner may use is the sharing owner's choice. By default it is a fair
+daily share: every partner gets the same amount, one who gives more back gets
+more, and the owner keeps what they usually still need that day. The owner can
+also fix the limits by hand, or share without limits. A partner's NeoRouter
+reads the remaining share from the `x-ratelimit-*-day` headers of the answer
+(none are sent when there are no limits) and routes around a partner whose
+share is used up, so apps never see these refusals.
 
 ## Choosing a model
 
@@ -292,6 +301,11 @@ point at `https://neorouter.example.com/v1/media/{id}`, need no key and expire.
 
 Returns audio bytes. `input` is at most 4096 characters. `response_format`:
 `mp3`, `opus`, `aac`, `flac`, `wav`, `pcm`.
+
+Voices an admin installed on the server (such as the Subnautica PDA voices)
+are speech models too: `"model": "subnautica-voice/pda-en"` or
+`subnautica-voice/pda-de`. They run on the server and cost nothing. List them
+with `GET https://neorouter.example.com/v1/models?type=speech`.
 
 ## Transcription
 

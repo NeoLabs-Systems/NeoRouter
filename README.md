@@ -68,7 +68,10 @@ The installer follows the stable channel. For beta, prefix the command with `NEO
 
 **Coming from the Node.js version?** Run `neorouter update`, or the installer again. Your data in `~/.neorouter` is backed up first and kept: accounts, router keys and provider keys carry over. Going back to Node.js needs that backup: Node cannot read what the new server writes, so restore it with `neorouter restore <backup>` (`neorouter backup list` shows the names) before starting the old version.
 
-Then open **http://localhost:4600/app**. The first account you create becomes the administrator. Add a provider, create a router key, and point any OpenAI or Anthropic SDK at `http://localhost:4600/v1`.
+Then open **http://localhost:4600/app**. The first account you create becomes the administrator. Add a provider and create a router key.
+
+- **OpenAI SDK:** use `http://localhost:4600/v1` as the base URL.
+- **Anthropic SDK / Claude Code:** use `http://localhost:4600` without `/v1`. The client adds it.
 
 ```python
 from openai import OpenAI
@@ -118,6 +121,11 @@ ANTHROPIC_BASE_URL=http://localhost:4600 ANTHROPIC_AUTH_TOKEN=nrt_… claude
     <td valign="top"><b>🌐 Search for any model</b><br>Turn on web search in OpenAI, OpenRouter, Responses or Anthropic style; NeoRouter runs the searches for whichever model answers.</td>
     <td valign="top"><b>🔑 Several keys per provider</b><br>Connect two Groq keys (or any provider twice) and NeoRouter spreads requests by allowance left and learned concurrency limits.</td>
   </tr>
+  <tr>
+    <td valign="top"><b>🤝 Pools</b><br>Share connections with friends and use theirs. Each partner gets a fair daily share, or you share without limits; your own requests always go first.</td>
+    <td valign="top"><b>🔊 Local voices</b><br>Install voices such as the Subnautica PDA on your server. They answer <code>/v1/audio/speech</code> at no API cost, nothing leaves the machine.</td>
+    <td valign="top"><b>📬 Mailboxes for agents</b><br>Connect a mailbox once; keys you allow can read, send and organize mail through <code>/v1/mail</code>.</td>
+  </tr>
 </table>
 
 **Subscriptions:** ChatGPT (Plus/Pro, through the Codex sign-in), Ollama Cloud Pro/Max, OpenCode Go, Synthetic, MiniMax M Plan and Kimi Code as prepaid plans: used first while the allowance lasts, then stopped or billed per use.
@@ -126,7 +134,7 @@ ANTHROPIC_BASE_URL=http://localhost:4600 ANTHROPIC_AUTH_TOKEN=nrt_… claude
 
 **Search engines:** Tavily, Exa, Linkup, Parallel, Firecrawl, Serper, Brave Search, Jina and self-hosted SearXNG.
 
-**Providers:** Groq, Google Gemini, Deepgram, ElevenLabs, Cerebras, Mistral, OpenRouter, NVIDIA NIM, Cloudflare, Cohere, Z.ai, SiliconFlow, Hugging Face, Ollama Cloud, Kilo, OpenAI, Anthropic, xAI, DeepSeek, Together, Fireworks, DeepInfra, Nous, local Ollama and LM Studio, and any OpenAI- or Anthropic-compatible endpoint.
+**Providers:** Groq, Google Gemini, Deepgram, ElevenLabs, Cerebras, CoralBricks, Mistral, OpenRouter, NVIDIA NIM, Cloudflare, Cohere, Z.ai, SiliconFlow, Hugging Face, Ollama Cloud, Kilo, OpenAI, Anthropic, xAI, DeepSeek, Together, Fireworks, DeepInfra, Nous, local Ollama and LM Studio, and any OpenAI- or Anthropic-compatible endpoint.
 
 ## 🐳 Docker
 

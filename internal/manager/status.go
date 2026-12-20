@@ -334,10 +334,7 @@ func (m *Manager) cmdDoctor(ctx context.Context, _ []string) error {
 		return err
 	}
 	var checks []doctorCheck
-	_, writeErr := os.OpenFile(filepath.Join(cfg.Paths.Home, ".doctor-probe"), os.O_CREATE|os.O_WRONLY, 0o600)
-	if writeErr == nil {
-		_ = os.Remove(filepath.Join(cfg.Paths.Home, ".doctor-probe"))
-	}
+	writeErr := checkDataFolderWritable(cfg.Paths.Home)
 	checks = append(checks, doctorCheck{
 		ok: writeErr == nil, label: "Data folder",
 		message: messageIf(writeErr == nil, "Can be read and written", "Can't write to "+cfg.Paths.Home+": check its permissions"),
@@ -411,6 +408,17 @@ func (m *Manager) cmdDoctor(ctx context.Context, _ []string) error {
 		m.UI.Blank()
 	}
 	return nil
+}
+
+// checkDataFolderWritable removes only the private file this invocation created.
+func checkDataFolderWritable(dir string) error {
+	f, err := os.CreateTemp(dir, ".doctor-probe-*")
+	if err != nil {
+		return err
+	}
+	closeErr := f.Close()
+	removeErr := os.Remove(f.Name())
+	return errors.Join(closeErr, removeErr)
 }
 
 // runtimeProblem reports what is missing from the active runtime, or nil when

@@ -48,6 +48,7 @@ func (d *deps) mountManagement(mux *http.ServeMux) {
 	d.Pools.FederationRoutes(mux)
 	d.Pools.JoinRoute(mux)
 	d.Status.Routes(mux)
+	d.Updates.PublicRoutes(mux)
 	d.mountGatewayMounts(mux)
 }
 
@@ -98,15 +99,12 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 // mountCatalog mounts the models and model-preset routes with their cross-domain
 // numbers.
 func (d *deps) mountCatalog(mux *http.ServeMux) {
-	// The cache routing already reads: a second one would leave its scores bare.
-	cache := d.refCache
 	routes := &catalog.Routes{
 		Svc: d.Catalog,
 		Log: d.log,
 		Routing: catalogMetrics{
-			svc:   d.Routing,
-			cache: cache,
-			now:   d.now,
+			svc: d.Routing,
+			now: d.now,
 		},
 		LiveProtocols: func(ctx context.Context, accountID string) []string {
 			return gatewayAccounts{accounts: d.Accounts, registry: d.Registry}.LiveProtocols(accountID)
@@ -406,7 +404,7 @@ func (d *deps) buildScheduler() *scheduler.Service {
 		return nil
 	}
 	svc.QuotaFlush = func() {
-		if err := d.Quota.Flush(false); err != nil {
+		if err := d.Quota.Flush(true); err != nil {
 			d.log.Warn("quota flush", "error", err)
 		}
 	}

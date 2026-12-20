@@ -102,7 +102,6 @@ type deps struct {
 	providersHTTP *providers.Client
 	sealer        *secrets.Sealer
 	gatewayMux    *http.ServeMux
-	refCache      *refCache
 	startedAt     time.Time
 	now           func() time.Time
 	telemetry     *neoanalytics.Client
@@ -115,7 +114,6 @@ func (d *deps) build(ctx context.Context) error {
 	d.startedAt = time.Now()
 	d.now = time.Now
 	d.transports = map[string]providers.Transport{}
-	d.refCache = newRefCache()
 	d.gatewayMux = http.NewServeMux()
 
 	sealer, err := secrets.New(d.secretKey)
@@ -338,7 +336,7 @@ func (d *deps) build(ctx context.Context) error {
 		DB:            d.db,
 		Cfg:           cfg,
 		Log:           d.log,
-		Catalog:       routingCatalogView{svc: catalogSvc, cache: d.refCache},
+		Catalog:       routingCatalogView{svc: catalogSvc},
 		Quota:         routingQuota{svc: quotaSvc},
 		Budget:        routingBudget{svc: d.Budget},
 		Billing:       routingBilling{accounts: accounts},
@@ -392,7 +390,7 @@ func (d *deps) build(ctx context.Context) error {
 		Cfg:                  cfg,
 		Log:                  d.log,
 		Routing:              routingSvc,
-		Catalog:              routingCatalogView{svc: catalogSvc, cache: d.refCache},
+		Catalog:              routingCatalogView{svc: catalogSvc},
 		Quota:                quotaSvc,
 		Budget:               d.Budget,
 		Usage:                usageSvc,

@@ -338,8 +338,18 @@ func (s *Service) updateShare(ctx context.Context, userID, poolID string, input 
 		}
 		next[field] = value
 	}
+	if value, present := input[unlimitedField]; present {
+		if on, _ := value.(bool); on {
+			next[unlimitedField] = true
+		} else {
+			delete(next, unlimitedField)
+		}
+	}
 	settings := shareSettingsOf(&pool{Share: next})
 	filtered := map[string]any{}
+	if settings.Unlimited {
+		filtered[unlimitedField] = true
+	}
 	for _, field := range shareFields {
 		value, set := settings.field(field)
 		if !set {

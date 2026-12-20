@@ -412,3 +412,95 @@ func TestRoutingLiveAndLoadRoutes(t *testing.T) {
 		t.Fatalf("load = %+v", load)
 	}
 }
+
+// TestRoutingGroupOptionUpdates distinguishes a cleared dropdown from a field
+// omitted by an older client. The in-process handler writes only to t.TempDir.
+func TestRoutingGroupOptionUpdates(t *testing.T) {
+	f := newFixture(t)
+	f.account("first", "u", "openai", 0, "paid")
+	f.account("second", "u", "openai", 0, "paid")
+	mux := http.NewServeMux()
+	f.svc.Routes(mux, RouteDeps{
+		Owner: func(*http.Request) (string, string) { return "u", "u" },
+	})
+
+	const groupsPath = "/api/v1/routing/groups"
+	call := func(t *testing.T, method, path, body string, status int) []byte {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != status {
+			t.Fatalf("%s %s: got %d, want %d: %s", method, path, rec.Code, status, rec.Body.String())
+		}
+		return rec.Body.Bytes()
+	}
+	readGroup := func(t *testing.T, data []byte) Group {
+		t.Helper()
+		var result struct {
+			Group Group `json:"group"`
+		}
+		if err := json.Unmarshal(data, &result); err != nil {
+			t.Fatal(err)
+		}
+		return result.Group
+	}
+	readListing := func(t *testing.T, id string) Group {
+		t.Helper()
+		var result struct {
+			Groups []Group `json:"groups"`
+		}
+		data := call(t, http.MethodGet, groupsPath, "", http.StatusOK)
+		if err := json.Unmarshal(data, &result); err != nil {
+			t.Fatal(err)
+		}
+		for _, group := range result.Groups {
+			if group.ID == id {
+				return group
+			}
+		}
+		t.Fatalf("group %s not found after save", id)
+		return Group{}
+	}
+	assertOptions := func(t *testing.T, source string, group Group, preferred, subagent string) {
+		t.Helper()
+		got := func(value *string) string {
+			if value == nil {
+				return ""
+			}
+			return *value
+		}
+		if got(group.PreferredAccount) != preferred || got(group.SubagentGroup) != subagent {
+			t.Errorf("%s preference=(%q, %q), want (%q, %q)",
+				source, got(group.PreferredAccount), got(group.SubagentGroup), preferred, subagent)
+		}
+		if group.AlwaysTryPreferred == nil || !*group.AlwaysTryPreferred {
+			t.Errorf("%s unrelated alwaysTryPreferred setting was dropped", source)
+		}
+	}
+
+	const membership = `"accounts":["first","second"]`
+	call(t, http.MethodPost, groupsPath, `{"name":"helpers",`+membership+`}`, http.StatusCreated)
+	call(t, http.MethodPost, groupsPath, `{"name":"alternates",`+membership+`}`, http.StatusCreated)
+
+	for _, tc := range []struct {
+		name, fields, preferred, subagent string
+	}{
+		{"omitted", "", "first", "helpers"},
+		{"replace", `,"preferredAccount":"second","subagentGroup":"alternates"`, "second", "alternates"},
+		{"clear-both", `,"preferredAccount":null,"subagentGroup":null`, "", ""},
+		{"clear-preferred-only", `,"preferredAccount":null`, "", "helpers"},
+		{"clear-subagent-only", `,"subagentGroup":null`, "first", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			base := `{"name":"` + tc.name + `",` + membership
+			saved := readGroup(t, call(t, http.MethodPost, groupsPath,
+				base+`,"preferredAccount":"first","subagentGroup":"helpers","alwaysTryPreferred":true}`, http.StatusCreated))
+			assertOptions(t, "initial", saved, "first", "helpers")
+			updated := readGroup(t, call(t, http.MethodPut, groupsPath+"/"+saved.ID, base+tc.fields+"}", http.StatusOK))
+			assertOptions(t, "PUT response", updated, tc.preferred, tc.subagent)
+			assertOptions(t, "fresh GET", readListing(t, saved.ID), tc.preferred, tc.subagent)
+		})
+	}
+}

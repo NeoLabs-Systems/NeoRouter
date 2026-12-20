@@ -474,11 +474,19 @@ func (s *Service) poolUpdateShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strictErr := strictKeys(body, shareFields[0], shareFields[1], shareFields[2], shareFields[3],
-		"sharedAccountIds", "shareKinds"); strictErr != nil {
+		unlimitedField, "sharedAccountIds", "shareKinds"); strictErr != nil {
 		s.writeError(w, r, strictErr)
 		return
 	}
 	input := map[string]any{}
+	if raw, present := body[unlimitedField]; present {
+		on, isBool := raw.(bool)
+		if !isBool {
+			s.writeError(w, r, invalid(unlimitedField+": Expected boolean, received "+typeName(raw)))
+			return
+		}
+		input[unlimitedField] = on
+	}
 	for index, field := range shareFields {
 		value, present, fieldErr := boundedField(body, field, index < 3)
 		if fieldErr != nil {

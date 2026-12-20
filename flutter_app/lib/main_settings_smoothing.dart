@@ -20,7 +20,8 @@ class SmoothingSection extends StatefulWidget {
 
 class _SmoothingSectionState extends State<SmoothingSection> {
   Map<String, dynamic>? _status;
-  String? _error;
+  Object? _loadError;
+  bool _loading = false;
   bool _saving = false;
 
   @override
@@ -30,11 +31,18 @@ class _SmoothingSectionState extends State<SmoothingSection> {
   }
 
   Future<void> _load() async {
+    if (!mounted || _loading) return;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
       final status = await widget.controller.api.smoothing();
       if (mounted) setState(() => _status = status);
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _loadError = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -53,9 +61,14 @@ class _SmoothingSectionState extends State<SmoothingSection> {
   @override
   Widget build(BuildContext context) {
     final status = _status;
+    final failure = _loadError;
     return AsyncBody(
-      loading: status == null && _error == null,
-      error: status == null ? _error : null,
+      loading: _loading,
+      error: failure == null
+          ? null
+          : failure is ApiException
+          ? failure.message
+          : AppL10n.of(context).serverUnreachable,
       onRetry: _load,
       child: status == null ? const SizedBox() : _content(context, status),
     );

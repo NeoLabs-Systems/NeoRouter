@@ -206,12 +206,12 @@ func outsideCode(text string, transform func(string) string) string {
 	return out.String()
 }
 
-// whitespace strips zero-width characters and trailing spaces, and collapses runs
-// of blank lines.
+// whitespace strips zero-width characters and trailing spaces, and collapses
+// runs of blank lines outside fenced code blocks.
 func whitespace(text string) string {
-	cleaned := zeroWidthPattern.ReplaceAllString(text, "")
-	return outsideCode(cleaned, func(chunk string) string {
-		return manyNewlines.ReplaceAllString(trailingSpaceRun.ReplaceAllString(chunk, ""), "\n\n")
+	return outsideCode(text, func(chunk string) string {
+		cleaned := zeroWidthPattern.ReplaceAllString(chunk, "")
+		return manyNewlines.ReplaceAllString(trailingSpaceRun.ReplaceAllString(cleaned, ""), "\n\n")
 	})
 }
 
@@ -221,8 +221,11 @@ func parseJSON(text string) (any, bool) {
 	if !jsonStartPattern.MatchString(trimmed) {
 		return nil, false
 	}
+	decoder := json.NewDecoder(strings.NewReader(trimmed))
+	// Compression must preserve JSON integers and decimal literals exactly.
+	decoder.UseNumber()
 	var parsed any
-	if err := json.Unmarshal([]byte(trimmed), &parsed); err != nil {
+	if err := decoder.Decode(&parsed); err != nil || strings.TrimSpace(trimmed[decoder.InputOffset():]) != "" {
 		return nil, false
 	}
 	return parsed, true

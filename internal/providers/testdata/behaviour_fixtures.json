@@ -9585,13 +9585,13 @@
           "metric": "plan_5h",
           "limit": 100,
           "remaining": 20,
-          "resetAt": 1762500100
+          "resetAt": 1762500100000
         },
         {
           "metric": "plan_week",
           "limit": 100,
           "remaining": 55,
-          "resetAt": 1762900100
+          "resetAt": 1762900100000
         }
       ]
     },
@@ -9729,7 +9729,7 @@
           "metric": "plan_5h",
           "limit": 100,
           "remaining": 30,
-          "resetAt": 1762500000
+          "resetAt": 1762500000000
         }
       ]
     },
@@ -10036,6 +10036,83 @@
           "slotMaxWaitMs": 300000,
           "planAvailable": false,
           "planNote": null
+        }
+      }
+    },
+    {
+      "id": "coralbricks",
+      "expect": {
+        "id": "coralbricks",
+        "label": "CoralBricks",
+        "description": "Open-weight DeepSeek and Qwen models, pay per token.",
+        "category": "paid",
+        "website": "https://www.coralbricks.ai",
+        "keyUrl": "https://www.coralbricks.ai/api-keys",
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://inference.coralbricks.ai/v1",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": null,
+        "billing": {
+          "defaultMode": "paid",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Prepaid credit, pay per token. Rate and concurrency limits apply. A separate 9.99 USD subscription (CoralBricks Plan) has its own key.",
+          "source": "https://coralbricks.ai/pricing",
+          "checkedAt": "2026-12-20",
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
+    },
+    {
+      "id": "coralbricks_plan",
+      "expect": {
+        "id": "coralbricks_plan",
+        "label": "CoralBricks Plan",
+        "description": "The CoralBricks subscription (9.99 USD a month, unlimited tokens, one request at a time) with its own key.",
+        "category": "plan",
+        "website": "https://www.coralbricks.ai",
+        "keyUrl": "https://www.coralbricks.ai/subscriptions",
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://inference.coralbricks.ai/v1",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": null,
+        "billing": {
+          "defaultMode": "flat_rate",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "The subscription key is for one personal agent; reselling or sharing it is not allowed.",
+          "source": "https://www.coralbricks.ai/subscriptions",
+          "checkedAt": "2026-12-20",
+          "flatRate": {
+            "defaultPlan": "personal",
+            "plans": [
+              {
+                "id": "personal",
+                "label": "Personal",
+                "concurrent": 1
+              }
+            ]
+          },
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": true,
+          "planNote": "Unlimited tokens for one personal agent, one request at a time. Not self-serve: apply on the subscriptions page."
         }
       }
     },

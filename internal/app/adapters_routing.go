@@ -24,9 +24,6 @@ import (
 // person's models of one kind, in routing's own entry shape.
 type routingCatalogView struct {
 	svc *catalog.Service
-	// cache keeps the rows it just returned, so the models route's scores have
-	// the entry for the ref it asks about.
-	cache *refCache
 }
 
 func (c routingCatalogView) ListForUser(userID string, q routing.CatalogQuery) []*routing.Entry {
@@ -40,9 +37,6 @@ func (c routingCatalogView) ListForUser(userID string, q routing.CatalogQuery) [
 	}
 	out := make([]*routing.Entry, 0, len(entries))
 	for _, entry := range entries {
-		if c.cache != nil {
-			c.cache.put(entry)
-		}
 		out = append(out, routingEntryOf(entry))
 	}
 	return out

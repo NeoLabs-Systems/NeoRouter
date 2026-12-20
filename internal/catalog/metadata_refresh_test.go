@@ -39,7 +39,7 @@ func newMetadataServer(t *testing.T) *metadataServer {
 			server.artificialAnalysisCalls++
 			w.Write([]byte(`{"data":[{"id":"aa-1","slug":"llama-3-1-8b-instant","name":"Llama 3.1 8B",
 				"evaluations":{"artificial_analysis_intelligence_index":24,"gpqa_diamond":0.41},
-				"performance":{"median_output_tokens_per_second":120.5}}]}`))
+				"performance_v3":{"mean_output_tokens_per_second":120.5}}]}`))
 		case strings.HasPrefix(r.URL.Path, "/mteb"):
 			w.Write([]byte(`{"rows":[]}`))
 		default:

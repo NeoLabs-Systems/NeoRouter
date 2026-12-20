@@ -103,6 +103,12 @@ jobs:
       - name: Build web client
         uses: ./.github/actions/build-web
 
+      - name: Run the media playground browser regression
+        working-directory: flutter_app
+        env:
+          CHROME_EXECUTABLE: google-chrome-stable
+        run: flutter test --no-pub --platform chrome test/media_playground_run_test.dart
+
       - name: Upload CI web bundle
         if: ${{ inputs.upload_web == true }}
         uses: actions/upload-artifact@v6
