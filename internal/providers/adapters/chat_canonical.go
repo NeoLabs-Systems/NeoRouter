@@ -10,6 +10,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/llm/transport"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
+	"github.com/NeoLabs-Systems/neorouter/internal/tokenusage"
 )
 
 // The canonical chat format is the OpenAI Chat Completions wire format. The
@@ -244,7 +245,7 @@ func chatNormalizeUsage(usage any) *transport.Obj {
 		Set("total_tokens", chatCount(total)).
 		Set("prompt_tokens_details", details).
 		Set("cache_creation_input_tokens", chatCount(creation))
-	if completion, ok := source.Get("completion_tokens_details"); ok && completion != nil {
+	if completion := tokenusage.CompletionDetails(source); completion != nil {
 		out.Set("completion_tokens_details", completion)
 	}
 	return out

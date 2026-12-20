@@ -118,6 +118,10 @@ func TestNormalizeUsage(t *testing.T) {
 	if cached, _ := getNumber(getObj(oversized, "prompt_tokens_details"), "cached_tokens"); cached != 4 {
 		t.Errorf("clamped cached_tokens = %v", cached)
 	}
+	responses := NormalizeUsage(parseBody(t, `{"input_tokens": 3, "output_tokens": 9, "output_tokens_details": {"reasoning_tokens": 7}}`))
+	if reasoning, _ := getNumber(getObj(responses, "completion_tokens_details"), "reasoning_tokens"); reasoning != 7 {
+		t.Errorf("Responses reasoning_tokens = %v", reasoning)
+	}
 }
 
 func TestReportedCost(t *testing.T) {

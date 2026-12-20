@@ -9,6 +9,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/llm/transport"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
+	"github.com/NeoLabs-Systems/neorouter/internal/tokenusage"
 )
 
 // geminiReasoningModel is the model family that takes a thinking setting.
@@ -359,11 +360,15 @@ func geminiUsage(metadata *transport.Obj) *transport.Obj {
 	thoughts, _ := chatNumber(metadata, "thoughtsTokenCount")
 	cached, _ := chatNumber(metadata, "cachedContentTokenCount")
 	output := candidates + thoughts
-	return transport.NewObj().
+	usage := transport.NewObj().
 		Set("prompt_tokens", chatCount(input)).
 		Set("prompt_tokens_details", transport.NewObj().Set("cached_tokens", chatCount(cached))).
 		Set("completion_tokens", chatCount(output)).
 		Set("total_tokens", chatCount(input+output))
+	if details := tokenusage.ReasoningDetails(thoughts); details != nil {
+		usage.Set("completion_tokens_details", details)
+	}
+	return usage
 }
 
 // geminiDelta reads one candidate's parts as a canonical delta. The counter

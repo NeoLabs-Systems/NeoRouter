@@ -118,6 +118,9 @@ func TestGeminiChatRequestShape(t *testing.T) {
 	if chatNumberAt(t, usage["prompt_tokens"]) != 5 || chatNumberAt(t, usage["completion_tokens"]) != 5 {
 		t.Errorf("thoughts count as output: %v", usage)
 	}
+	if reasoning := chatPath(t, completion, "usage", "completion_tokens_details", "reasoning_tokens"); chatNumberAt(t, reasoning) != 3 {
+		t.Errorf("thoughts are the reasoning tokens: %v", usage)
+	}
 	if chatNumberAt(t, usage["total_tokens"]) != 10 {
 		t.Errorf("total = %v", usage)
 	}

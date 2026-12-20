@@ -11,6 +11,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/tokenusage"
 )
 
 // passthroughFields are the request fields every dialect sends upstream as they
@@ -219,7 +221,7 @@ func NormalizeUsage(usage any) *Obj {
 	out.Set("total_tokens", total)
 	out.Set("prompt_tokens_details", details)
 	out.Set("cache_creation_input_tokens", creation)
-	if completionDetails := getValue(block, "completion_tokens_details"); truthy(completionDetails) {
+	if completionDetails := tokenusage.CompletionDetails(block); truthy(completionDetails) {
 		out.Set("completion_tokens_details", completionDetails)
 	}
 	return out

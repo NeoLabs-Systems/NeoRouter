@@ -62,7 +62,7 @@ func codexStream(toolCall bool) func(w http.ResponseWriter, r *http.Request, cal
 				`{"type":"response.output_text.delta","delta":"from ChatGPT"}`,
 			}
 		}
-		events = append(events, `{"type":"response.completed","response":{"usage":{"input_tokens":11,"output_tokens":4}}}`)
+		events = append(events, `{"type":"response.completed","response":{"usage":{"input_tokens":11,"output_tokens":4,"output_tokens_details":{"reasoning_tokens":7}}}}`)
 		chatSSE(w, events, false)
 	}
 }
@@ -121,6 +121,10 @@ func TestCodexChatIsAFoldedStream(t *testing.T) {
 	}
 	if chatNumberAt(t, completion["usage"].(map[string]any)["prompt_tokens"]) != 11 {
 		t.Errorf("usage = %v", completion["usage"])
+	}
+	// The Responses API reports reasoning under output_tokens_details.
+	if reasoning := chatPath(t, completion, "usage", "completion_tokens_details", "reasoning_tokens"); chatNumberAt(t, reasoning) != 7 {
+		t.Errorf("reasoning tokens = %v", completion["usage"])
 	}
 	choice := chatPath(t, completion, "choices").([]any)[0].(map[string]any)
 	if choice["finish_reason"] != "stop" {
