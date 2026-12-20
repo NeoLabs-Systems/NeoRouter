@@ -405,7 +405,7 @@ func TestMaintenancePrunesExpiredBucketsWithoutNewUsage(t *testing.T) {
 	if err := service.Flush(true); err != nil {
 		t.Fatal(err)
 	}
-	if service.lastPruneMinute != minuteOf(current) {
+	if service.lastPruneMinute != minuteOf(current.UnixMilli()) {
 		t.Fatal("repeated maintenance ran before the interval")
 	}
 }
