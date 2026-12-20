@@ -19,6 +19,7 @@ function start(fetchResponse) {
     append(...children) { this.children.push(...children); },
     replaceChildren() { this.children = []; },
     setAttribute() {},
+    classList: { toggle() {} },
   });
   const document = {
     createElement: makeNode,
@@ -77,7 +78,7 @@ test('a hanging status request is cancelled before a serial retry', async () => 
   page.fire(REQUEST_TIMEOUT_MS);
   await settle();
   assert.equal(page.requests[0].signal.aborted, true);
-  assert.equal(page.heading(), 'Status unavailable');
+  assert.equal(page.heading(), 'No status right now.');
   assert.equal(page.requests.length, 1);
   assert.deepEqual(page.delays(), [REFRESH_INTERVAL_MS]);
 
@@ -85,7 +86,7 @@ test('a hanging status request is cancelled before a serial retry', async () => 
   await settle();
   assert.equal(page.requests.length, 2);
   assert.equal(page.requests[1].signal.aborted, false);
-  assert.equal(page.heading(), 'All monitored systems operational');
+  assert.equal(page.heading(), 'Everything is working.');
   assert.deepEqual(page.delays(), [REFRESH_INTERVAL_MS]);
 });
 
@@ -95,17 +96,17 @@ test('the request deadline also covers reading the response body', async () => {
   assert.deepEqual(page.delays(), [REQUEST_TIMEOUT_MS]);
   page.fire(REQUEST_TIMEOUT_MS);
   await settle();
-  assert.equal(page.heading(), 'Status unavailable');
+  assert.equal(page.heading(), 'No status right now.');
   assert.deepEqual(page.delays(), [REFRESH_INTERVAL_MS]);
 });
 
 test('normal HTTP errors and successful responses keep the existing refresh cadence', async () => {
   const page = start(async (_, n) => n === 1 ? { ok: false } : healthyResponse());
   await settle();
-  assert.equal(page.heading(), 'Status unavailable');
+  assert.equal(page.heading(), 'No status right now.');
   assert.deepEqual(page.delays(), [REFRESH_INTERVAL_MS]);
   page.fire(REFRESH_INTERVAL_MS);
   await settle();
-  assert.equal(page.heading(), 'All monitored systems operational');
+  assert.equal(page.heading(), 'Everything is working.');
   assert.deepEqual(page.delays(), [REFRESH_INTERVAL_MS]);
 });

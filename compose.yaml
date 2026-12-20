@@ -5,7 +5,8 @@
 #   docker compose logs -f
 #
 # Then open http://localhost:4600/app — the first account you create is the
-# administrator. Point OpenAI/Anthropic clients at http://localhost:4600/v1.
+# administrator. SDK base URLs: OpenAI http://localhost:4600/v1;
+# Anthropic http://localhost:4600 (the SDK adds /v1).
 #
 # The image builds from this checkout: the Go server is compiled in it and the
 # dashboard (flutter_app/build/web) travels with the checkout, so the Flutter SDK

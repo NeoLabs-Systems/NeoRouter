@@ -16,8 +16,8 @@ type fakeRouting struct {
 	cleared []int64
 }
 
-func (f *fakeRouting) ModelMetrics(_ context.Context, ref int64) ModelMetrics {
-	if metrics, ok := f.metrics[ref]; ok {
+func (f *fakeRouting) ModelMetrics(_ context.Context, entry Entry) ModelMetrics {
+	if metrics, ok := f.metrics[entry.Ref]; ok {
 		return metrics
 	}
 	return ModelMetrics{}

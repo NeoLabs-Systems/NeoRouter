@@ -17,6 +17,7 @@ import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
 import 'src/capabilities.dart';
+import 'src/key_money_limits.dart';
 import 'src/models.dart';
 
 /// "Free · Plans · Paid" for the kinds of models a key may use.
@@ -497,11 +498,11 @@ class _KeyForm extends StatefulWidget {
 
 class _KeyFormState extends State<_KeyForm> {
   late final TextEditingController _name = TextEditingController(text: widget.existing?.name ?? '');
-  late final TextEditingController _budget = TextEditingController(text: widget.existing?.budgetUsd?.toString() ?? '');
+  late final TextEditingController _budget = TextEditingController(text: KeyMoneyLimits.inputText(widget.existing?.budgetUsd));
   late final TextEditingController _rpm = TextEditingController(text: widget.existing?.rpmLimit?.toString() ?? '');
   late final _concurrent = TextEditingController(text: widget.existing?.concurrentLimit?.toString() ?? '');
   late final TextEditingController _tokens = TextEditingController(text: widget.existing?.tokenLimit?.toString() ?? '');
-  late final TextEditingController _maxPrice = TextEditingController(text: widget.existing?.maxPricePerMillion?.toString() ?? '');
+  late final TextEditingController _maxPrice = TextEditingController(text: KeyMoneyLimits.inputText(widget.existing?.maxPricePerMillion));
   late int? _minPrivacy = widget.existing?.minPrivacyScore;
   late String _tokenPeriod = widget.existing?.tokenPeriod ?? 'monthly';
   // Kinds of model ("kind:speech") have their own chips; the text keeps models and routings.
@@ -621,6 +622,14 @@ class _KeyFormState extends State<_KeyForm> {
         return;
       }
     }
+    final KeyMoneyLimits money;
+    try {
+      money = KeyMoneyLimits.parse(paid: _paid, budget: _budget.text, maxPrice: _maxPrice.text);
+    } on InvalidKeyMoneyLimit catch (error) {
+      final t = AppL10n.of(context);
+      setState(() => _error = t.keyInvalidMoneyLimit(error.field == KeyMoneyField.budget ? t.keyBudgetTitle : t.keyMaxPriceTitle));
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -630,11 +639,11 @@ class _KeyFormState extends State<_KeyForm> {
       'allowFree': _free,
       'allowPlan': _plan,
       'allowPaid': _paid,
-      'budgetUsd': _paid ? double.tryParse(_budget.text.trim().replaceAll(',', '.')) : null,
+      'budgetUsd': money.budget,
       'budgetPeriod': _period,
       'rpmLimit': int.tryParse(_rpm.text.trim()),
       'concurrentLimit': int.tryParse(_concurrent.text.trim()),
-      'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+      'maxPricePerMillion': money.maxPrice,
       'minPrivacyScore': _minPrivacy,
       'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
       'tokenPeriod': _tokenPeriod,

@@ -6025,6 +6025,12 @@ abstract class AppL10n {
   /// **'Enter a whole number, 1 or more.'**
   String get limitsInvalid;
 
+  /// No description provided for @keyInvalidMoneyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: Enter a number of 0 or more without thousands separators. Leave blank only for no limit.'**
+  String keyInvalidMoneyLimit(String field);
+
   /// No description provided for @providerLimitsChooseConnection.
   ///
   /// In en, this message translates to:

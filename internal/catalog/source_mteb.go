@@ -44,7 +44,7 @@ type MTEBScore struct {
 	Score *float64 `json:"score"`
 	Tasks int      `json:"tasks,omitempty"`
 	Model string   `json:"model,omitempty"`
-	At    int64    `json:"at,omitempty"`
+	At    int64    `json:"at,omitempty"` // Unix milliseconds, including on-disk caches.
 }
 
 type mtebRow struct {
@@ -165,25 +165,37 @@ func (s *mtebSource) fetchScores(ctx context.Context, modelIDs []string, previou
 		result[id] = score
 	}
 	for _, modelID := range modelIDs {
-		if known, ok := result[modelID]; ok && now.Sub(time.Unix(known.At, 0)) < mtebMaxAge {
-			continue
+		if ctx.Err() != nil {
+			break
+		}
+		if known, ok := result[modelID]; ok {
+			age := now.Sub(time.UnixMilli(known.At))
+			if age >= 0 && age < mtebMaxAge {
+				continue
+			}
 		}
 		var found *MTEBScore
+		incomplete := false
 		for _, name := range mtebNames(modelID) {
 			rows := s.query(ctx, name)
 			if rows == nil {
+				incomplete = true
 				continue
 			}
 			score := mtebScoreOf(rows)
 			if score != nil {
 				score.Model = name
-				score.At = now.UnixNano() / int64(time.Millisecond)
+				score.At = now.UnixMilli()
 				found = score
 				break
 			}
 		}
 		if found == nil {
-			found = &MTEBScore{At: now.UnixNano() / int64(time.Millisecond)}
+			// A failed lookup is not evidence that the benchmark is missing.
+			if incomplete {
+				continue
+			}
+			found = &MTEBScore{At: now.UnixMilli()}
 		}
 		result[modelID] = *found
 	}
