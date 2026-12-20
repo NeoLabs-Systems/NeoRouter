@@ -189,18 +189,23 @@ func (s *Service) Initialize(ctx context.Context) error {
 		return nil
 	}
 	now := time.Now()
-	rows, err := s.opts.DB.R.Query(`SELECT id FROM provider_accounts WHERE prepaid = ? AND enabled = 1`, flatRate)
+	rows, err := s.opts.DB.R.QueryContext(ctx, `SELECT id FROM provider_accounts WHERE prepaid = ? AND enabled = 1`, flatRate)
 	if err != nil {
 		return err
 	}
 	var ids []string
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err == nil {
-			ids = append(ids, id)
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
 		}
+		ids = append(ids, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	for _, id := range ids {
 		s.slots.watch(id, now)
 	}

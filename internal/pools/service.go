@@ -414,6 +414,9 @@ func (s *Service) setSharedAccounts(ctx context.Context, userID, poolID string, 
 		ids = append(ids, id)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("pools: list own connections: %w", err)
+	}
 	for _, id := range ids {
 		change := shareChange{Shared: wanted[id]}
 		if sharedKinds, given := kinds[id]; given {

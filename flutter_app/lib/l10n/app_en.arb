@@ -2214,6 +2214,14 @@
   },
   "limitsSectionTitle": "Limits",
   "limitsInvalid": "Enter a whole number, 1 or more.",
+  "keyInvalidMoneyLimit": "{field}: Enter a number of 0 or more without thousands separators. Leave blank only for no limit.",
+  "@keyInvalidMoneyLimit": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "providerLimitsChooseConnection": "Choose which connection to edit.",
   "trafficLimitsTitle": "Traffic limits",
   "providerTrafficLimitsHint": "Applies to all models on this connection. Enter a limit to override NeoRouter’s estimate, or leave it blank for automatic limits. Provider restrictions still apply.",

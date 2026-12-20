@@ -988,6 +988,7 @@
   "limitConcurrentDocumented": "bis {count}",
   "limitsSectionTitle": "Limits",
   "limitsInvalid": "Geben Sie eine ganze Zahl ab 1 ein.",
+  "keyInvalidMoneyLimit": "{field}: Geben Sie eine Zahl ab 0 ohne Tausendertrennzeichen ein. Nur ein leeres Feld bedeutet kein Limit.",
   "providerLimitsChooseConnection": "Wählen Sie die Verbindung, die Sie bearbeiten möchten.",
   "trafficLimitsTitle": "Anfragelimits",
   "providerTrafficLimitsHint": "Gilt für alle Modelle dieser Verbindung. Tragen Sie ein Limit ein, um NeoRouters Schätzung zu überschreiben, oder lassen Sie das Feld für automatische Limits leer. Einschränkungen des Anbieters gelten weiterhin.",

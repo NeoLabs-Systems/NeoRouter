@@ -24,7 +24,7 @@ type ModelMetrics struct {
 // the scores and the availability of one model, and clearing a cooldown.
 type Routing interface {
 	// ModelMetrics returns the scores of one model.
-	ModelMetrics(ctx context.Context, ref int64) ModelMetrics
+	ModelMetrics(ctx context.Context, entry Entry) ModelMetrics
 	// ClearCooldown forgives a model's cooldown and open breaker.
 	ClearCooldown(ctx context.Context, ref int64)
 }
@@ -97,7 +97,7 @@ func (rt *Routes) present(ctx context.Context, entry Entry) presentedModel {
 		presented.LiveProtocols = protocols
 	}
 	if rt.Routing != nil {
-		metrics := rt.Routing.ModelMetrics(ctx, entry.Ref)
+		metrics := rt.Routing.ModelMetrics(ctx, entry)
 		presented.Reliability = metrics.Reliability
 		presented.SpeedScore = metrics.SpeedScore
 		presented.CostScore = metrics.CostScore
