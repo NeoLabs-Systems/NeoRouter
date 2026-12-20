@@ -51,6 +51,9 @@ type GroupInput struct {
 	AlwaysTryPreferred *bool    `json:"alwaysTryPreferred"`
 	AllowOutside       *bool    `json:"allowOutside"`
 	AllowMetered       *bool    `json:"allowMetered"`
+	// JSON PUT distinguishes an omitted field from a request to clear it.
+	preferredAccountSet bool
+	subagentGroupSet    bool
 }
 
 // Groups lists a user's routing groups by name.
@@ -169,13 +172,13 @@ func (s *Service) SaveGroup(userID string, input GroupInput, id *string) (*Group
 		allow := previous != nil && (previous.AllowMetered == nil || *previous.AllowMetered)
 		config.AllowMetered = &allow
 	}
-	if config.PreferredAccount == nil && previous != nil {
+	if config.PreferredAccount == nil && previous != nil && !input.preferredAccountSet {
 		config.PreferredAccount = previous.PreferredAccount
 	}
 	if config.AlwaysTryPreferred == nil && previous != nil {
 		config.AlwaysTryPreferred = previous.AlwaysTryPreferred
 	}
-	if config.SubagentGroup == nil && previous != nil {
+	if config.SubagentGroup == nil && previous != nil && !input.subagentGroupSet {
 		config.SubagentGroup = previous.SubagentGroup
 	}
 	if config.PreferredAccount != nil {

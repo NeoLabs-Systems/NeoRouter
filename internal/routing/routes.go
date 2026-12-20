@@ -25,6 +25,17 @@ const (
 	permissionEdit = "routing.edit"
 )
 
+// groupStringUpdate keeps presence for optional strings in a group PUT.
+type groupStringUpdate struct {
+	value *string
+	set   bool
+}
+
+func (field *groupStringUpdate) UnmarshalJSON(data []byte) error {
+	field.set = true
+	return json.Unmarshal(data, &field.value)
+}
+
 // Routes mounts the routing API.
 func (s *Service) Routes(mux *http.ServeMux, deps RouteDeps) {
 	handle := func(pattern, permission string, handler func(http.ResponseWriter, *http.Request, string, string)) {
@@ -70,10 +81,17 @@ func (s *Service) Routes(mux *http.ServeMux, deps RouteDeps) {
 		}{Group: group})
 	})
 	handle("PUT /api/v1/routing/groups/{id}", permissionEdit, func(w http.ResponseWriter, r *http.Request, ownerID, _ string) {
-		var input GroupInput
-		if err := httpserver.ReadJSONManagement(w, r, &input, httpserver.DefaultJSONBodyLimit); err != nil {
+		var body struct {
+			GroupInput
+			PreferredAccount groupStringUpdate `json:"preferredAccount"`
+			SubagentGroup    groupStringUpdate `json:"subagentGroup"`
+		}
+		if err := httpserver.ReadJSONManagement(w, r, &body, httpserver.DefaultJSONBodyLimit); err != nil {
 			return
 		}
+		input := body.GroupInput
+		input.PreferredAccount, input.preferredAccountSet = body.PreferredAccount.value, body.PreferredAccount.set
+		input.SubagentGroup, input.subagentGroupSet = body.SubagentGroup.value, body.SubagentGroup.set
 		id := r.PathValue("id")
 		group, err := s.SaveGroup(ownerID, input, &id)
 		if err != nil {
