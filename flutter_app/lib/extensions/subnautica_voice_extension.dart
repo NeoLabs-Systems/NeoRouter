@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../main_controller.dart';
 import '../main_shared.dart';
-import '../main_spacing.dart';
 import '../main_theme.dart';
 import '../src/backend_client.dart';
 import '../src/models.dart';
@@ -53,9 +52,11 @@ class SubnauticaVoiceExtension extends AppExtension {
   Widget? serverPanel(BuildContext context, NeoRouterController controller, ExtensionInfo info) =>
       _PdaVoicesPanel(controller: controller, admin: true);
 
+  /// An admin already hears each voice in the server part above, so the
+  /// personal part does not list them a second time.
   @override
   Widget? panel(BuildContext context, NeoRouterController controller, ExtensionInfo info) =>
-      _PdaVoicesPanel(controller: controller, admin: false);
+      controller.extensions.isAdmin ? null : _PdaVoicesPanel(controller: controller, admin: false);
 }
 
 class _PdaVoicesPanel extends StatefulWidget {
@@ -227,10 +228,7 @@ class _PdaVoicesPanelState extends State<_PdaVoicesPanel> {
           icon: Icons.info_outline_rounded,
         );
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          SettingsCardList(
+      return SettingsCardList(
             children: <Widget>[
               for (final voice in installed)
                 SettingsRow(
@@ -246,11 +244,7 @@ class _PdaVoicesPanelState extends State<_PdaVoicesPanel> {
                   ),
                 ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(t.extSubnauticaVoiceUsageHint, style: TextStyle(color: palette.textMuted, fontSize: 12.5, height: 1.4)),
-        ],
-      );
+          );
     }
 
     return SettingsCardList(

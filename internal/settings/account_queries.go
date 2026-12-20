@@ -134,7 +134,7 @@ func (a *AccountData) listConnections(ctx context.Context, userID string) ([]Exp
 			Label:        account.label,
 			Slug:         account.slug,
 			BaseURL:      account.baseURL,
-			Options:      jsonOr(&account.options, jsonObject),
+			Options:      publicConnectionOptions(account.options),
 			Billing:      account.billingMode,
 			Prepaid:      account.prepaid != 0,
 			Enabled:      account.enabled != 0,

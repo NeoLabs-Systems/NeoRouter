@@ -100,6 +100,9 @@ class _MediaPlaygroundState extends State<MediaPlayground> {
   }
 
   Future<void> _run() async {
+    // The button and the keyboard shortcut share this path. A second action
+    // while the first request is in flight must not send another provider call.
+    if (_running) return;
     final kind = widget.kind;
     final text = _input(kind).text.trim();
     final api = widget.controller.api;

@@ -51,9 +51,28 @@ type relayConn struct {
 	ws *relaySocket
 	// deliver passes one frame along.
 	deliver func(any) error
+	// alive is cleared by each sweep and set again by an answered ping or any
+	// frame from the member; a connection still cleared at the next sweep died.
 	alive   bool
 	streams map[string]bool
 	mu      sync.Mutex
+}
+
+// markAlive records that the member is still there.
+func (c *relayConn) markAlive() {
+	c.mu.Lock()
+	c.alive = true
+	c.mu.Unlock()
+}
+
+// checkAlive reports whether the member answered since the last sweep, and
+// clears the mark for the next one.
+func (c *relayConn) checkAlive() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	alive := c.alive
+	c.alive = false
+	return alive
 }
 
 // send passes one frame along (the field is swapped by the tests, so it is read
@@ -447,12 +466,11 @@ func (h *relayHub) sweep() {
 		if conn.ws == nil {
 			continue
 		}
-		if !conn.alive {
+		if !conn.checkAlive() {
 			conn.ws.terminate()
 			continue
 		}
-		conn.alive = false
-		conn.ws.ping()
+		conn.ws.ping(conn.markAlive)
 	}
 	now := h.service.nowMS()
 	h.mu.Lock()
@@ -540,6 +558,9 @@ func (h *relayHub) accept(ws *relaySocket, client string) {
 		mu.Lock()
 		current := conn
 		mu.Unlock()
+		if current != nil {
+			current.markAlive()
+		}
 		if current == nil && len(data) > relayLimits.HelloBytes {
 			_ = ws.close(relayCloseMalformed, "Log in first")
 			break
@@ -775,12 +796,14 @@ func (s *relaySocket) read(ctx context.Context) (websocket.MessageType, []byte, 
 	return s.ws.Read(ctx)
 }
 
-// ping sends a heartbeat.
-func (s *relaySocket) ping() {
+// ping sends a heartbeat; answered runs when the member answers it.
+func (s *relaySocket) ping(answered func()) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), relayWriteTimeout)
 		defer cancel()
-		_ = s.ws.Ping(ctx)
+		if s.ws.Ping(ctx) == nil && answered != nil {
+			answered()
+		}
 	}()
 }
 

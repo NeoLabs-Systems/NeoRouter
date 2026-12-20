@@ -55,9 +55,28 @@ jobs:
             fi
             sleep 2
           done
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4600/app/)" = "200"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4600/app/main.dart.js)" = "200"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4600/)" = "200"
+          # The build writes a content-hashed JS fallback, not main.dart.js.
+          shopt -s nullglob
+          js_files=(flutter_app/build/web/main.dart.*.js)
+          if [ "${#js_files[@]}" -ne 1 ]; then
+            echo "::error::Expected one content-hashed Flutter JavaScript bundle."
+            exit 1
+          fi
+          check_200() {
+            local path="$1"
+            local status
+            if ! status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:4600$path")"; then
+              echo "::error::Could not reach $path."
+              exit 1
+            fi
+            if [ "$status" != "200" ]; then
+              echo "::error::GET $path returned HTTP $status; expected 200."
+              exit 1
+            fi
+          }
+          check_200 /app/
+          check_200 "/app/${js_files[0]##*/}"
+          check_200 /
           # The gateway must answer in the OpenAI error shape, not with a stack trace.
           curl -s -X POST http://127.0.0.1:4600/v1/chat/completions \
             -H 'content-type: application/json' -d '{"model":"auto","messages":[]}' \

@@ -133,18 +133,28 @@ class BackendClient {
         throw ArgumentError.value(method, 'method');
     }
     if (response.statusCode >= 400) {
-      Map<String, dynamic>? payload;
-      try {
-        payload = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      } catch (_) {}
-      final error = payload?['error'] as Map<String, dynamic>?;
-      throw ApiException(
-        (error?['message'] as String?) ?? 'Request failed (${response.statusCode}).',
-        code: error?['code'] as String?,
-        status: response.statusCode,
-      );
+      throw _responseError(response.statusCode, response.bodyBytes);
     }
     return response;
+  }
+
+  // A load balancer or reverse proxy need not speak the NeoRouter error
+  // envelope. Preserve the status and typed error even for malformed bodies.
+  static ApiException _responseError(int status, List<int> bytes) {
+    Object? payload;
+    try {
+      payload = jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      // Fall back to the status for non-JSON or invalid UTF-8 responses.
+    }
+    final error = payload is Map ? payload['error'] : null;
+    final message = error is Map ? error['message'] : null;
+    final code = error is Map ? error['code'] : null;
+    return ApiException(
+      message is String ? message : 'Request failed ($status).',
+      code: code is String ? code : null,
+      status: status,
+    );
   }
 
   /// A file the server answers with, named by its Content-Disposition.

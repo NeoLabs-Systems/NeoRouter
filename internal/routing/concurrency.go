@@ -88,11 +88,13 @@ func (c *concurrencyTracker) limitFor(entry *Entry, now time.Time) *ConcurrencyL
 		}
 	}
 	c.mu.Lock()
-	item := c.current(entry.AccountID, now)
+	var limit int
+	if item := c.current(entry.AccountID, now); item != nil {
+		limit = item.limit
+	}
 	c.mu.Unlock()
 	known := c.documented(entry)
-	if item != nil {
-		limit := item.limit
+	if limit > 0 {
 		if known > 0 && known < limit {
 			limit = known
 		}

@@ -684,3 +684,28 @@ func signWith(t *testing.T, key detachedKey, text string) string {
 	t.Helper()
 	return base64.StdEncoding.EncodeToString(ed25519.Sign(key.privateKey, []byte(text)))
 }
+
+// TestRelayedMemberStaysThroughHeartbeats checks that a member who answers the
+// host's heartbeats keeps its connection: an answered ping marks it alive, so
+// sweeps never drop it (they used to drop every member on the second sweep).
+func TestRelayedMemberStaysThroughHeartbeats(t *testing.T) {
+	relay := newRelayHarness(t)
+	defer relay.close()
+	relay.joinThroughRelay(t)
+
+	connected := relay.svc.hub.connectionOf(relay.poolID, relay.bea.MemberID)
+	if connected == nil {
+		t.Fatal("bea has no relay connection")
+	}
+	for sweep := 0; sweep < 4; sweep++ {
+		relay.svc.hub.sweep()
+		waitFor(t, "bea to answer the heartbeat", 5*time.Second, func() bool {
+			connected.mu.Lock()
+			defer connected.mu.Unlock()
+			return connected.alive
+		})
+	}
+	if current := relay.svc.hub.connectionOf(relay.poolID, relay.bea.MemberID); current != connected {
+		t.Fatal("bea's connection was dropped although she answered every heartbeat")
+	}
+}

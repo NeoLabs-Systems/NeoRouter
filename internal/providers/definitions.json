@@ -798,6 +798,179 @@
     }
   },
   {
+    "id": "coralbricks",
+    "label": "CoralBricks",
+    "description": "Open-weight DeepSeek and Qwen models, pay per token.",
+    "category": "paid",
+    "website": "https://www.coralbricks.ai",
+    "keyUrl": "https://www.coralbricks.ai/api-keys",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://inference.coralbricks.ai/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "source": "https://coralbricks.ai/pricing",
+      "checkedAt": "2026-12-20",
+      "alwaysFree": [],
+      "trustListingFree": false,
+      "note": "Prepaid credit, pay per token. Rate and concurrency limits apply. A separate 9.99 USD subscription (CoralBricks Plan) has its own key."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "policyUrl": "https://coralbricks.ai/privacy",
+      "notes": "No training on prompts or completions. Content is kept up to 30 days unless the organisation turns on Zero Data Retention in the dashboard. Requests may run in the US, EU or India; SOC 2 Type II is in progress."
+    }
+  },
+  {
+    "id": "coralbricks_plan",
+    "label": "CoralBricks Plan",
+    "description": "The CoralBricks subscription (9.99 USD a month, unlimited tokens, one request at a time) with its own key.",
+    "category": "plan",
+    "website": "https://www.coralbricks.ai",
+    "keyUrl": "https://www.coralbricks.ai/subscriptions",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://inference.coralbricks.ai/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "static": [
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "context_length": 1000000
+        },
+        {
+          "id": "amazon-ergo-1.0",
+          "name": "Amazon Ergo 1.0",
+          "context_length": 1000000
+        },
+        {
+          "id": "deepseek-v4.1-flash-abliterated",
+          "name": "DeepSeek V4.1 Flash Abliterated",
+          "context_length": 1000000
+        },
+        {
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4 35B A3B",
+          "context_length": 1000000
+        },
+        {
+          "id": "qwen4-35b-a3b-abliterated",
+          "name": "Qwen4 35B A3B Abliterated",
+          "context_length": 1000000
+        }
+      ],
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "flat_rate",
+      "plan": {
+        "note": "Unlimited tokens for one personal agent, one request at a time. Not self-serve: apply on the subscriptions page."
+      },
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "source": "https://www.coralbricks.ai/subscriptions",
+      "checkedAt": "2026-12-20",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "The subscription key is for one personal agent; reselling or sharing it is not allowed.",
+      "flatRate": {
+        "defaultPlan": "personal",
+        "plans": [
+          {
+            "id": "personal",
+            "label": "Personal",
+            "concurrent": 1
+          }
+        ]
+      }
+    },
+    "limits": {
+      "pool": "account",
+      "account": {
+        "concurrent": 1
+      },
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "jurisdiction": "us",
+      "policyUrl": "https://coralbricks.ai/privacy",
+      "notes": "No training on prompts or completions. Content is kept up to 30 days unless the organisation turns on Zero Data Retention in the dashboard. Requests may run in the US, EU or India; SOC 2 Type II is in progress."
+    },
+    "validate": false
+  },
+  {
     "id": "cloudflare",
     "label": "Cloudflare Workers AI",
     "description": "Serverless models on Cloudflare with a daily free allowance.",
