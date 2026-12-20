@@ -98,7 +98,7 @@ jobs:
         working-directory: flutter_app
         env:
           CHROME_EXECUTABLE: google-chrome-stable
-        run: flutter test --no-pub --platform chrome test/settings_layout_test.dart
+        run: flutter test --no-pub --platform chrome test/settings_layout_test.dart test/model_picker_widget_test.dart
 
       - name: Build web client
         uses: ./.github/actions/build-web

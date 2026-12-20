@@ -716,6 +716,15 @@ class AppL10nEn extends AppL10n {
   String get searchModels => 'Search models…';
 
   @override
+  String get pickerFullCatalog => 'Show full catalog';
+
+  @override
+  String get pickerPin => 'Pin to short list';
+
+  @override
+  String get pickerUnpin => 'Unpin from short list';
+
+  @override
   String get filterAll => 'All';
 
   @override

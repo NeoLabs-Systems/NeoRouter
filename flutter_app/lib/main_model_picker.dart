@@ -65,6 +65,22 @@ class _ModelPickerState extends State<_ModelPicker> {
   _Kind _kind = _Kind.all;
   bool _tools = false;
   bool _vision = false;
+  bool _showAll = false;
+  bool _saving = false;
+  Set<String> _pinned = <String>{};
+
+  Future<void> _savePreferences(bool showAll, Set<String> pinned) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await widget.controller.api.savePickerPreferences(showAll, pinned);
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   void initState() {
@@ -85,7 +101,16 @@ class _ModelPickerState extends State<_ModelPicker> {
     });
     try {
       final kinds = widget.capabilities.isEmpty ? <String>[widget.capability] : widget.capabilities;
-      final lists = await Future.wait(kinds.map((kind) => widget.controller.api.models(capability: kind)));
+      final api = widget.controller.api;
+      // Allowlists operate on exact account IDs, never a presentation projection.
+      final lists = await Future.wait(kinds.map((kind) =>
+          widget.multi ? api.models(capability: kind) : api.pickerModels(capability: kind)));
+      if (!widget.multi) {
+        final prefs = await api.pickerPreferences();
+        if (!mounted) return;
+        _showAll = prefs['showAll'] == true;
+        _pinned = (prefs['pinned'] as List? ?? const []).whereType<String>().toSet();
+      }
       if (mounted) setState(() => _models = lists.expand((list) => list).where((model) => model.enabled).toList());
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
@@ -173,6 +198,18 @@ class _ModelPickerState extends State<_ModelPicker> {
             decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search_rounded, size: 18), hintText: t.searchModels),
           ),
         ),
+        if (!widget.multi && !_loading && _error == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                label: Text(t.pickerFullCatalog),
+                selected: _showAll,
+                onSelected: _saving ? null : (value) => _savePreferences(value, _pinned),
+              ),
+            ),
+          ),
         if (widget.multi)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -288,6 +325,16 @@ class _ModelPickerState extends State<_ModelPicker> {
       subtitle: facts.join(' · '),
       subtitleColor: model.isFree ? palette.accent : null,
       trailing: <Widget>[
+        if (!widget.multi)
+          IconButton(
+            tooltip: _pinned.contains(model.canonicalId) ? t.pickerUnpin : t.pickerPin,
+            icon: Icon(_pinned.contains(model.canonicalId) ? Icons.star_rounded : Icons.star_border_rounded),
+            onPressed: _saving ? null : () {
+              final next = {..._pinned};
+              if (!next.remove(model.canonicalId)) next.add(model.canonicalId);
+              _savePreferences(_showAll, next);
+            },
+          ),
         if (model.tools == true) Padding(padding: const EdgeInsets.only(left: 6), child: Tooltip(message: t.filterTools, child: Icon(Icons.build_outlined, size: 15, color: palette.textMuted))),
         if (model.vision == true) Padding(padding: const EdgeInsets.only(left: 6), child: Tooltip(message: t.filterVision, child: Icon(Icons.image_outlined, size: 15, color: palette.textMuted))),
         if (model.reasoning == true) Padding(padding: const EdgeInsets.only(left: 6), child: Tooltip(message: t.pickModelReasoning, child: Icon(Icons.psychology_outlined, size: 16, color: palette.textMuted))),
