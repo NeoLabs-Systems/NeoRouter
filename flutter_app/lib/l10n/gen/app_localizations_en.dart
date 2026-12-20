@@ -4731,6 +4731,31 @@ class AppL10nEn extends AppL10n {
   String get poolLimitsNoPartners => 'Limits show up here once someone joins.';
 
   @override
+  String get poolUnlimited => 'Share without limits';
+
+  @override
+  String get poolUnlimitedHint =>
+      'Partners can use your shared connections as much as they like. Your own requests still go first.';
+
+  @override
+  String get poolUnlimitedOnHint =>
+      'No daily share and nothing kept back for you: partners use whatever your shared connections give. Your own requests still go first.';
+
+  @override
+  String get poolUnlimitedConfirmTitle => 'Share without limits?';
+
+  @override
+  String poolUnlimitedConfirmBody(String pool) {
+    return 'Partners in $pool can then use your shared connections as much as they like. The fair daily share and the part kept for you are switched off, so a busy partner can use up a connection’s free limits. Your own requests still go first, and you can switch this off at any time.';
+  }
+
+  @override
+  String get poolUnlimitedConfirm => 'Share without limits';
+
+  @override
+  String get graphNoLimit => 'No limit';
+
+  @override
   String get poolLimitsAdvanced => 'Fixed limits (advanced)';
 
   @override
@@ -6614,10 +6639,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get extSubnauticaVoiceEmptyUser =>
       'No voices are installed on this server yet. Ask your admin to install one.';
-
-  @override
-  String get extSubnauticaVoiceUsageHint =>
-      'Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).';
 
   @override
   String get navExtensions => 'Extensions';

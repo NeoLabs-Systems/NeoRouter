@@ -2951,6 +2951,20 @@
     }
   },
   "poolLimitsNoPartners": "Limits show up here once someone joins.",
+  "poolUnlimited": "Share without limits",
+  "poolUnlimitedHint": "Partners can use your shared connections as much as they like. Your own requests still go first.",
+  "poolUnlimitedOnHint": "No daily share and nothing kept back for you: partners use whatever your shared connections give.",
+  "poolUnlimitedConfirmTitle": "Share without limits?",
+  "poolUnlimitedConfirmBody": "Partners in {pool} can then use your shared connections as much as they like. The fair daily share and the part kept for you are switched off, so a busy partner can use up a connection’s free limits. Your own requests still go first, and you can switch this off at any time.",
+  "@poolUnlimitedConfirmBody": {
+    "placeholders": {
+      "pool": {
+        "type": "String"
+      }
+    }
+  },
+  "poolUnlimitedConfirm": "Share without limits",
+  "graphNoLimit": "No limit",
   "poolLimitsAdvanced": "Fixed limits (advanced)",
   "poolLimitsAdvancedHint": "Leave a field empty to keep it automatic. A value you set applies to every partner in this pool, whatever they give.",
   "poolLimitAutomatic": "Automatic",
@@ -4180,7 +4194,6 @@
   },
   "extSubnauticaVoiceEmptyAdmin": "Install English or German above to expose local speech models in /v1/audio/speech and the Playground.",
   "extSubnauticaVoiceEmptyUser": "No voices are installed on this server yet. Ask your admin to install one.",
-  "extSubnauticaVoiceUsageHint": "Available as local speech models in /v1/audio/speech and the Playground (0 API cost, 100% local).",
   "navExtensions": "Extensions",
   "extensionsTitle": "Extensions",
   "extensionsDescription": "Extra features you turn on when you need them. Everything about one is set up right here, so the rest of NeoRouter stays simple.",

@@ -104,7 +104,7 @@ func TestShareSettingsBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}
-	if string(encoded) != `{"requestsPerDay":1,"tokensPerDay":null,"concurrent":20,"reserve":null}` {
+	if string(encoded) != `{"requestsPerDay":1,"tokensPerDay":null,"concurrent":20,"reserve":null,"unlimited":false}` {
 		t.Fatalf("settings JSON = %s", encoded)
 	}
 }

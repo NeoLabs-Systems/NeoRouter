@@ -121,6 +121,11 @@ ANTHROPIC_BASE_URL=http://localhost:4600 ANTHROPIC_AUTH_TOKEN=nrt_… claude
     <td valign="top"><b>🌐 Search for any model</b><br>Turn on web search in OpenAI, OpenRouter, Responses or Anthropic style; NeoRouter runs the searches for whichever model answers.</td>
     <td valign="top"><b>🔑 Several keys per provider</b><br>Connect two Groq keys (or any provider twice) and NeoRouter spreads requests by allowance left and learned concurrency limits.</td>
   </tr>
+  <tr>
+    <td valign="top"><b>🤝 Pools</b><br>Share connections with friends and use theirs. Each partner gets a fair daily share, or you share without limits; your own requests always go first.</td>
+    <td valign="top"><b>🔊 Local voices</b><br>Install voices such as the Subnautica PDA on your server. They answer <code>/v1/audio/speech</code> at no API cost, nothing leaves the machine.</td>
+    <td valign="top"><b>📬 Mailboxes for agents</b><br>Connect a mailbox once; keys you allow can read, send and organize mail through <code>/v1/mail</code>.</td>
+  </tr>
 </table>
 
 **Subscriptions:** ChatGPT (Plus/Pro, through the Codex sign-in), Ollama Cloud Pro/Max, OpenCode Go, Synthetic, MiniMax M Plan and Kimi Code as prepaid plans: used first while the allowance lasts, then stopped or billed per use.

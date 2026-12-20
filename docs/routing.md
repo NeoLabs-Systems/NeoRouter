@@ -238,6 +238,27 @@ its limit below that count, steady success at the limit probes one higher, and
 learned limits fade after an hour. An account at its limit is skipped
 (`account_busy`) and chat requests wait briefly if every copy is busy.
 
+## Pool partners
+
+A partner's models are candidates like any other, for keys allowed to use the
+pool, and rank at 0.8× of an own copy (`peerFactor` in `router.go`): partners
+step in when your own connections are busy, out of allowance or failing, not
+by habit. Very sensitive requests can be kept off partners
+(`X-NeoRouter-Kept-Private`).
+
+What you give a partner (`internal/pools/share_policy.go`): by default a fair
+daily share per partner (300 requests, 600k tokens, 2 at once), scaled from
+0.5× to 3× by how much they gave back over the last week, and of each shared
+connection you keep what you usually still need that day
+(`owner_reserve.go`). Fixed limits replace the automatic values. *Share without
+limits* turns all of that off: partners use whatever the shared connections
+give. In every mode partner requests have the lowest priority, so your own
+requests go first when capacity runs short.
+
+Relayed partners (no public address) stay connected to the host over a
+WebSocket with a heartbeat every 25 s; a member that misses two is dropped and
+reconnects by itself.
+
 ## Key priority
 
 Each key or connected app is `high`, `normal` (default) or `low`. Priority only

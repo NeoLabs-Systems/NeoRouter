@@ -105,6 +105,14 @@ allowed to use the pool may be answered by a partner's connection when that
 fits best. If the owner wants it, very sensitive requests stay on the owner's
 own connections (see §X-NeoRouter-Kept-Private§).
 
+What a partner may use is the sharing owner's choice. By default it is a fair
+daily share: every partner gets the same amount, one who gives more back gets
+more, and the owner keeps what they usually still need that day. The owner can
+also fix the limits by hand, or share without limits. A partner's NeoRouter
+reads the remaining share from the §x-ratelimit-*-day§ headers of the answer
+(none are sent when there are no limits) and routes around a partner whose
+share is used up, so apps never see these refusals.
+
 ## Choosing a model
 
 The §model§ field accepts:
@@ -311,6 +319,11 @@ point at §{{base}}/media/{id}§, need no key and expire.
 
 Returns audio bytes. §input§ is at most 4096 characters. §response_format§:
 §mp3§, §opus§, §aac§, §flac§, §wav§, §pcm§.
+
+Voices an admin installed on the server (such as the Subnautica PDA voices)
+are speech models too: §"model": "subnautica-voice/pda-en"§ or
+§subnautica-voice/pda-de§. They run on the server and cost nothing. List them
+with §GET {{base}}/models?type=speech§.
 
 ## Transcription
 
