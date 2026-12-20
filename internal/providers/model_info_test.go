@@ -153,3 +153,31 @@ func TestToNumber(t *testing.T) {
 		}
 	}
 }
+
+// TestNormalizeModelReadsCoralBricksListing: CoralBricks prices a model in USD
+// per million tokens (input_per_m, output_per_m) and flags its features with
+// supports_* booleans.
+func TestNormalizeModelReadsCoralBricksListing(t *testing.T) {
+	var raw map[string]any
+	listing := `{"id":"deepseek-v4.1-flash-value","context_length":1048576,
+		"pricing":{"cache_write_per_m":0,"cached_input_per_m":0.003,"input_per_m":0.005,"output_per_m":0.57},
+		"supports_chat":true,"supports_image_input":true,"supports_reasoning":true,"supports_tools":true}`
+	if err := json.Unmarshal([]byte(listing), &raw); err != nil {
+		t.Fatal(err)
+	}
+	model := NormalizeModel(raw, ModelOverrides{})
+	if !model.PriceKnown || model.PriceIn == nil || *model.PriceIn != 0.005 || model.PriceOut == nil || *model.PriceOut != 0.57 {
+		t.Fatalf("price = %+v / %+v known=%v", model.PriceIn, model.PriceOut, model.PriceKnown)
+	}
+	if model.FreeHint {
+		t.Fatal("a priced model is not free")
+	}
+	if model.PriceCachedIn == nil || *model.PriceCachedIn != 0.003 || model.PriceCacheWrite == nil || *model.PriceCacheWrite != 0 {
+		t.Fatalf("cache prices = %+v / %+v", model.PriceCachedIn, model.PriceCacheWrite)
+	}
+	for name, flag := range map[string]*bool{"tools": model.Tools, "vision": model.Vision, "reasoning": model.Reasoning} {
+		if flag == nil || !*flag {
+			t.Errorf("%s = %v, want true", name, flag)
+		}
+	}
+}

@@ -86,12 +86,19 @@ func NormalizeModel(raw map[string]any, overrides ModelOverrides) Model {
 	}
 	cachedIn := ToNumber(raw["priceCachedIn"])
 	if cachedIn == nil {
+		// Already USD per million tokens (CoralBricks).
+		cachedIn = ToNumber(member(raw["pricing"], "cached_input_per_m"))
+	}
+	if cachedIn == nil {
 		if value := ToNumber(member(raw["pricing"], "input_cache_read")); value != nil {
 			scaled := *value * 1e6
 			cachedIn = &scaled
 		}
 	}
 	cacheWrite := ToNumber(raw["priceCacheWrite"])
+	if cacheWrite == nil {
+		cacheWrite = ToNumber(member(raw["pricing"], "cache_write_per_m"))
+	}
 	if cacheWrite == nil {
 		if value := ToNumber(member(raw["pricing"], "input_cache_write")); value != nil {
 			scaled := *value * 1e6
@@ -121,7 +128,7 @@ func NormalizeModel(raw map[string]any, overrides ModelOverrides) Model {
 		))), "tools"),
 		Vision:    visionSupport(inputs, raw),
 		JSON:      parameterOnly(params, "response_format", "structured_outputs"),
-		Reasoning: capability(params, flagValue(supportsValue(member(capabilities, "reasoning"))), "reasoning", "include_reasoning"),
+		Reasoning: capability(params, flagValue(supportsValue(firstNonNull(member(capabilities, "reasoning"), raw["supports_reasoning"]))), "reasoning", "include_reasoning"),
 		Decision:  containsString(stringList(member(member(raw, "architecture"), "output_modalities")), "decisions"),
 		PaidOnly:  isPaidOnly(raw),
 		Raw:       raw,
@@ -321,7 +328,7 @@ func visionSupport(inputs any, raw map[string]any) *bool {
 		}
 		return &found
 	}
-	return flagValue(firstNonNull(raw["supports_vision"], member(member(raw, "capabilities"), "vision")))
+	return flagValue(firstNonNull(raw["supports_vision"], raw["supports_image_input"], member(member(raw, "capabilities"), "vision")))
 }
 
 // supportedParameters reads the listing's supported_parameters list.
