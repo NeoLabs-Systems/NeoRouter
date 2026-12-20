@@ -404,7 +404,7 @@ func (d *deps) buildScheduler() *scheduler.Service {
 		return nil
 	}
 	svc.QuotaFlush = func() {
-		if err := d.Quota.Flush(false); err != nil {
+		if err := d.Quota.Flush(true); err != nil {
 			d.log.Warn("quota flush", "error", err)
 		}
 	}
