@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show
@@ -144,17 +145,19 @@ class _NeoRouterAuthScreenState extends State<NeoRouterAuthScreen> {
         widget.controller.showAuthError(t.passwordTooShort);
         return;
       }
-      await widget.controller.register(
+      final ok = await widget.controller.register(
         _usernameController.text.trim(),
         _emailController.text.trim(),
         _passwordController.text,
       );
+      if (ok) TextInput.finishAutofillContext();
       return;
     }
-    await widget.controller.login(
+    final ok = await widget.controller.login(
       _usernameController.text.trim(),
       _passwordController.text,
     );
+    if (ok) TextInput.finishAutofillContext();
   }
 
   Future<void> _submitCode() async {

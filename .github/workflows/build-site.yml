@@ -8,6 +8,8 @@ on:
       - main
     paths:
       - landing/**
+      - scripts/build-pages-landing.py
+      - test/landing/**
       # The reference itself: the Go gateway serves it and the same Go code
       # renders the page, so this workflow needs no Node.
       - internal/gateway/**
@@ -32,6 +34,7 @@ jobs:
   build:
     name: Build site
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -59,8 +62,7 @@ jobs:
           mkdir -p _site
           cp -r landing/* _site/
           cp -r build/api-docs _site/api
-          # These two use absolute links, and Pages serves the site below /<repo>.
-          sed -i -E "s#(href|src)=\"/#\1=\"$BASE_PATH/#g" _site/404.html _site/status.html
+          python3 scripts/build-pages-landing.py _site "$BASE_PATH"
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
 

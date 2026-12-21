@@ -2,6 +2,11 @@
 (function () {
   'use strict';
   const A = window.anime;
+  if (!A) {
+    document.documentElement.classList.add('rm');
+    document.querySelectorAll('[data-odo]').forEach((el) => { el.textContent = el.dataset.odo; });
+    return;
+  }
   const E = A.eases;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -519,10 +524,12 @@
   }
 
   /* =============== MAIN LOOP =============== */
-  let lastT = performance.now();
+  let lastT = performance.now(), rafId = 0;
   function frame(now) {
+    rafId = 0;
+    if (document.hidden) return;
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-    if (heroEl.getBoundingClientRect().bottom > 0 && !document.hidden) { renderHero(dt); stepFlow(dt); }
+    if (heroEl.getBoundingClientRect().bottom > 0) { renderHero(dt); stepFlow(dt); }
     renderMarquee(dt);
     scenes.forEach((s) => {
       const tgt = s.name === 'say' ? introProgress() : progressOf(s.el);
@@ -531,8 +538,18 @@
       if (s.cur !== s.last) { renders[s.name](s.cur, s); s.last = s.cur; }
     });
     renderTrack();
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
+  function scheduleFrame() {
+    if (!reduced && !document.hidden && !rafId) {
+      lastT = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    else scheduleFrame();
+  });
 
   /* =============== BOOT =============== */
   // with reduced motion the traffic is one still frame, drawn again after each layout
@@ -560,5 +577,5 @@
   odometers();
   headingReveals();
   magnets();
-  requestAnimationFrame(frame);
+  scheduleFrame();
 })();

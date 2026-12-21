@@ -15,7 +15,6 @@ import (
 	"strconv"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
-	"github.com/google/uuid"
 )
 
 // HttpError is an error that carries the HTTP status, machine code, message and
@@ -39,29 +38,15 @@ func New(status int, code, message string, details ...any) *HttpError {
 	return e
 }
 
-type ctxKey int
-
-const requestIDKey ctxKey = iota
-
 // RequestIDFrom returns the request id RequestID attached, or "".
 func RequestIDFrom(ctx context.Context) string {
-	if v, ok := ctx.Value(requestIDKey).(string); ok {
-		return v
-	}
-	return ""
+	return httpx.RequestIDFrom(ctx)
 }
 
-// RequestID keeps the caller's X-Request-Id, otherwise generates a UUID; the id
-// is echoed and stored in the request context.
+// RequestID preserves a valid caller X-Request-Id, otherwise generates a UUID;
+// the id is echoed and stored in the request context.
 func RequestID(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := r.Header.Get("X-Request-Id")
-		if id == "" {
-			id = uuid.NewString()
-		}
-		w.Header().Set("X-Request-Id", id)
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestIDKey, id)))
-	})
+	return httpx.RequestID()(next)
 }
 
 type errorDetail struct {
