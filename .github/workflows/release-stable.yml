@@ -48,6 +48,8 @@ jobs:
 
       - name: Set up Flutter
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
+        with:
+          pub-get: 'false'
 
       - name: Configure Git identity
         run: |
@@ -78,8 +80,12 @@ jobs:
           fi
           while IFS= read -r path; do
             [[ -n "$path" ]] || continue
-            git checkout origin/beta -- "$path"
-            git add "$path"
+            if git cat-file -e "origin/beta:${path}" 2>/dev/null; then
+              git checkout origin/beta -- "$path"
+              git add "$path"
+            else
+              git rm -f --ignore-unmatch "$path"
+            fi
           done <<< "$conflicts"
           git commit --no-edit
 
@@ -99,13 +105,26 @@ jobs:
           GOWORK: 'off'
         run: |
           set -euo pipefail
-          test -z "$(gofmt -l cmd internal)"
+          unformatted="$(gofmt -l cmd internal)"
+          if [[ -n "$unformatted" ]]; then
+            echo "::error::gofmt needed:"
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
           go vet ./...
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
           go test -race -count=1 ./...
 
-      - name: Run Flutter checks
-        working-directory: flutter_app
-        run: flutter pub get && flutter analyze --no-pub && flutter test --no-pub
+      - name: Run Flutter and landing checks
+        run: |
+          set -euo pipefail
+          (cd flutter_app && flutter pub get && flutter analyze --no-pub && flutter test --no-pub)
+          (cd flutter_app && flutter test --no-pub --platform chrome \
+            test/settings_layout_test.dart \
+            test/model_picker_widget_test.dart \
+            test/media_playground_run_test.dart)
+          node --test test/landing/status-poll.test.cjs
 
       - name: Build bundled web client
         uses: ./.github/actions/build-web
@@ -161,7 +180,7 @@ jobs:
         run: go run ./cmd/neorouter-release release-download --tag "$NEW_VERSION"
 
       - name: Discard the draft of a cancelled run
-        if: cancelled()
+        if: cancelled() && steps.stable_version.outputs.release_tag != ''
         uses: ./.github/actions/discard-draft-release
         with:
           release_tag: ${{ steps.stable_version.outputs.release_tag }}

@@ -12,6 +12,7 @@ on:
       # renders the page, so this workflow needs no Node.
       - internal/gateway/**
       - internal/routing/**
+      - internal/manager/**
       - cmd/neorouter-release/**
       - go.mod
       - go.sum
@@ -47,6 +48,7 @@ jobs:
         # the gateway serves.
         run: go run ./cmd/neorouter-release api-docs --origin "$NEOROUTER_DOCS_ORIGIN" --out build/api-docs
         env:
+          GOWORK: 'off'
           # Set a repository variable to show your own server in the examples.
           # When it is unset the command falls back to
           # https://neorouter.example.com, the placeholder the reader swaps.
