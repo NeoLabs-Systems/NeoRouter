@@ -907,15 +907,42 @@ class SettingsCardList extends StatelessWidget {
 
 /// One setting: label and help on the left, its control on the right.
 class SettingsRow extends StatelessWidget {
-  const SettingsRow({super.key, required this.label, this.description, this.control});
+  const SettingsRow({
+    super.key,
+    required this.label,
+    this.description,
+    this.control,
+    this.fillControl = false,
+    this.tag,
+    this.enabled = true,
+    this.blurLabel = false,
+    this.blurDescription = false,
+    this.blurControl = false,
+  });
 
   final String label;
   final String? description;
   final Widget? control;
+  final bool fillControl;
+  final String? tag;
+  final bool enabled;
+  final bool blurLabel;
+  final bool blurDescription;
+  final bool blurControl;
 
   @override
-  Widget build(BuildContext context) =>
-      NeoSettingsRow(palette: neoLabsPaletteOf(context), label: label, description: description, control: control);
+  Widget build(BuildContext context) => NeoSettingsRow(
+    palette: neoLabsPaletteOf(context),
+    label: label,
+    description: description,
+    control: control,
+    fillControl: fillControl,
+    tag: tag,
+    enabled: enabled,
+    blurLabel: blurLabel,
+    blurDescription: blurDescription,
+    blurControl: blurControl,
+  );
 }
 
 /// A titled block of rows on one card with the standard gap below.

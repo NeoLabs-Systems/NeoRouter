@@ -2,7 +2,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAccountSession, NeoAuthQrPlate, NeoConfirmIdentityDialog, NeoSensitiveBlur, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
+    show
+        NeoAccountSession,
+        NeoAuthQrPlate,
+        NeoConfirmIdentityDialog,
+        NeoSensitiveBlur,
+        NeoSessionsController,
+        NeoSessionsGroup,
+        NeoSessionsTexts,
+        NeoSettingsBlock,
+        NeoSettingsChoice,
+        NeoSettingsLayout,
+        NeoSettingsNav,
+        NeoSettingsNavItem,
+        NeoSettingsNavSection,
+        NeoSettingsPageHeader,
+        NeoSettingsPageView,
+        NeoSettingsSaveStatus,
+        NeoSettingsScopePill,
+        NeoSettingsSignOutRow;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
@@ -135,126 +153,30 @@ class _SettingsNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
-    final palette = neoRouterPaletteOf(context);
-    return ListView(
-      padding: compact ? pagePadding(context) : const EdgeInsets.fromLTRB(14, 26, 14, 24),
-      children: <Widget>[
-        Padding(
-          padding: EdgeInsets.fromLTRB(compact ? 2 : 10, 0, 0, 14),
-          child: Text(
-            t.settingsTitle,
-            style: compact ? displayTitleStyle(palette, size: 26) : TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: palette.text),
-          ),
+    final sections = <NeoSettingsNavSection>[
+      for (final scope in _SettingsScope.values)
+        NeoSettingsNavSection(
+          label: scope.label(t),
+          items: <NeoSettingsNavItem>[
+            for (final page in pages.where((page) => page.scope == scope))
+              NeoSettingsNavItem(id: page.name, label: page.label(t), icon: page.icon),
+          ],
         ),
-        TextField(
-          controller: search,
-          onChanged: (_) => onSearch(),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: t.settingsSearchHint,
-            prefixIcon: Icon(Icons.search, size: 18, color: palette.textMuted),
-            suffixIcon: search.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(Icons.close, size: 18, color: palette.textMuted),
-                    onPressed: () {
-                      search.clear();
-                      onSearch();
-                    },
-                  ),
-          ),
-        ),
-        for (final scope in _SettingsScope.values) ..._scopeSection(context, scope, pages.where((page) => page.scope == scope).toList()),
-      ],
-    );
-  }
-
-  List<Widget> _scopeSection(BuildContext context, _SettingsScope scope, List<_SettingsPage> pages) {
-    if (pages.isEmpty) return const <Widget>[];
-    final t = AppL10n.of(context);
-    final palette = neoRouterPaletteOf(context);
-    final header = Padding(
-      padding: EdgeInsets.fromLTRB(compact ? 4 : 10, 22, 4, 8),
-      child: Text(
-        scope.label(t).toUpperCase(),
-        style: GoogleFonts.geistMono(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4, color: palette.textMuted),
-      ),
-    );
-    if (!compact) {
-      return <Widget>[
-        header,
-        for (final page in pages) _SettingsNavItem(icon: page.icon, label: page.label(t), selected: page == selected, onTap: () => onOpen(page)),
-      ];
-    }
-    return <Widget>[
-      header,
-      SettingsCardList(
-        children: <Widget>[
-          for (final page in pages)
-            InkWell(
-              onTap: () => onOpen(page),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(color: palette.surfaceRaised, borderRadius: BorderRadius.circular(9)),
-                      child: Icon(page.icon, size: 17, color: palette.textSoft),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(page.label(t), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: palette.text))),
-                    Icon(Icons.chevron_right_rounded, size: 20, color: palette.textMuted),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
     ];
-  }
-}
-
-class _SettingsNavItem extends StatelessWidget {
-  const _SettingsNavItem({required this.icon, required this.label, required this.selected, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRouterPaletteOf(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: selected ? palette.surfaceRaised : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Row(
-              children: <Widget>[
-                Icon(icon, size: 18, color: selected ? palette.accent : palette.textMuted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? palette.text : palette.textSoft),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return NeoSettingsNav(
+      palette: neoLabsPaletteOf(context),
+      title: t.settingsTitle,
+      sections: sections,
+      selectedId: selected?.name,
+      compact: compact,
+      onSelect: (id) {
+        final page = _SettingsPage.values.where((p) => p.name == id).firstOrNull;
+        if (page != null) onOpen(page);
+      },
+      searchController: search,
+      searchHint: t.settingsSearchHint,
+      onSearchChanged: (_) => onSearch(),
+      emptyLabel: t.nothingMatches,
     );
   }
 }
@@ -272,39 +194,22 @@ class _SettingsPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final back = onBack;
-    final list = ListView(
-      padding: pagePadding(context),
-      children: <Widget>[
-        Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (onBack != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: onBack,
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
-                      label: Text(t.settingsTitle),
-                    ),
-                  ),
-                _SettingsPageHeader(page: page),
-                const SizedBox(height: 26),
-                switch (page) {
-                  _SettingsPage.account => _AccountPage(controller: controller),
-                  _SettingsPage.usage => SmoothingSection(controller: controller),
-                  _SettingsPage.appearance => _AppearancePage(controller: controller),
-                  _SettingsPage.connect => ConnectAppsPage(controller: controller),
-                },
-                const SizedBox(height: AppSpacing.xl),
-              ],
-            ),
-          ),
-        ),
-      ],
+    final list = NeoSettingsPageView(
+      onBack: back,
+      backLabel: t.settingsTitle,
+      header: _SettingsPageHeader(page: page),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          switch (page) {
+            _SettingsPage.account => _AccountPage(controller: controller),
+            _SettingsPage.usage => SmoothingSection(controller: controller),
+            _SettingsPage.appearance => _AppearancePage(controller: controller),
+            _SettingsPage.connect => ConnectAppsPage(controller: controller),
+          },
+          const SizedBox(height: AppSpacing.xl),
+        ],
+      ),
     );
     // A phone page covers the list, so the browser's back gesture returns to it.
     return back == null
@@ -319,8 +224,7 @@ class _SettingsPageView extends StatelessWidget {
   }
 }
 
-/// Scope, title and description of a page, plus who it applies to, as in
-/// NeoAgent's settings page header.
+/// Scope, title and description of a page, plus who it applies to.
 class _SettingsPageHeader extends StatelessWidget {
   const _SettingsPageHeader({required this.page});
 
@@ -329,68 +233,25 @@ class _SettingsPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
-    final palette = neoRouterPaletteOf(context);
-    final compact = MediaQuery.sizeOf(context).width < 760;
-    final heading = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(page.scope.label(t).toUpperCase(), style: sectionEyebrowStyle(palette)),
-        const SizedBox(height: 8),
-        Text(page.label(t), style: displayTitleStyle(palette, size: compact ? 24 : 30)),
-        const SizedBox(height: 8),
-        Text(page.description(t), style: TextStyle(color: palette.textSoft, height: 1.5)),
-      ],
-    );
+    final palette = neoLabsPaletteOf(context);
     final hint = page.scope.hint(t);
-    final scope = hint == null
-        ? null
-        : Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(color: palette.surfaceRaised, borderRadius: BorderRadius.circular(999), border: Border.all(color: palette.border)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(page.scope == _SettingsScope.you ? Icons.cloud_outlined : Icons.devices_outlined, size: 14, color: palette.textSoft),
-                const SizedBox(width: 7),
-                Flexible(child: Text(hint, style: TextStyle(color: palette.textSoft, fontSize: 12.5))),
-              ],
+    return NeoSettingsPageHeader(
+      palette: palette,
+      eyebrow: page.scope.label(t),
+      title: page.label(t),
+      description: page.description(t),
+      trailing: hint == null
+          ? null
+          : NeoSettingsScopePill(
+              palette: palette,
+              icon: page.scope == _SettingsScope.you ? Icons.cloud_outlined : Icons.devices_outlined,
+              label: hint,
             ),
-          );
-    final status = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(Icons.check_rounded, size: 15, color: palette.textMuted),
-        const SizedBox(width: 6),
-        Flexible(child: Text(page == _SettingsPage.account ? t.settingsSavedOnSubmit : t.settingsAppliesInstantly, style: TextStyle(color: palette.textMuted, fontSize: 12.5))),
-      ],
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 640) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              heading,
-              const SizedBox(height: 14),
-              Wrap(spacing: 14, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: <Widget>[?scope, status]),
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Expanded(child: heading),
-            const SizedBox(width: 24),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                if (scope != null) ...<Widget>[scope, const SizedBox(height: 10)],
-                status,
-              ],
-            ),
-          ],
-        );
-      },
+      status: NeoSettingsSaveStatus(
+        palette: palette,
+        icon: Icons.check_rounded,
+        label: page == _SettingsPage.account ? t.settingsSavedOnSubmit : t.settingsAppliesInstantly,
+      ),
     );
   }
 }
@@ -403,12 +264,13 @@ class _AppearancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
-    return SettingsCardList(
+    return SettingsGroup(
+      title: t.appearance,
       children: <Widget>[
         SettingsRow(
           label: t.themeLabel,
           description: t.themeHint,
-          control: _SettingsChoice<ThemeMode>(
+          control: NeoSettingsChoice<ThemeMode>(
             value: controller.themeMode,
             options: <(ThemeMode, String)>[(ThemeMode.system, t.themeSystem), (ThemeMode.light, t.themeLight), (ThemeMode.dark, t.themeDark)],
             onChanged: controller.setThemeMode,
@@ -417,7 +279,7 @@ class _AppearancePage extends StatelessWidget {
         SettingsRow(
           label: t.language,
           description: t.languageHint,
-          control: _SettingsChoice<String>(
+          control: NeoSettingsChoice<String>(
             value: controller.locale?.languageCode ?? 'system',
             options: <(String, String)>[('system', t.languageSystem), ('de', 'Deutsch'), ('en', 'English')],
             onChanged: (value) => controller.setLocale(value == 'system' ? null : Locale(value)),
@@ -645,7 +507,8 @@ class _AccountPageState extends State<_AccountPage> {
         PasskeysSection(controller: widget.controller),
         // Only relevant while this account is in a pool.
         if (widget.controller.inPool && widget.controller.canManagePool) _PoolPrivacySetting(controller: widget.controller),
-        SettingsCardList(
+        SettingsGroup(
+          title: t.password,
           children: <Widget>[
             SettingsRow(
               label: t.changePassword,
@@ -653,8 +516,7 @@ class _AccountPageState extends State<_AccountPage> {
               control: _passwordOpen ? null : OutlinedButton(onPressed: () => setState(() => _passwordOpen = true), child: Text(t.changePassword)),
             ),
             if (_passwordOpen)
-              Padding(
-                padding: const EdgeInsets.all(20),
+              NeoSettingsBlock(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -687,19 +549,14 @@ class _AccountPageState extends State<_AccountPage> {
                   ],
                 ),
               ),
-            SettingsRow(
+            NeoSettingsSignOutRow(
+              palette: neoLabsPaletteOf(context),
               label: t.logout,
               description: t.signOutHint,
-              control: OutlinedButton.icon(
-                onPressed: widget.controller.logout,
-                style: OutlinedButton.styleFrom(foregroundColor: palette.error),
-                icon: const Icon(Icons.logout, size: 16),
-                label: Text(t.logout),
-              ),
+              onSignOut: widget.controller.logout,
             ),
           ],
         ),
-        const SizedBox(height: 28),
         NeoSessionsGroup(
           palette: neoLabsPaletteOf(context),
           controller: _sessions,
@@ -1104,27 +961,6 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
         ),
         SettingsCardList(children: rows),
       ],
-    );
-  }
-}
-
-/// A one-of-a-few choice, styled like NeoAgent's.
-class _SettingsChoice<T extends Object> extends StatelessWidget {
-  const _SettingsChoice({required this.value, required this.options, required this.onChanged});
-
-  final T value;
-  final List<(T, String)> options;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SegmentedButton<T>(
-      segments: <ButtonSegment<T>>[
-        for (final (option, label) in options) ButtonSegment<T>(value: option, label: Text(label)),
-      ],
-      selected: <T>{value},
-      showSelectedIcon: false,
-      onSelectionChanged: (selection) => onChanged(selection.first),
     );
   }
 }

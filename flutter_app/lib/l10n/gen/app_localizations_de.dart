@@ -192,10 +192,10 @@ class AppL10nDe extends AppL10n {
       'Mindestens 12 Zeichen. Ohne Ihren Namen oder Ihre E-Mail, gängige Wörter und Folgen wie 1234.';
 
   @override
-  String get passkeySignIn => 'Mit Passkey anmelden';
+  String get passkeySignIn => 'Mit Sicherheitsschlüssel anmelden';
 
   @override
-  String get passkeysTitle => 'Passkeys';
+  String get passkeysTitle => 'Sicherheitsschlüssel';
 
   @override
   String get passkeysHint =>
@@ -203,10 +203,10 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get passkeysUnsupported =>
-      'Für neue Passkeys braucht es einen passenden Browser über HTTPS oder auf localhost.';
+      'Für neue Sicherheitsschlüssel braucht es einen passenden Browser über HTTPS oder auf localhost.';
 
   @override
-  String get passkeyAdd => 'Passkey hinzufügen';
+  String get passkeyAdd => 'Sicherheitsschlüssel hinzufügen';
 
   @override
   String get passkeyName => 'Name';
@@ -215,7 +215,7 @@ class AppL10nDe extends AppL10n {
   String get passkeyRename => 'Umbenennen';
 
   @override
-  String get passkeyRemoveTitle => 'Passkey löschen';
+  String get passkeyRemoveTitle => 'Sicherheitsschlüssel löschen';
 
   @override
   String passkeyRemoveConfirm(String name) {

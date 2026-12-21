@@ -61,7 +61,7 @@ void main() {
     await tester.pumpWidget(_app(NeoRouterAuthScreen(controller: controller)));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Forgot password?'), findsNothing);
-    expect(find.text('Sign in with a passkey'), findsNothing);
+    expect(find.text('Sign in with a security key'), findsNothing);
     expect(find.text('Sign in with your phone'), findsNothing);
   });
 
@@ -73,7 +73,7 @@ void main() {
     await controller.refreshAuthOptions();
     await tester.pumpWidget(_app(NeoRouterAuthScreen(controller: controller)));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Sign in with a passkey'), findsOneWidget);
+    expect(find.text('Sign in with a security key'), findsOneWidget);
     // The phone code is hidden: no card, no divider and no request for one.
     expect(find.text('Sign in with your phone'), findsNothing);
     expect(find.text('or use your password'), findsNothing);
@@ -107,7 +107,7 @@ void main() {
     expect(calls, contains('POST /api/v1/account/qr-login/approve'));
   });
 
-  testWidgets('passkeys are listed from the server', (tester) async {
+  testWidgets('security keys are listed from the server', (tester) async {
     final controller = _controller(<String>[], <String, Object>{
       'GET /api/v1/settings/security-keys': <String, Object>{
         'credentials': <Object>[
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpWidget(_app(Scaffold(body: PasskeysSection(controller: controller))));
     await tester.pumpAndSettle();
     expect(find.text('Laptop'), findsOneWidget);
-    expect(find.text('Add passkey'), findsOneWidget);
+    expect(find.text('Add security key'), findsOneWidget);
   });
 
   test('the sign-in request leaves the address once answered', () {

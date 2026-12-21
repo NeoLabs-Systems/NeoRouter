@@ -122,7 +122,6 @@ class _PasskeysSectionState extends State<PasskeysSection> {
               ],
             ),
           ),
-        const SizedBox(height: AppSpacing.xs),
       ],
     );
   }
