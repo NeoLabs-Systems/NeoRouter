@@ -12,6 +12,7 @@ runs:
       working-directory: flutter_app
       run: |
         set -euo pipefail
+        rm -rf build/web
         flutter pub get
         flutter build web --release \
           --wasm \

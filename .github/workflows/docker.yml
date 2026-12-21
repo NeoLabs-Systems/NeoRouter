@@ -11,6 +11,7 @@ on:
       - .dockerignore
       - docker/**
       - compose.yaml
+      - .github/actions/build-web/**
       - .github/workflows/docker.yml
   workflow_dispatch:
 
