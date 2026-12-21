@@ -28,6 +28,7 @@ jobs:
   go:
     name: Go format, vet, lint, test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -77,6 +78,7 @@ jobs:
   flutter-test:
     name: Flutter tests and web build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -98,8 +100,10 @@ jobs:
           CHROME_EXECUTABLE: google-chrome-stable
         run: flutter test --no-pub --platform chrome test/settings_layout_test.dart test/model_picker_widget_test.dart test/media_playground_run_test.dart
 
-      - name: Test landing status polling
-        run: node --test test/landing/status-poll.test.cjs
+      - name: Test landing checks
+        run: |
+          node --test test/landing/status-poll.test.cjs
+          python3 -m unittest discover -s test/landing
 
       - name: Build web client
         uses: ./.github/actions/build-web

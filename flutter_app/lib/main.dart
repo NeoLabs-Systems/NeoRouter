@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoForcePasswordChangeScreen, NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
@@ -13,6 +14,7 @@ import 'main_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   runApp(const NeoRouterApp());
 }
 

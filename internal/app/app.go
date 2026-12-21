@@ -187,7 +187,8 @@ func (d *deps) mountHealth(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
 		var one int
 		if err := d.db.R.QueryRowContext(r.Context(), `SELECT 1`).Scan(&one); err != nil {
-			httpserver.WriteError(w, r, d.log, fmt.Errorf("app: database not ready: %w", err))
+			d.log.Error("database not ready", "error", err)
+			httpserver.WriteError(w, r, d.log, httpserver.New(http.StatusServiceUnavailable, "NOT_READY", "Database is not ready."))
 			return
 		}
 		httpx.WriteJSON(w, http.StatusOK, readyResponse{Status: "ready", Database: true})

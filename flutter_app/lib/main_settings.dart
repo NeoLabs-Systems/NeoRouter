@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAccountSession, NeoConfirmIdentityDialog, NeoSensitiveBlur, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
-import 'package:qr_flutter/qr_flutter.dart';
+    show NeoAccountSession, NeoAuthQrPlate, NeoConfirmIdentityDialog, NeoSensitiveBlur, NeoSessionsController, NeoSessionsGroup, NeoSessionsTexts, NeoSettingsLayout;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
@@ -988,11 +987,7 @@ class _TwoFactorSectionState extends State<_TwoFactorSection> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 if (_otpauthUrl != null)
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.card)),
-                    child: QrImageView(data: _otpauthUrl!, size: 168, backgroundColor: Colors.white),
-                  ),
+                  NeoAuthQrPlate(size: 188, payload: _otpauthUrl, preparing: false),
                 SizedBox(
                   width: 300,
                   child: Column(

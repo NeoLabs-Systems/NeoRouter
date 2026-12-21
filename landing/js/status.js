@@ -17,7 +17,8 @@
     document.getElementById('status-icon').setAttribute('class', 'st-mark ' + status);
     document.getElementById('overall').textContent = titles[status];
     document.getElementById('note').textContent = data.note || '';
-    document.getElementById('updated').textContent = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('en-GB') : 'just now, without an answer';
+    const updatedDate = data.updatedAt ? new Date(data.updatedAt) : null;
+    document.getElementById('updated').textContent = updatedDate && !Number.isNaN(updatedDate.getTime()) ? updatedDate.toLocaleTimeString('en-GB') : 'just now, without an answer';
     const items = Array.isArray(data.components) ? data.components : [];
     const list = document.getElementById('components');
     list.replaceChildren();
@@ -32,16 +33,28 @@
     const chart = document.getElementById('history');
     chart.replaceChildren();
     const hours = Array.isArray(data.history) ? data.history : [];
+    const historyBlock = document.getElementById('history-block');
+    if (historyBlock) historyBlock.hidden = !hours.length;
     chart.classList.toggle('grow', first && hours.length > 0);
     if (hours.length) first = false;
     hours.forEach(function (hour, i) {
       const state = safeStatus(hour.status);
       const bar = node('span', state);
       bar.style.setProperty('--i', i);
-      bar.title = new Date(hour.time).toLocaleString('en-GB') + ': ' + (state === 'unknown' ? 'No data' : labels[state]);
+      const when = hour.time ? new Date(hour.time) : null;
+      const prefix = when && !Number.isNaN(when.getTime()) ? when.toLocaleString('en-GB') + ': ' : '';
+      bar.title = prefix + (state === 'unknown' ? 'No data' : labels[state]);
       chart.append(bar);
     });
     chart.setAttribute('aria-label', hours.length ? '48 hours of hourly status samples. Grey bars indicate no data.' : 'No status history available.');
+  }
+  const isStaticPages = Boolean(
+    (document.documentElement && document.documentElement.hasAttribute('data-static-pages')) ||
+    (typeof location !== 'undefined' && location.hostname.endsWith('github.io'))
+  );
+  if (isStaticPages) {
+    render({ status: 'unknown', note: 'This is a static copy of the site without a live NeoRouter server behind it.' });
+    return;
   }
   async function refresh() {
     const controller = new AbortController();

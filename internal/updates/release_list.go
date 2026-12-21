@@ -47,30 +47,61 @@ type releaseList struct {
 	releases []PublishedRelease
 	next     time.Time
 	err      error
+	loading  chan struct{}
 }
 
 // PublishedReleases lists the newest releases. This server asks GitHub, so a
-// visitor's address never reaches it. An old list outlives a failed load.
+// visitor's address never reaches it. An old list outlives a failed load and is
+// served while a refresh runs so concurrent requests do not stall.
 func (s *Service) PublishedReleases(ctx context.Context) ([]PublishedRelease, error) {
 	s.listMu.Lock()
-	defer s.listMu.Unlock()
 	if s.now().Before(s.list.next) {
-		return s.list.releases, s.list.err
+		releases, err := s.list.releases, s.list.err
+		s.listMu.Unlock()
+		return releases, err
 	}
+	if s.list.loading != nil {
+		releases, done := s.list.releases, s.list.loading
+		s.listMu.Unlock()
+		if releases != nil {
+			return releases, nil
+		}
+		select {
+		case <-done:
+			s.listMu.Lock()
+			releases, err := s.list.releases, s.list.err
+			s.listMu.Unlock()
+			return releases, err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	done := make(chan struct{})
+	s.list.loading = done
+	s.listMu.Unlock()
+
 	// The answer is for every visitor, so the one who asked may leave.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), checkTimeout)
+	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), checkTimeout)
 	defer cancel()
-	releases, err := s.fetchReleases(ctx)
+	releases, err := s.fetchReleases(fetchCtx)
+
+	s.listMu.Lock()
 	if err != nil {
 		s.log().Warn("The release list could not be loaded", "error", err)
 		s.list.next = s.now().Add(releaseListRetry)
 		if s.list.releases == nil {
 			s.list.err = err
 		}
-		return s.list.releases, s.list.err
+		releases, err = s.list.releases, s.list.err
+	} else {
+		s.list.releases = releases
+		s.list.next = s.now().Add(releaseListTTL)
+		s.list.err = nil
 	}
-	s.list = releaseList{releases: releases, next: s.now().Add(releaseListTTL)}
-	return releases, nil
+	s.list.loading = nil
+	close(done)
+	s.listMu.Unlock()
+	return releases, err
 }
 
 func (s *Service) fetchReleases(ctx context.Context) ([]PublishedRelease, error) {

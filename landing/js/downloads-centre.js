@@ -23,7 +23,7 @@
   }));
 
   // A server lists the releases itself. GitHub Pages has no server, so there the browser asks GitHub.
-  const API_URL = location.hostname.endsWith('github.io')
+  const API_URL = (document.documentElement.hasAttribute('data-static-pages') || location.hostname.endsWith('github.io'))
     ? `https://api.github.com/repos/${REPO}/releases?per_page=100`
     : '/api/public/releases';
   const RELEASES_URL = `https://github.com/${REPO}/releases`;
@@ -236,8 +236,11 @@
     if (!client.os) return null;
     const candidates = items.filter((item) => item.platform === client.os);
     if (!candidates.length) return null;
-    const exact = candidates.find((c) => c.arch === client.arch || c.arch === 'universal');
-    return exact || candidates[0];
+    if (client.arch) {
+      const exact = candidates.find((c) => c.arch === client.arch || c.arch === 'universal');
+      if (exact) return exact;
+    }
+    return candidates.find((c) => c.arch === 'universal' || c.arch === 'any') || null;
   }
 
   function renderFile(item, isRec) {
@@ -489,9 +492,9 @@
     .then(([client, data]) => {
       detectedClient = client;
       if (!Array.isArray(data)) throw new Error('Unexpected response');
-      // Exclude drafts; keep releases with a published timestamp sorted newest-first.
+      // Exclude drafts and non-version tags; keep releases sorted newest-first.
       allReleases = data
-        .filter((r) => !r.draft && (r.published_at || (r.assets && r.assets.length > 0)))
+        .filter((r) => !r.draft && /^v?\d/.test(r.tag_name || '') && (r.published_at || (r.assets && r.assets.length > 0)))
         .sort((a, b) => new Date(b.published_at || b.created_at || 0) - new Date(a.published_at || a.created_at || 0));
 
       els.loading.classList.add('dl-hidden');
