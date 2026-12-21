@@ -181,3 +181,20 @@ func TestNormalizeModelReadsCoralBricksListing(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeModelDoesNotOverridePerTokenWithPerMillion(t *testing.T) {
+	raw := map[string]any{
+		"id": "dual-priced",
+		"pricing": map[string]any{
+			"unit":         "token",
+			"prompt":       "0.000001",
+			"completion":   "0.000002",
+			"input_per_m":  1.0,
+			"output_per_m": 2.0,
+		},
+	}
+	model := NormalizeModel(raw, ModelOverrides{})
+	if !model.PriceKnown || model.PriceIn == nil || *model.PriceIn != 1.0 || model.PriceOut == nil || *model.PriceOut != 2.0 {
+		t.Fatalf("price = %+v / %+v known=%v, want 1.0 / 2.0", model.PriceIn, model.PriceOut, model.PriceKnown)
+	}
+}

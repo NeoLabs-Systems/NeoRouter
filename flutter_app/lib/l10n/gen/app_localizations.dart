@@ -8275,7 +8275,7 @@ abstract class AppL10n {
   /// No description provided for @poolUnlimitedOnHint.
   ///
   /// In en, this message translates to:
-  /// **'No daily share and nothing kept back for you: partners use whatever your shared connections give. Your own requests still go first.'**
+  /// **'No daily share and nothing kept back for you: partners use whatever your shared connections give.'**
   String get poolUnlimitedOnHint;
 
   /// No description provided for @poolUnlimitedConfirmTitle.

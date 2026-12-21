@@ -4748,7 +4748,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get poolUnlimitedOnHint =>
-      'No daily share and nothing kept back for you: partners use whatever your shared connections give. Your own requests still go first.';
+      'No daily share and nothing kept back for you: partners use whatever your shared connections give.';
 
   @override
   String get poolUnlimitedConfirmTitle => 'Share without limits?';

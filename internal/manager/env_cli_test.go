@@ -62,3 +62,11 @@ func TestEnvGetReadsAHandEditedName(t *testing.T) {
 		t.Fatalf("env get = %q, err = %v", got, err)
 	}
 }
+
+func TestEnvDetailsFlagShowsUsage(t *testing.T) {
+	s := newTestSetup(t)
+	got, err := runCLI(t, s, "env", "--details")
+	if err != nil || !strings.Contains(got, "neorouter env list") {
+		t.Fatalf("env --details = %q, err = %v", got, err)
+	}
+}
