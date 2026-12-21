@@ -551,7 +551,7 @@ class _ModelRow extends StatelessWidget {
             ),
             if (wide && routable) ...<Widget>[
               if (model.privacy != null) ...<Widget>[
-                PrivacyMeter(privacy: model.privacy!, title: model.name),
+                PrivacyMeter(privacy: model.privacy!, title: model.name, censorship: model.capability == 'chat' ? model.censorshipLevel : null, censorshipSource: model.censorshipSource),
                 const SizedBox(width: 18),
               ],
               ScoreMeter(label: t.intelligence, value: model.intelligence),
@@ -562,7 +562,7 @@ class _ModelRow extends StatelessWidget {
               const SizedBox(width: 20),
             ] else if (model.privacy != null) ...<Widget>[
               const SizedBox(width: 10),
-              PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true),
+              PrivacyScoreBadge(privacy: model.privacy, title: model.name, compact: true, censorship: model.capability == 'chat' ? model.censorshipLevel : null, censorshipSource: model.censorshipSource),
               const SizedBox(width: 8),
             ],
             if (onToggle == null)
@@ -675,7 +675,7 @@ class _ModelDialogState extends State<_ModelDialog> {
           ),
           if (model.privacy != null) ...<Widget>[
             const SizedBox(width: 10),
-            PrivacyScoreBadge(privacy: model.privacy, title: model.name),
+            PrivacyScoreBadge(privacy: model.privacy, title: model.name, censorship: model.capability == 'chat' ? model.censorshipLevel : null, censorshipSource: model.censorshipSource),
           ],
         ],
       ),

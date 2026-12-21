@@ -7265,6 +7265,9 @@ class AppL10nDe extends AppL10n {
   String get privacyLabelShort => 'Datenschutz';
 
   @override
+  String get privacyCensorshipLabelShort => 'Datenschutz | Zensur';
+
+  @override
   String get assistTitle => 'Assistent';
 
   @override

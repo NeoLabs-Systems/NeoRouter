@@ -4477,6 +4477,7 @@
   "privacySourceProviderApi": "Provider API",
   "privacySourcePerModel": "Varies per model",
   "privacyLabelShort": "Privacy",
+  "privacyCensorshipLabelShort": "Privacy | Censorship",
   "assistTitle": "Assistant",
   "assistSubtitle": "/ neorouter",
   "assistMorning": "Good morning",

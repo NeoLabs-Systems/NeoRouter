@@ -17,9 +17,13 @@ String censorshipLevelLabel(AppL10n t, String level) => switch (level) {
 };
 
 /// A model's censorship level with where it came from, for its details.
-String censorshipSummaryLine(AppL10n t, CatalogModel model) {
-  final level = censorshipLevelLabel(t, model.censorshipLevel);
-  return switch (model.censorshipSource) {
+String censorshipSummaryLine(AppL10n t, CatalogModel model) => censorshipLine(t, model.censorshipLevel, model.censorshipSource);
+
+/// A censorship level with where it came from (manual, provider_listing,
+/// name or guess).
+String censorshipLine(AppL10n t, String levelValue, String source) {
+  final level = censorshipLevelLabel(t, levelValue);
+  return switch (source) {
     'manual' => t.censorshipFromManual(level),
     'provider_listing' => t.censorshipFromListing(level),
     'name' => t.censorshipFromName(level),

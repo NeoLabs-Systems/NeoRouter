@@ -12556,6 +12556,12 @@ abstract class AppL10n {
   /// **'Privacy'**
   String get privacyLabelShort;
 
+  /// No description provided for @privacyCensorshipLabelShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy | Censorship'**
+  String get privacyCensorshipLabelShort;
+
   /// No description provided for @assistTitle.
   ///
   /// In en, this message translates to:

@@ -7204,6 +7204,9 @@ class AppL10nEn extends AppL10n {
   String get privacyLabelShort => 'Privacy';
 
   @override
+  String get privacyCensorshipLabelShort => 'Privacy | Censorship';
+
+  @override
   String get assistTitle => 'Assistant';
 
   @override

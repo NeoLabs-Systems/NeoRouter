@@ -2077,6 +2077,7 @@
   "privacySourceProviderApi": "Anbieter-API",
   "privacySourcePerModel": "Variiert pro Modell",
   "privacyLabelShort": "Datenschutz",
+  "privacyCensorshipLabelShort": "Datenschutz | Zensur",
   "assistTitle": "Assistent",
   "assistSubtitle": "/ neorouter",
   "assistMorning": "Guten Morgen",

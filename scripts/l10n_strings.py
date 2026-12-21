@@ -2148,6 +2148,7 @@ S = {
   'privacySourceProviderApi': ('Provider API', 'Anbieter-API'),
   'privacySourcePerModel': ('Varies per model', 'Variiert pro Modell'),
   'privacyLabelShort': ('Privacy', 'Datenschutz'),
+  'privacyCensorshipLabelShort': ('Privacy | Censorship', 'Datenschutz | Zensur'),
   # in-app assistant (shared NeoLabs assistant, on in NeoRouter only)
   'assistTitle': ('Assistant', 'Assistent'),
   'assistSubtitle': ('/ neorouter', '/ neorouter'),

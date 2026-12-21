@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:neorouter/l10n/gen/app_localizations.dart';
 import 'package:neorouter/main_censorship.dart';
+import 'package:neorouter/main_privacy.dart';
 import 'package:neorouter/main_theme.dart';
 import 'package:neorouter/src/models.dart';
 
@@ -61,5 +62,17 @@ void main() {
     await tester.tap(find.text('Uncensored').last);
     await tester.pumpAndSettle();
     expect(max, 'uncensored');
+  });
+
+  testWidgets('the privacy pill shows the censorship level after a divider', (tester) async {
+    final privacy = PrivacyScoreInfo.from(<String, dynamic>{'score': 8, 'source': 'provider_policy', 'gates': <String, dynamic>{}});
+    await tester.pumpWidget(wrap(Column(children: <Widget>[
+      PrivacyScoreBadge(privacy: privacy, compact: true, censorship: 'relaxed', censorshipSource: 'name'),
+      PrivacyScoreBadge(privacy: privacy, compact: true),
+    ])));
+    await tester.pumpAndSettle();
+    expect(find.text('8/10'), findsNWidgets(2));
+    expect(find.text('  |  '), findsOneWidget);
+    expect(find.text('Relaxed'), findsOneWidget);
   });
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/gen/app_localizations.dart';
+import 'main_censorship.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/models.dart';
@@ -83,13 +84,19 @@ String privacySummaryLine(AppL10n t, PrivacyScoreInfo info) {
 
 /// Compact shield badge showing "8/10", "Per model" (neutral, no downvote),
 /// or "—" when unknown. Tapping opens the full logic-gate breakdown dialog when
-/// [title] is provided.
+/// [title] is provided. For a model, [censorship] adds its censorship level
+/// after a divider: "8/10 | Relaxed".
 class PrivacyScoreBadge extends StatelessWidget {
-  const PrivacyScoreBadge({super.key, required this.privacy, this.title, this.compact = false});
+  const PrivacyScoreBadge({super.key, required this.privacy, this.title, this.compact = false, this.censorship, this.censorshipSource = 'guess'});
 
   final PrivacyScoreInfo? privacy;
   final String? title;
   final bool compact;
+  /// The model's censorship level (strict, standard, relaxed, uncensored);
+  /// null leaves it out.
+  final String? censorship;
+  /// Where the level came from; a guess is drawn quieter.
+  final String censorshipSource;
 
   @override
   Widget build(BuildContext context) {
@@ -106,9 +113,11 @@ class PrivacyScoreBadge extends StatelessWidget {
         : score != null
         ? '$score/10'
         : '—';
-    final tooltip = privacy == null
+    final privacyTooltip = privacy == null
         ? '${t.privacyScore}: ${t.privacyUnknown}'
         : '${t.privacyScore}: ${privacySummaryLine(t, privacy!)}${title != null ? ' (${t.privacyTapForDetails})' : ''}';
+    final tooltip = censorship == null ? privacyTooltip : '$privacyTooltip\n${t.censorshipTitle}: ${censorshipLine(t, censorship!, censorshipSource)}';
+    final fontSize = compact ? 11.5 : 12.0;
     final pill = Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 3 : 4),
       decoration: BoxDecoration(
@@ -124,12 +133,23 @@ class PrivacyScoreBadge extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: compact ? 11.5 : 12,
+              fontSize: fontSize,
               fontWeight: FontWeight.w600,
               color: color,
               fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             ),
           ),
+          if (censorship != null) ...<Widget>[
+            Text('  |  ', style: TextStyle(fontSize: fontSize, color: borderColor)),
+            Text(
+              censorshipLevelLabel(t, censorship!),
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: censorshipSource == 'guess' ? FontWeight.w500 : FontWeight.w600,
+                color: censorshipSource == 'guess' ? palette.textMuted : palette.textSoft,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -150,10 +170,12 @@ class PrivacyScoreBadge extends StatelessWidget {
 /// Column widget aligned beside ScoreMeter (Intelligence / Speed / Reliability)
 /// on wide model rows.
 class PrivacyMeter extends StatelessWidget {
-  const PrivacyMeter({super.key, required this.privacy, required this.title});
+  const PrivacyMeter({super.key, required this.privacy, required this.title, this.censorship, this.censorshipSource = 'guess'});
 
   final PrivacyScoreInfo privacy;
   final String title;
+  final String? censorship;
+  final String censorshipSource;
 
   @override
   Widget build(BuildContext context) {
@@ -163,9 +185,9 @@ class PrivacyMeter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(t.privacyLabelShort, style: TextStyle(color: palette.textMuted, fontSize: 12)),
+        Text(censorship == null ? t.privacyLabelShort : t.privacyCensorshipLabelShort, style: TextStyle(color: palette.textMuted, fontSize: 12)),
         const SizedBox(height: 3),
-        PrivacyScoreBadge(privacy: privacy, title: title, compact: true),
+        PrivacyScoreBadge(privacy: privacy, title: title, compact: true, censorship: censorship, censorshipSource: censorshipSource),
       ],
     );
   }
