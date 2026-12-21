@@ -26,7 +26,7 @@ var rejectionGroups = []rejectionGroup{
 	{"unsupported", "cannot be used for this through NeoRouter yet (the provider speaks a different API for it)", []string{"unsupported"}},
 	{"profile", "are left out by the routing style", []string{"outside_routing_group", "below_min_intelligence", "too_expensive", "too_slow", "provider_not_included", "provider_excluded", "model_excluded", "kind_not_in_style"}},
 	{"budget", "have no known price or would go past this key's budget or price limit", []string{"price_unknown", "budget_exhausted", "key_too_expensive"}},
-	{"key", "are not allowed for this key", []string{"not_free", "not_allowed_for_key", "other_kind", "not_shared", "peer_no_forward"}},
+	{"key", "are not allowed for this key", []string{"not_free", "not_allowed_for_key", "censorship_not_allowed", "other_kind", "not_shared", "peer_no_forward"}},
 	{"pool", "are shared by pool partners, and this key uses only your own connections (API keys → edit the key → Use the pool)", []string{"not_in_pool"}},
 	{"metered", "could incur per-use charges, which this routing group does not allow", []string{"metered_not_allowed"}},
 	{"paced", "are being spread out so their limits last until they reset (Settings → Usage → even out usage); keys with a high priority still get through", []string{"paced"}},

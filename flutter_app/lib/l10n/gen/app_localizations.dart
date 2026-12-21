@@ -12394,6 +12394,102 @@ abstract class AppL10n {
   /// **'Below key minimum privacy score'**
   String get reasonBelowMinPrivacy;
 
+  /// No description provided for @censorshipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Censorship'**
+  String get censorshipTitle;
+
+  /// No description provided for @censorshipStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict'**
+  String get censorshipStrict;
+
+  /// No description provided for @censorshipStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get censorshipStandard;
+
+  /// No description provided for @censorshipRelaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get censorshipRelaxed;
+
+  /// No description provided for @censorshipUncensored.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncensored'**
+  String get censorshipUncensored;
+
+  /// No description provided for @censorshipGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} (a guess: nothing rated this model)'**
+  String censorshipGuess(String level);
+
+  /// No description provided for @censorshipFromName.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} (from the model name)'**
+  String censorshipFromName(String level);
+
+  /// No description provided for @censorshipFromListing.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} (from the provider)'**
+  String censorshipFromListing(String level);
+
+  /// No description provided for @censorshipFromManual.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} (set by you)'**
+  String censorshipFromManual(String level);
+
+  /// No description provided for @censorshipOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Censorship'**
+  String get censorshipOverride;
+
+  /// No description provided for @censorshipOverrideAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get censorshipOverrideAuto;
+
+  /// No description provided for @keyCensorshipMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Censorship at least'**
+  String get keyCensorshipMin;
+
+  /// No description provided for @keyCensorshipMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Censorship at most'**
+  String get keyCensorshipMax;
+
+  /// No description provided for @keyCensorshipAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get keyCensorshipAny;
+
+  /// No description provided for @keyCensorshipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict models refuse the most, uncensored ones almost nothing. Models nobody rated count as standard.'**
+  String get keyCensorshipHint;
+
+  /// No description provided for @reasonCensorship.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the key\'s censorship range'**
+  String get reasonCensorship;
+
   /// No description provided for @privacyViewPolicy.
   ///
   /// In en, this message translates to:

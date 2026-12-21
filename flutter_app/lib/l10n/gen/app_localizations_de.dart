@@ -7170,6 +7170,63 @@ class AppL10nDe extends AppL10n {
       'Unter Mindest-Datenschutz-Score des Schlüssels';
 
   @override
+  String get censorshipTitle => 'Zensur';
+
+  @override
+  String get censorshipStrict => 'Streng';
+
+  @override
+  String get censorshipStandard => 'Standard';
+
+  @override
+  String get censorshipRelaxed => 'Locker';
+
+  @override
+  String get censorshipUncensored => 'Unzensiert';
+
+  @override
+  String censorshipGuess(String level) {
+    return '$level (geschätzt: niemand hat dieses Modell eingestuft)';
+  }
+
+  @override
+  String censorshipFromName(String level) {
+    return '$level (aus dem Modellnamen)';
+  }
+
+  @override
+  String censorshipFromListing(String level) {
+    return '$level (vom Anbieter)';
+  }
+
+  @override
+  String censorshipFromManual(String level) {
+    return '$level (von dir festgelegt)';
+  }
+
+  @override
+  String get censorshipOverride => 'Zensur';
+
+  @override
+  String get censorshipOverrideAuto => 'Automatisch';
+
+  @override
+  String get keyCensorshipMin => 'Zensur mindestens';
+
+  @override
+  String get keyCensorshipMax => 'Zensur höchstens';
+
+  @override
+  String get keyCensorshipAny => 'Beliebig';
+
+  @override
+  String get keyCensorshipHint =>
+      'Strenge Modelle lehnen am meisten ab, unzensierte fast nichts. Nicht eingestufte Modelle zählen als Standard.';
+
+  @override
+  String get reasonCensorship => 'Außerhalb des Zensurbereichs des Schlüssels';
+
+  @override
   String get privacyViewPolicy => 'Datenschutzrichtlinie öffnen';
 
   @override

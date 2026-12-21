@@ -53,6 +53,8 @@ func routingEntryOf(entry catalog.Entry) *routing.Entry {
 		SpeedPriorTps:          entry.SpeedPriorTps,
 		ParamsB:                entry.ParamsB,
 		PrivacyScore:           entry.PrivacyScore,
+		Censorship:             entry.Censorship.Level,
+		CensorshipGuess:        entry.Censorship.Guess,
 		Stats:                  routing.EntryStats{TTFTMs: entry.Stats.TtftMs},
 	}
 	if entry.SlotPlan != nil {

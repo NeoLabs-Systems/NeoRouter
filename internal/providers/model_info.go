@@ -3,6 +3,8 @@ package providers
 import (
 	"math"
 	"strings"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 )
 
 // Model is one normalized model listing record. Prices are USD per 1M tokens.
@@ -37,6 +39,9 @@ type Model struct {
 	PaidOnly bool `json:"paidOnly"`
 	// Privacy holds per-model privacy fields reported by the provider's API, when present.
 	Privacy *ModelPrivacy `json:"privacy,omitempty"`
+	// Censorship is the censorship level the listing states for the model
+	// (strict | standard | relaxed | uncensored), "" when it states none.
+	Censorship string `json:"censorship,omitempty"`
 	// Raw is the listing entry the record was built from.
 	Raw map[string]any `json:"raw"`
 }
@@ -167,7 +172,31 @@ func NormalizeModel(raw map[string]any, overrides ModelOverrides) Model {
 		model.FreeHint = *overrides.FreeHint
 	}
 	model.Privacy = parseModelPrivacy(raw)
+	model.Censorship = parseModelCensorship(raw)
 	return model
+}
+
+// parseModelCensorship reads a censorship level a provider's /models listing
+// states for a model (censorship, censorship_level or content_policy, at the
+// top level or under policy), "" when it states none or an unknown value.
+func parseModelCensorship(raw map[string]any) string {
+	read := func(src map[string]any) string {
+		for _, key := range []string{"censorship", "censorship_level", "content_policy"} {
+			if text, ok := src[key].(string); ok {
+				if level := censorship.Normalize(text); level != "" {
+					return level
+				}
+			}
+		}
+		return ""
+	}
+	if level := read(raw); level != "" {
+		return level
+	}
+	if nested, ok := raw["policy"].(map[string]any); ok {
+		return read(nested)
+	}
+	return ""
 }
 
 // parseModelPrivacy extracts per-model privacy fields if a provider's /models

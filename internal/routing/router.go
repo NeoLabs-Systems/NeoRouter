@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing/task"
 )
@@ -143,6 +144,9 @@ type PlanOptions struct {
 	// MinPrivacyScore is an optional per-request minimum privacy floor (0..10).
 	// Combined with Key.MinPrivacyScore via max so a request can only tighten.
 	MinPrivacyScore *int
+	// Censorship is an optional per-request censorship range, narrowed by the
+	// key's own range so a request can only tighten.
+	Censorship censorship.Range
 	// ShareReserve is, for a partner's request, the share of capacity kept for
 	// the owner.
 	ShareReserve *float64
@@ -166,6 +170,7 @@ type RoutingPlan struct {
 	capability      string
 	keepPrivate     bool
 	minPrivacyScore *int
+	censorship      censorship.Range
 	shareReserve    *float64
 	sharePoolID     string
 	estimateCost    func(*Entry) *float64
@@ -244,6 +249,7 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 		capability:      capability,
 		keepPrivate:     opts.KeepPrivate,
 		minPrivacyScore: opts.MinPrivacyScore,
+		censorship:      opts.Censorship,
 		shareReserve:    opts.ShareReserve,
 		sharePoolID:     opts.SharePoolID,
 		estimateCost:    opts.EstimateCost,

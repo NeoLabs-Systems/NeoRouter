@@ -156,7 +156,7 @@ func TestCreatedKeyKeepsItsJSONShape(t *testing.T) {
 	}
 	want := fmt.Sprintf(`{"id":"`+"%s"+`","name":"shape","prefix":"nrt_`+"%s"+`","mode":"both","allowFree":true,"allowPlan":true,"allowPaid":true,`+
 		`"budgetUsd":null,"budgetPeriod":"total","spentUsd":0,"remainingUsd":null,"periodResetsAt":null,"pacing":null,`+
-		`"rpmLimit":null,"concurrentLimit":null,"priority":"normal","maxPricePerMillion":null,"minPrivacyScore":null,"tokenLimit":null,`+
+		`"rpmLimit":null,"concurrentLimit":null,"priority":"normal","maxPricePerMillion":null,"minPrivacyScore":null,"minCensorship":null,"maxCensorship":null,"tokenLimit":null,`+
 		`"tokenPeriod":"monthly","tokensUsed":null,"tokenResetsAt":null,"allowedModels":[],"poolAccess":"pool",`+
 		`"routingGroup":null,"profile":"balanced","expiresAt":null,"expired":false,"revoked":false,"lastUsedAt":null,`+
 		`"createdAt":"%s","createdBy":null,"app":null,"access":{},"system":null}`, idOf(t, keys), prefixOf(t, keys), createdAt)
@@ -647,5 +647,31 @@ func TestAuthenticateRejectsForeignTokens(t *testing.T) {
 	}
 	if row, _ := keys.Authenticate(created.Secret); row != nil {
 		t.Fatalf("a disabled owner's key authenticated: %+v", row)
+	}
+}
+
+func TestCensorshipRangeIsStoredValidatedAndCleared(t *testing.T) {
+	keys := newKeys(t)
+	created := decode[struct {
+		Key PublicKey `json:"key"`
+	}](t, call(t, keys, http.MethodPost, "/api/v1/keys", `{"name":"kids","maxCensorship":"standard"}`))
+	if created.Key.MaxCensorship == nil || *created.Key.MaxCensorship != "standard" || created.Key.MinCensorship != nil {
+		t.Fatalf("created = %+v", created.Key)
+	}
+	changed := decode[keyBody](t, call(t, keys, http.MethodPatch, "/api/v1/keys/"+created.Key.ID, `{"minCensorship":"strict"}`))
+	if changed.Key.MinCensorship == nil || *changed.Key.MinCensorship != "strict" || changed.Key.MaxCensorship == nil {
+		t.Fatalf("patched = %+v", changed.Key)
+	}
+	cleared := decode[keyBody](t, call(t, keys, http.MethodPatch, "/api/v1/keys/"+created.Key.ID, `{"maxCensorship":null,"minCensorship":""}`))
+	if cleared.Key.MaxCensorship != nil || cleared.Key.MinCensorship != nil {
+		t.Fatalf("cleared = %+v", cleared.Key)
+	}
+	for _, body := range []string{
+		`{"name":"x","minCensorship":"spicy"}`,
+		`{"name":"x","minCensorship":"uncensored","maxCensorship":"strict"}`,
+	} {
+		if rec := call(t, keys, http.MethodPost, "/api/v1/keys", body); rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s → %d", body, rec.Code)
+		}
 	}
 }

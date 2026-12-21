@@ -231,6 +231,10 @@ class CatalogModel {
   String? get intelligenceSource => raw['intelligenceSource'] as String?;
   int? get privacyScore => _int(raw['privacyScore']);
   PrivacyScoreInfo? get privacy => PrivacyScoreInfo.from(raw['privacy']);
+  /// How readily the model refuses: strict, standard, relaxed or uncensored.
+  String get censorshipLevel => _map(raw['censorship'])['level'] as String? ?? 'standard';
+  /// Where the level came from: manual, provider_listing, name or guess.
+  String get censorshipSource => _map(raw['censorship'])['source'] as String? ?? 'guess';
   double get reliability => _double(raw['reliability']) ?? 0;
   double get speedScore => _double(raw['speedScore']) ?? 0;
   double get costScore => _double(raw['costScore']) ?? 0;
@@ -274,6 +278,9 @@ class RouterKey {
   int? get tokenLimit => _int(raw['tokenLimit']);
   double? get maxPricePerMillion => _double(raw['maxPricePerMillion']);
   int? get minPrivacyScore => _int(raw['minPrivacyScore']);
+  /// The lowest and highest censorship level the key routes to; null is open.
+  String? get minCensorship => raw['minCensorship'] as String?;
+  String? get maxCensorship => raw['maxCensorship'] as String?;
   /// Whether the key may also use pool partners' free models.
   bool get usesPool => raw['poolAccess'] == 'pool';
   String get tokenPeriod => raw['tokenPeriod'] as String? ?? 'monthly';

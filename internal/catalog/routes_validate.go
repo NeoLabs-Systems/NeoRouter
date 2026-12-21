@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -117,6 +118,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 		{key: "intelligence", kind: "number", min: ptrFloat(0), max: ptrFloat(1)},
 		{key: "privacyScore", kind: "number", min: ptrFloat(0), max: ptrFloat(10), integer: true},
 		{key: "priceUnit", kind: "enum", enum: []string{"image", "second", "minute", "mchar", "search", "call"}},
+		{key: "censorship", kind: "enum", enum: censorship.Levels},
 		{key: "unitPrice", kind: "number", min: ptrFloat(0), max: ptrFloat(1000)},
 		{key: "billedAt", kind: "null"},
 		{key: "noFreeTier", kind: "null"},
@@ -142,7 +144,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 		case "enum":
 			text, isText := value.(string)
 			if !isText {
-				return update, invalid(validationIssue{path, "Expected 'image' | 'second' | 'minute' | 'mchar' | 'search' | 'call', received " + typeName(value)})
+				return update, invalid(validationIssue{path, "Expected " + enumList(check.enum) + ", received " + typeName(value)})
 			}
 			valid := false
 			for _, allowed := range check.enum {
@@ -153,7 +155,7 @@ func validateModelPatch(body map[string]any) (ModelUpdate, error) {
 			}
 			if !valid {
 				return update, invalid(validationIssue{path,
-					"Invalid enum value. Expected 'image' | 'second' | 'minute' | 'mchar' | 'search' | 'call', received '" + text + "'"})
+					"Invalid enum value. Expected " + enumList(check.enum) + ", received '" + text + "'"})
 			}
 		case "number":
 			number, isNumber := value.(float64)
@@ -220,4 +222,14 @@ func (rt *Routes) logger() *slog.Logger {
 		return slog.Default()
 	}
 	return rt.Log
+}
+
+// enumList is an enum's values as a validation message lists them:
+// 'a' | 'b' | 'c'.
+func enumList(values []string) string {
+	quoted := make([]string, len(values))
+	for i, value := range values {
+		quoted[i] = "'" + value + "'"
+	}
+	return strings.Join(quoted, " | ")
 }

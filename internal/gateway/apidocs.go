@@ -96,9 +96,10 @@ A key carries its own policy, set by its owner: which kinds of model it may use
 (free, prepaid plans, paid), a USD budget (total, monthly or daily), a
 requests-per-minute limit, a cap on requests at once, a token limit for free
 and plan models, allowed models and routing groups, a default routing style
-or group, a minimum provider privacy score, whether it may use the owner's
-pool, which mailboxes it may reach, and an expiry date. Requests outside that
-policy are refused or routed around; you cannot widen it from the request.
+or group, a minimum provider privacy score, the censorship levels it may use,
+whether it may use the owner's pool, which mailboxes it may reach, and an
+expiry date. Requests outside that policy are refused or routed around; you
+cannot widen it from the request.
 
 **Pools.** An owner can share connections with partners in a pool. A key
 allowed to use the pool may be answered by a partner's connection when that
@@ -203,6 +204,7 @@ All optional. None can widen the key's policy.
 | §X-NeoRouter-Group: <name>§ | Chat only: route within this routing group when the §model§ field names none. Same as §"model": "pool:<name>"§ for §auto§. |
 | §X-NeoRouter-Workload: subagent§ | Chat only: for a routing group with a separate subagent group, send it on child requests, with the same §pool:<name>§ model as the parent. The key must allow both groups. Apps that set a separate model for subagents can use the subagent group's alias directly. |
 | §X-NeoRouter-Min-Privacy: 0–10§ | Chat only: use only providers with at least this privacy score. Also accepted as the body field §neorouter_min_privacy§, which is removed before the request leaves. The strictest of the header, the body field and the key's own minimum wins. |
+| §X-NeoRouter-Min-Censorship§ / §X-NeoRouter-Max-Censorship: strict \| standard \| relaxed \| uncensored§ | Use only models whose censorship level lies in this range (see §neorouter.censorship§ on the model list). Chat also accepts the body fields §neorouter_min_censorship§ and §neorouter_max_censorship§, which are removed before the request leaves. The narrowest of the headers, the body fields and the key's own range wins. |
 
 ## Chat
 
@@ -272,6 +274,11 @@ Each model has the OpenAI fields plus:
   §vision§, and §unit_price§ / §price_unit§ for kinds priced per image, second,
   minute or character. Live models list §protocols§; moderation models say
   whether they are §decision§ models.
+- §neorouter.censorship§: how readily the model refuses, §strict§, §standard§,
+  §relaxed§ or §uncensored§. §neorouter.censorship_guess§ is §true§ when
+  nothing rated the model and §standard§ is only a default. Ratings come from
+  the owner's own setting, then the provider's listing, then the model's name
+  (such as §abliterated§ or §uncensored§).
 
 The list also carries §neorouter.not_allowed_for_key§: how many models of this
 kind exist but are outside the key's free/plan/paid choice. Use it to tell

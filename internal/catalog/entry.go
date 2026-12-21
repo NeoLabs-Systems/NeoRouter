@@ -2,6 +2,8 @@ package catalog
 
 import (
 	"database/sql"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 )
 
 // Stats is the routing statistics block of a model entry. A model without a
@@ -83,8 +85,10 @@ type Entry struct {
 	ParamsB                *float64           `json:"paramsB"`
 	PrivacyScore           *int               `json:"privacyScore"`
 	Privacy                *PrivacyScore      `json:"privacy"`
-	Overrides              map[string]any     `json:"overrides"`
-	Stats                  Stats              `json:"stats"`
+	// Censorship is how readily the model refuses (see internal/censorship).
+	Censorship censorship.Rating `json:"censorship"`
+	Overrides  map[string]any    `json:"overrides"`
+	Stats      Stats             `json:"stats"`
 }
 
 // entryColumns is the explicit column list behind SELECT_ENTRY: the model
@@ -302,6 +306,9 @@ func (s *Service) toEntry(row *entryRow) Entry {
 		entry.PrivacyScore = &v
 		entry.Privacy = &PrivacyScore{Score: &v, Source: "manual"}
 	}
+	manualCensorship, _ := overrides["censorship"].(string)
+	listedCensorship, _ := raw["censorship"].(string)
+	entry.Censorship = censorship.Evaluate(manualCensorship, listedCensorship, row.modelID, name)
 	return entry
 }
 

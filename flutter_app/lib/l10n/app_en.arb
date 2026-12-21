@@ -4422,6 +4422,50 @@
     }
   },
   "reasonBelowMinPrivacy": "Below key minimum privacy score",
+  "censorshipTitle": "Censorship",
+  "censorshipStrict": "Strict",
+  "censorshipStandard": "Standard",
+  "censorshipRelaxed": "Relaxed",
+  "censorshipUncensored": "Uncensored",
+  "censorshipGuess": "{level} (a guess: nothing rated this model)",
+  "@censorshipGuess": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "censorshipFromName": "{level} (from the model name)",
+  "@censorshipFromName": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "censorshipFromListing": "{level} (from the provider)",
+  "@censorshipFromListing": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "censorshipFromManual": "{level} (set by you)",
+  "@censorshipFromManual": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "censorshipOverride": "Censorship",
+  "censorshipOverrideAuto": "Automatic",
+  "keyCensorshipMin": "Censorship at least",
+  "keyCensorshipMax": "Censorship at most",
+  "keyCensorshipAny": "Any",
+  "keyCensorshipHint": "Strict models refuse the most, uncensored ones almost nothing. Models nobody rated count as standard.",
+  "reasonCensorship": "Outside the key's censorship range",
   "privacyViewPolicy": "View privacy policy",
   "privacyTapForDetails": "Tap for breakdown",
   "privacyModelCustomHint": "Custom endpoints default to Unknown (0/10) until you pick their privacy model.",

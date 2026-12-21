@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_privacy.dart';
+import 'main_censorship.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -54,6 +55,7 @@ String routingReasonLabel(AppL10n t, String? reason) {
     'payment_required' => t.reasonPayment,
     'no_free_quota' => t.reasonNoFreeQuota,
     'below_min_privacy' => t.reasonBelowMinPrivacy,
+    'censorship_not_allowed' => t.reasonCensorship,
     _ => value.replaceAll('_', ' '),
   };
 }
@@ -603,7 +605,8 @@ class _ModelDialogState extends State<_ModelDialog> {
   late final TextEditingController _privacyScore = TextEditingController(text: '${widget.model.overrides['privacyScore'] ?? ''}');
   late final TextEditingController _unitPrice = TextEditingController(text: '${widget.model.overrides['unitPrice'] ?? ''}');
   late String _unit = '${widget.model.overrides['priceUnit'] ?? widget.model.priceUnit ?? defaultUnitFor(widget.model.capability)}';
-  late bool _advanced = widget.model.overrides['privacyScore'] != null;
+  late String? _censorship = widget.model.overrides['censorship'] as String?;
+  late bool _advanced = widget.model.overrides['privacyScore'] != null || widget.model.overrides['censorship'] != null;
   String? _error;
 
   @override
@@ -629,6 +632,7 @@ class _ModelDialogState extends State<_ModelDialog> {
           'priceOut': _number(_priceOut),
           'intelligence': _number(_intelligence),
           'privacyScore': _intNumber(_privacyScore),
+          'censorship': _censorship,
           if (kUnitPricedKinds.contains(widget.model.capability)) ...<String, Object?>{
             'unitPrice': _number(_unitPrice),
             'priceUnit': _number(_unitPrice) == null ? null : _unit,
@@ -650,6 +654,7 @@ class _ModelDialogState extends State<_ModelDialog> {
       (t.price, modelPriceLabel(t, model)),
       (t.factWhyFree, freeReasonLabel(t, model.freeReason)),
       if (model.privacy != null) (t.privacyScore, privacySummaryLine(t, model.privacy!)),
+      if (model.capability == 'chat') (t.censorshipTitle, censorshipSummaryLine(t, model)),
       if (model.contextWindow != null) (t.factContext, t.contextWindow(formatCount(model.contextWindow!))),
       (t.factMeasured, model.samples == 0 ? t.notMeasured : t.measured(formatMs(model.latencyMs), model.tps?.toStringAsFixed(0) ?? '—', '${model.samples}')),
       if (model.intelligenceSource != null) (t.intelligence, t.intelligenceSource(model.intelligenceSource!)),
@@ -787,6 +792,19 @@ class _ModelDialogState extends State<_ModelDialog> {
                     ),
                   ],
                 ),
+                if (model.capability == 'chat') ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _censorship,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: t.censorshipOverride),
+                    items: <DropdownMenuItem<String?>>[
+                      DropdownMenuItem<String?>(value: null, child: Text(t.censorshipOverrideAuto)),
+                      for (final level in kCensorshipLevels) DropdownMenuItem<String?>(value: level, child: Text(censorshipLevelLabel(t, level))),
+                    ],
+                    onChanged: (value) => setState(() => _censorship = value),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xs),
                 Align(
                   alignment: Alignment.centerLeft,

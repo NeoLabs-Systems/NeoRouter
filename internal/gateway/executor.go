@@ -811,6 +811,10 @@ func (run *executeRun) run(translator Translator) error {
 		return err
 	}
 	effectiveMinPrivacy := routing.MaxMinPrivacy(key.Routing.MinPrivacyScore, reqMinPrivacy)
+	reqCensorship, err := extractCensorship(req, body, canonical)
+	if err != nil {
+		return err
+	}
 	run.canonical = canonical
 
 	stream := getBool(canonical, "stream")
@@ -829,6 +833,7 @@ func (run *executeRun) run(translator Translator) error {
 		SessionID:       sessionID,
 		KeepPrivate:     keepPrivate,
 		MinPrivacyScore: reqMinPrivacy,
+		Censorship:      reqCensorship,
 	}
 	if !run.peer {
 		// Apps that know what they ask for can say so (one of the task kinds).

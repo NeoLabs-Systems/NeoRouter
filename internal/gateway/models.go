@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
@@ -58,6 +59,9 @@ func (s *Service) modelsVisibleTo(key *Key, capability string) []*routing.Entry 
 			if score < *key.Routing.MinPrivacyScore {
 				continue
 			}
+		}
+		if allowed := key.Routing.CensorshipRange(); allowed.Active() && !allowed.Allows(entry.Censorship) {
+			continue
 		}
 		if !key.IsPeer() && routing.KindAllowed(entry, key.Routing, false) != "" {
 			continue
@@ -323,6 +327,15 @@ func optionalBool(value *bool) any {
 	return *value
 }
 
+// censorshipLevel is an entry's censorship level, a guessed standard when it
+// has none.
+func censorshipLevel(level string) string {
+	if level == "" {
+		return censorship.Standard
+	}
+	return level
+}
+
 // modelJSON is one model of the OpenAI-shaped list.
 func (s *Service) modelJSON(key *Key, entry *routing.Entry, capability string, created int64) *Obj {
 	pricing := newObjOf("prompt", "0", "completion", "0")
@@ -336,6 +349,8 @@ func (s *Service) modelJSON(key *Key, entry *routing.Entry, capability string, c
 		"intelligence", optionalFloat(entry.Intelligence),
 		"tools", optionalBool(entry.Tools),
 		"vision", optionalBool(entry.Vision),
+		"censorship", censorshipLevel(entry.Censorship),
+		"censorship_guess", entry.CensorshipGuess,
 	)
 	if entry.PriceUnit != "" {
 		neorouter.Set("unit_price", optionalFloat(entry.UnitPrice))

@@ -253,6 +253,12 @@ func routerKeyOf(row *routerkeys.Row) routing.RouterKey {
 		score := int(*row.MinPrivacyScore)
 		key.MinPrivacyScore = &score
 	}
+	if row.MinCensorship != nil {
+		key.MinCensorship = *row.MinCensorship
+	}
+	if row.MaxCensorship != nil {
+		key.MaxCensorship = *row.MaxCensorship
+	}
 	if row.PeerLinkID != nil {
 		key.PeerLinkID = *row.PeerLinkID
 	}

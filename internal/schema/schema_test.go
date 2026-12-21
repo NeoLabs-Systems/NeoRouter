@@ -38,8 +38,8 @@ func TestEnsureFreshAndIdempotent(t *testing.T) {
 	if want := len(Steps()); uv != want {
 		t.Fatalf("user_version = %d, want %d", uv, want)
 	}
-	if uv != 53 || BaselineVersion() != 41 {
-		t.Fatalf("baseline version = %d (steps %d), want 41 and 53", BaselineVersion(), uv)
+	if uv != 54 || BaselineVersion() != 41 {
+		t.Fatalf("baseline version = %d (steps %d), want 41 and 54", BaselineVersion(), uv)
 	}
 	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings"} {
 		var name string
@@ -84,8 +84,8 @@ func TestEnsureLegacyNodeDatabase(t *testing.T) {
 	if err := legacy.R.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv); err != nil {
 		t.Fatal(err)
 	}
-	if uv != 53 {
-		t.Fatalf("user_version = %d after sync, want 53", uv)
+	if uv != 54 {
+		t.Fatalf("user_version = %d after sync, want 54", uv)
 	}
 	if err := Verify(ctx, legacy.R); err != nil {
 		t.Fatalf("Verify after sync: %v", err)
@@ -301,7 +301,7 @@ func TestStreamSpeedEvidenceUpgradePreservesLegacyStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := Steps()
-	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-4]); err != nil {
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-5]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES ('u', 'u', 'u@example.test', 'x', 'admin');
@@ -332,7 +332,7 @@ func TestKeysUsePoolsMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := Steps()
-	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-2]); err != nil {
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-3]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES ('u', 'u', 'u@example.test', 'x', 'admin');
@@ -363,7 +363,7 @@ func TestExtensionsMigrationKeepsEmailWorking(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := Steps()
-	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-1]); err != nil {
+	if err := dbx.Migrate(ctx, db.W, steps[:len(steps)-2]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role) VALUES

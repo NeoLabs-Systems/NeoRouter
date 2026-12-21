@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 )
 
@@ -188,6 +189,18 @@ func (k *Keys) validate(in *Input, create bool) error {
 	}
 	if in.MinPrivacyScore.Value != nil && (*in.MinPrivacyScore.Value < 0 || *in.MinPrivacyScore.Value > 10) {
 		return validationError("minPrivacyScore", "Number must be between 0 and 10")
+	}
+	for _, bound := range []struct {
+		name  string
+		value *string
+	}{{"minCensorship", in.MinCensorship.Value}, {"maxCensorship", in.MaxCensorship.Value}} {
+		if bound.value != nil && *bound.value != "" && !censorship.Valid(*bound.value) {
+			return validationError(bound.name, "Expected 'strict' | 'standard' | 'relaxed' | 'uncensored'")
+		}
+	}
+	if in.MinCensorship.Value != nil && in.MaxCensorship.Value != nil && *in.MinCensorship.Value != "" && *in.MaxCensorship.Value != "" &&
+		censorship.Rank(*in.MinCensorship.Value) > censorship.Rank(*in.MaxCensorship.Value) {
+		return validationError("minCensorship", "The lowest level must not be above the highest")
 	}
 	if in.ConcurrentLimit.Value != nil && *in.ConcurrentLimit.Value <= 0 {
 		return validationError("concurrentLimit", "Number must be greater than 0")

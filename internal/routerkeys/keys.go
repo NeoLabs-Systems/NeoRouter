@@ -79,6 +79,8 @@ type Input struct {
 	RPMLimit           Field[int64]    `json:"rpmLimit"`
 	MaxPricePerMillion Field[float64]  `json:"maxPricePerMillion"`
 	MinPrivacyScore    Field[int64]    `json:"minPrivacyScore"`
+	MinCensorship      Field[string]   `json:"minCensorship"`
+	MaxCensorship      Field[string]   `json:"maxCensorship"`
 	PoolAccess         Field[string]   `json:"poolAccess"`
 	TokenLimit         Field[int64]    `json:"tokenLimit"`
 	TokenPeriod        Field[string]   `json:"tokenPeriod"`
@@ -132,9 +134,13 @@ type Row struct {
 	Priority        string
 	MaxPricePerMil  *float64
 	MinPrivacyScore *int64
-	PoolAccess      string
-	PeerLinkID      *string
-	RoutingGroup    *string
+	// MinCensorship and MaxCensorship bound the censorship levels the key
+	// routes to; nil leaves that side open.
+	MinCensorship *string
+	MaxCensorship *string
+	PoolAccess    string
+	PeerLinkID    *string
+	RoutingGroup  *string
 	// ExtensionAccessJSON is the key's rights on extensions: a JSON object of
 	// extension id to that extension's own access.
 	ExtensionAccessJSON *string
@@ -149,19 +155,21 @@ const rowColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.mode, k.bud
 	k.rpm_limit, k.concurrent_limit, k.allowed_models_json, k.profile, k.expires_at, k.revoked_at,
 	k.last_used_at, k.created_at, k.created_by_user_id, k.allow_free, k.allow_plan, k.app_name,
 	k.app_origin, k.app_scopes_json, k.token_limit, k.token_period, k.priority, k.max_price_per_million,
-	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.extension_access_json, k.system_role`
+	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.extension_access_json, k.system_role,
+	k.min_censorship, k.max_censorship`
 
 // scanRow reads rowColumns, plus the owner's disabled_at when extra is set.
 func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var row Row
 	var budget, maxPrice sql.NullFloat64
 	var rpm, concurrent, tokenLimit, minPrivacy sql.NullInt64
-	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, extAccess, systemRole sql.NullString
+	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, extAccess, systemRole, minCensorship, maxCensorship sql.NullString
 	dest := []any{&row.ID, &row.UserID, &row.Name, &row.Prefix, &row.KeyHash, &row.Mode, &budget, &row.BudgetPeriod,
 		&rpm, &concurrent, &row.AllowedModels, &row.Profile, &expires, &revoked,
 		&lastUsed, &row.CreatedAt, &createdBy, &row.AllowFree, &row.AllowPlan, &appName,
 		&appOrigin, &appScopes, &tokenLimit, &row.TokenPeriod, &row.Priority, &maxPrice,
-		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &extAccess, &systemRole}
+		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &extAccess, &systemRole,
+		&minCensorship, &maxCensorship}
 	dest = append(dest, extra...)
 	if err := scan(dest...); err != nil {
 		return nil, err
@@ -183,6 +191,8 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	row.RoutingGroup = nullString(routingGroup)
 	row.ExtensionAccessJSON = nullString(extAccess)
 	row.SystemRole = nullString(systemRole)
+	row.MinCensorship = nullString(minCensorship)
+	row.MaxCensorship = nullString(maxCensorship)
 	return &row, nil
 }
 
@@ -454,8 +464,8 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 	if _, err := k.DB.W.ExecContext(context.Background(), `INSERT INTO router_keys
 		(id, user_id, name, prefix, key_hash, mode, budget_usd, budget_period, rpm_limit, concurrent_limit, allowed_models_json,
 		 profile, expires_at, created_by_user_id, allow_free, allow_plan, app_name, app_origin, app_scopes_json, token_limit,
-		 token_period, priority, max_price_per_million, min_privacy_score, pool_access)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 token_period, priority, max_price_per_million, min_privacy_score, pool_access, min_censorship, max_censorship)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, userID, *in.Name.Value, prefixHex, passhash.DigestToken(secret), kinds.Mode,
 		valueOr(in.BudgetUSD.Value, nil), stringOr(in.BudgetPeriod.Value, "total"),
 		valueOr(in.RPMLimit.Value, nil), valueOr(in.ConcurrentLimit.Value, nil), allowedModels,
@@ -464,7 +474,8 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 		sql.NullString{String: createdBy, Valid: createdBy != ""},
 		boolToInt(kinds.AllowFree), boolToInt(kinds.AllowPlan), appName, appOrigin, appScopes,
 		valueOr(in.TokenLimit.Value, nil), tokenPeriod, priority, valueOr(in.MaxPricePerMillion.Value, nil),
-		valueOr(in.MinPrivacyScore.Value, nil), poolAccess); err != nil {
+		valueOr(in.MinPrivacyScore.Value, nil), poolAccess, censorshipValue(in.MinCensorship.Value),
+		censorshipValue(in.MaxCensorship.Value)); err != nil {
 		return nil, "", fmt.Errorf("routerkeys: create key: %w", err)
 	}
 	if in.RoutingGroup.Value != nil {
@@ -497,6 +508,22 @@ func patchOr[T any](field Field[T], current *T) any {
 		return nil
 	}
 	return *field.Value
+}
+
+// censorshipValue stores a censorship bound: an empty one is NULL (open).
+func censorshipValue(v *string) any {
+	if v == nil || *v == "" {
+		return nil
+	}
+	return *v
+}
+
+// censorshipPatch is patchOr for a censorship bound, where "" clears it.
+func censorshipPatch(field Field[string], current *string) any {
+	if !field.Set {
+		return censorshipValue(current)
+	}
+	return censorshipValue(field.Value)
 }
 
 func valueOr[T any](v *T, fallback *T) any {
@@ -651,14 +678,16 @@ func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
 	}
 	if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET name = ?, mode = ?, budget_usd = ?, budget_period = ?,
 		rpm_limit = ?, concurrent_limit = ?, allowed_models_json = ?, profile = ?, expires_at = ?, allow_free = ?, allow_plan = ?,
-		token_limit = ?, token_period = ?, priority = ?, max_price_per_million = ?, min_privacy_score = ?, pool_access = ? WHERE id = ?`,
+		token_limit = ?, token_period = ?, priority = ?, max_price_per_million = ?, min_privacy_score = ?, pool_access = ?,
+		min_censorship = ?, max_censorship = ? WHERE id = ?`,
 		stringOr(in.Name.Value, row.Name), kinds.Mode, patchOr(in.BudgetUSD, row.BudgetUSD),
 		stringOr(in.BudgetPeriod.Value, row.BudgetPeriod), patchOr(in.RPMLimit, row.RPMLimit),
 		patchOr(in.ConcurrentLimit, row.ConcurrentLimit), allowedModels, stringOr(in.Profile.Value, row.Profile),
 		valueOr(expiresAt, nil), boolToInt(kinds.AllowFree), boolToInt(kinds.AllowPlan),
 		patchOr(in.TokenLimit, row.TokenLimit), stringOr(in.TokenPeriod.Value, row.TokenPeriod),
 		stringOr(in.Priority.Value, row.Priority), patchOr(in.MaxPricePerMillion, row.MaxPricePerMil),
-		patchOr(in.MinPrivacyScore, row.MinPrivacyScore), poolAccess, id); err != nil {
+		patchOr(in.MinPrivacyScore, row.MinPrivacyScore), poolAccess,
+		censorshipPatch(in.MinCensorship, row.MinCensorship), censorshipPatch(in.MaxCensorship, row.MaxCensorship), id); err != nil {
 		return nil, fmt.Errorf("routerkeys: update key: %w", err)
 	}
 	if in.RoutingGroup.Set {

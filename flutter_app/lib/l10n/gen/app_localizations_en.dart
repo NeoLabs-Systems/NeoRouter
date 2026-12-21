@@ -7109,6 +7109,63 @@ class AppL10nEn extends AppL10n {
   String get reasonBelowMinPrivacy => 'Below key minimum privacy score';
 
   @override
+  String get censorshipTitle => 'Censorship';
+
+  @override
+  String get censorshipStrict => 'Strict';
+
+  @override
+  String get censorshipStandard => 'Standard';
+
+  @override
+  String get censorshipRelaxed => 'Relaxed';
+
+  @override
+  String get censorshipUncensored => 'Uncensored';
+
+  @override
+  String censorshipGuess(String level) {
+    return '$level (a guess: nothing rated this model)';
+  }
+
+  @override
+  String censorshipFromName(String level) {
+    return '$level (from the model name)';
+  }
+
+  @override
+  String censorshipFromListing(String level) {
+    return '$level (from the provider)';
+  }
+
+  @override
+  String censorshipFromManual(String level) {
+    return '$level (set by you)';
+  }
+
+  @override
+  String get censorshipOverride => 'Censorship';
+
+  @override
+  String get censorshipOverrideAuto => 'Automatic';
+
+  @override
+  String get keyCensorshipMin => 'Censorship at least';
+
+  @override
+  String get keyCensorshipMax => 'Censorship at most';
+
+  @override
+  String get keyCensorshipAny => 'Any';
+
+  @override
+  String get keyCensorshipHint =>
+      'Strict models refuse the most, uncensored ones almost nothing. Models nobody rated count as standard.';
+
+  @override
+  String get reasonCensorship => 'Outside the key\'s censorship range';
+
+  @override
   String get privacyViewPolicy => 'View privacy policy';
 
   @override

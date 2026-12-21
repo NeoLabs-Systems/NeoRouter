@@ -26,6 +26,8 @@ type PublicKey struct {
 	Priority        string      `json:"priority"`
 	MaxPricePerMil  *float64    `json:"maxPricePerMillion"`
 	MinPrivacyScore *int64      `json:"minPrivacyScore"`
+	MinCensorship   *string     `json:"minCensorship"`
+	MaxCensorship   *string     `json:"maxCensorship"`
 	TokenLimit      *int64      `json:"tokenLimit"`
 	TokenPeriod     string      `json:"tokenPeriod"`
 	TokensUsed      *int64      `json:"tokensUsed"`
@@ -86,6 +88,8 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 		Priority:        priorityOr(row.Priority),
 		MaxPricePerMil:  row.MaxPricePerMil,
 		MinPrivacyScore: row.MinPrivacyScore,
+		MinCensorship:   row.MinCensorship,
+		MaxCensorship:   row.MaxCensorship,
 		TokenLimit:      row.TokenLimit,
 		TokenPeriod:     periodOrMonthly(row.TokenPeriod),
 		PoolAccess:      PoolOwn,

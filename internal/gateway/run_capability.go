@@ -159,6 +159,10 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 	if err != nil {
 		return nil, nil, err
 	}
+	reqCensorship, err := extractCensorship(run.R)
+	if err != nil {
+		return nil, nil, err
+	}
 	plan, err := s.opts.Routing.NewPlan(routing.PlanOptions{
 		UserID:          key.UserID(),
 		Key:             key.Routing,
@@ -169,6 +173,7 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 		Capability:      capability,
 		EstimateCost:    estimatedCost,
 		MinPrivacyScore: reqMinPrivacy,
+		Censorship:      reqCensorship,
 	})
 	if err != nil {
 		return nil, nil, err

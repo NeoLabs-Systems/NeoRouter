@@ -1,6 +1,10 @@
 package routing
 
-import "time"
+import (
+	"time"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
+)
 
 // PlanContext is what every rejection and score sees (RoutingPlan.context()).
 type PlanContext struct {
@@ -10,6 +14,7 @@ type PlanContext struct {
 	InitialGroup      *Group
 	KeepPrivate       bool
 	MinPrivacyScore   *int
+	Censorship        censorship.Range
 	ShareReserve      *float64
 	SharePoolID       string
 	LongShot          bool
@@ -39,6 +44,15 @@ func (c *PlanContext) EffectiveMinPrivacy() *int {
 	return MaxMinPrivacy(c.Key.MinPrivacyScore, c.MinPrivacyScore)
 }
 
+// EffectiveCensorship is the key's censorship range narrowed by the
+// request's own.
+func (c *PlanContext) EffectiveCensorship() censorship.Range {
+	if c == nil {
+		return censorship.Range{}
+	}
+	return censorship.Narrow(c.Key.CensorshipRange(), c.Censorship)
+}
+
 // MaxMinPrivacy returns the higher of two optional minimum privacy scores.
 func MaxMinPrivacy(a, b *int) *int {
 	if a == nil {
@@ -63,6 +77,7 @@ func (p *RoutingPlan) Context() *PlanContext {
 		InitialGroup:      p.InitialGroup,
 		KeepPrivate:       p.keepPrivate,
 		MinPrivacyScore:   p.minPrivacyScore,
+		Censorship:        p.censorship,
 		ShareReserve:      p.shareReserve,
 		SharePoolID:       p.sharePoolID,
 		LongShot:          p.LongShot,
@@ -120,6 +135,9 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 		if score < *minPrivacy {
 			return "below_min_privacy"
 		}
+	}
+	if allowed := ctx.EffectiveCensorship(); allowed.Active() && !allowed.Allows(entry.Censorship) {
+		return "censorship_not_allowed"
 	}
 	if ctx.AccountFailures[entry.AccountID] >= maxFailuresPerAccount && !ctx.PrimaryRefs[entry.Ref] {
 		return "account_failing"

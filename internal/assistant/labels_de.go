@@ -133,7 +133,7 @@ var german = map[string]string{
 	"Paid models": "Kostenpflichtige Modelle", "Budget (USD)": "Budget (USD)", "Budget period": "Budget-Zeitraum",
 	"Token limit": "Token-Limit", "Token period": "Token-Zeitraum", "Requests per minute": "Anfragen pro Minute",
 	"Parallel requests": "Parallele Anfragen", "Max price per 1M tokens": "Höchstpreis pro 1 Mio. Tokens",
-	"Min privacy score": "Mindest-Datenschutzwert", "Pools": "Pools", "Priority": "Priorität",
+	"Min privacy score": "Mindest-Datenschutzwert", "Lowest censorship level": "Niedrigste Zensurstufe", "Highest censorship level": "Höchste Zensurstufe", "Pools": "Pools", "Priority": "Priorität",
 	"Allowed models": "Erlaubte Modelle", "Routing group": "Routing-Gruppe", "Routing style": "Routing-Stil",
 	"Expires": "Läuft ab", "Mail access": "Mail-Zugriff", "Extension access": "Zugriff auf Erweiterungen", "Key": "Key",
 	"Smoothing": "Glättung", "Model": "Modell", "Style": "Stil", "Models": "Modelle", "Prompt": "Prompt",

@@ -1,6 +1,10 @@
 package routing
 
-import "time"
+import (
+	"time"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
+)
 
 // capabilityChat is the only capability with a prompt to read; media and
 // embedding models route without task classification.
@@ -77,6 +81,11 @@ type Entry struct {
 	ReleaseDate            string
 	ParamsB                *float64
 	PrivacyScore           *int
+	// Censorship is the model's censorship level (strict | standard | relaxed
+	// | uncensored); "" counts as a guessed standard.
+	Censorship string
+	// CensorshipGuess marks a Censorship level with no signal behind it.
+	CensorshipGuess bool
 
 	// Stats carries only what a rejection reads (the catalog's join of
 	// model_stats); scoring reads the live store by ref.
@@ -142,14 +151,23 @@ type RouterKey struct {
 	Priority           string // low | normal | high
 	MaxPricePerMillion *float64
 	MinPrivacyScore    *int
-	PoolAccess         string // own | pool
-	PeerLinkID         string
-	RoutingGroup       string
-	ConcurrentLimit    *int
+	// MinCensorship and MaxCensorship bound the censorship levels the key
+	// routes to; "" leaves that side open.
+	MinCensorship   string
+	MaxCensorship   string
+	PoolAccess      string // own | pool
+	PeerLinkID      string
+	RoutingGroup    string
+	ConcurrentLimit *int
 
 	// AllowFree and AllowPlan are the 1/0 database flags; nil means allowed.
 	AllowFree *bool
 	AllowPlan *bool
+}
+
+// CensorshipRange is the key's allowed censorship levels.
+func (k RouterKey) CensorshipRange() censorship.Range {
+	return censorship.Range{Min: k.MinCensorship, Max: k.MaxCensorship}
 }
 
 // allowFree is key.allow_free !== 0.

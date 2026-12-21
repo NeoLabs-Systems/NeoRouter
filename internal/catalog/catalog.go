@@ -58,6 +58,8 @@ type ListedModel struct {
 	OptIn bool
 	// Privacy carries per-model privacy fields reported by the provider's API.
 	Privacy *ModelPrivacy
+	// Censorship is the censorship level the listing states, "" for none.
+	Censorship string
 }
 
 // ModelLister lists the live models of one provider account through that

@@ -44,7 +44,7 @@ func Steps() []dbx.Step {
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions, keyCensorship)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -510,6 +510,22 @@ INSERT INTO user_settings (user_id, key, value)
 `)
 	if err != nil {
 		return fmt.Errorf("schema: extensions: %w", err)
+	}
+	return nil
+}
+
+// keyCensorship (step 54) adds an optional censorship range to router keys:
+// the lowest and highest censorship level (strict, standard, relaxed,
+// uncensored) a key routes to, like min_privacy_score. NULL leaves a side open.
+func keyCensorship(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+ALTER TABLE router_keys ADD COLUMN min_censorship TEXT
+	CHECK (min_censorship IS NULL OR min_censorship IN ('strict', 'standard', 'relaxed', 'uncensored'));
+ALTER TABLE router_keys ADD COLUMN max_censorship TEXT
+	CHECK (max_censorship IS NULL OR max_censorship IN ('strict', 'standard', 'relaxed', 'uncensored'));
+`)
+	if err != nil {
+		return fmt.Errorf("schema: key censorship: %w", err)
 	}
 	return nil
 }

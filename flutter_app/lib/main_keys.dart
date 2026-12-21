@@ -13,6 +13,7 @@ import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_pool.dart';
 import 'main_privacy.dart';
+import 'main_censorship.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
@@ -504,6 +505,8 @@ class _KeyFormState extends State<_KeyForm> {
   late final TextEditingController _tokens = TextEditingController(text: widget.existing?.tokenLimit?.toString() ?? '');
   late final TextEditingController _maxPrice = TextEditingController(text: KeyMoneyLimits.inputText(widget.existing?.maxPricePerMillion));
   late int? _minPrivacy = widget.existing?.minPrivacyScore;
+  late String? _minCensorship = widget.existing?.minCensorship;
+  late String? _maxCensorship = widget.existing?.maxCensorship;
   late String _tokenPeriod = widget.existing?.tokenPeriod ?? 'monthly';
   // Kinds of model ("kind:speech") have their own chips; the text keeps models and routings.
   late List<String> _allowed = widget.existing?.allowedModels.where((item) => !item.startsWith('kind:')).toList() ?? <String>[];
@@ -645,6 +648,8 @@ class _KeyFormState extends State<_KeyForm> {
       'concurrentLimit': int.tryParse(_concurrent.text.trim()),
       'maxPricePerMillion': money.maxPrice,
       'minPrivacyScore': _minPrivacy,
+      'minCensorship': _minCensorship,
+      'maxCensorship': _maxCensorship,
       'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
       'tokenPeriod': _tokenPeriod,
       'allowedModels': _allowedList(),
@@ -749,6 +754,12 @@ class _KeyFormState extends State<_KeyForm> {
                             tokenPeriod: _tokenPeriod,
                             minPrivacy: _minPrivacy,
                             onMinPrivacy: (value) => setState(() => _minPrivacy = value),
+                            censorship: CensorshipRangeFields(
+                              min: _minCensorship,
+                              max: _maxCensorship,
+                              onMin: (value) => setState(() => _minCensorship = value),
+                              onMax: (value) => setState(() => _maxCensorship = value),
+                            ),
                             onFree: (value) => setState(() => _free = value),
                             onPlan: (value) => setState(() => _plan = value),
                             onPaid: (value) => setState(() => _paid = value),
@@ -969,6 +980,7 @@ class KeyAccessFields extends StatelessWidget {
     required this.maxPrice,
     this.minPrivacy,
     this.onMinPrivacy,
+    this.censorship,
     required this.onFree,
     required this.onPlan,
     required this.onPaid,
@@ -993,6 +1005,8 @@ class KeyAccessFields extends StatelessWidget {
   final TextEditingController maxPrice;
   final int? minPrivacy;
   final ValueChanged<int?>? onMinPrivacy;
+  /// Optional fields for the key's allowed censorship range.
+  final Widget? censorship;
   final ValueChanged<bool> onFree;
   final ValueChanged<bool> onPlan;
   final ValueChanged<bool> onPaid;
@@ -1050,6 +1064,7 @@ class KeyAccessFields extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           MinPrivacyDropdown(value: minPrivacy, onChanged: onMinPrivacy!),
         ],
+        if (censorship != null) ...<Widget>[const SizedBox(height: AppSpacing.md), censorship!],
         if (paid || free || plan) ...<Widget>[const SizedBox(height: 4), Text(paid ? (free || plan ? t.budgetFallsBack : t.budgetStops) : t.keyTokenHint, style: hint)],
       ],
     );

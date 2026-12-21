@@ -31,6 +31,8 @@ var settings = kit.Fields{
 	kit.F("concurrentLimit", "Parallel requests", kit.Integer("How many requests may run at once; null removes it.")),
 	kit.F("maxPricePerMillion", "Max price per 1M tokens", kit.Number("Never use models dearer than this (USD per million tokens); null removes it.")),
 	kit.F("minPrivacyScore", "Min privacy score", kit.Integer("0-10: only use models whose provider scores at least this for privacy; null removes it.")),
+	kit.F("minCensorship", "Lowest censorship level", kit.Enum("Only use models at least this open (strict < standard < relaxed < uncensored); null removes it.", "strict", "standard", "relaxed", "uncensored")),
+	kit.F("maxCensorship", "Highest censorship level", kit.Enum("Only use models at most this open, e.g. standard for a shared family key; null removes it.", "strict", "standard", "relaxed", "uncensored")),
 	kit.F("poolAccess", "Pools", kit.Enum("pool (default): also models shared through the user's pools; own: only the user's own providers.", "own", "pool")),
 	kit.F("priority", "Priority", kit.Enum("Queue priority when providers are busy.", "low", "normal", "high")),
 	kit.F("allowedModels", "Allowed models", kit.Strings("Only these model ids (e.g. groq/llama-3.3-70b); empty list allows all.")),
@@ -134,7 +136,7 @@ var lookup = kit.Lookup{What: "key", List: "list_keys", IDs: []string{"id", "pre
 func brief(key map[string]any) map[string]any {
 	out := kit.Pick(key, "id", "name", "prefix", "allowFree", "allowPlan", "allowPaid", "budgetUsd", "budgetPeriod",
 		"spentUsd", "tokenLimit", "tokenPeriod", "rpmLimit", "concurrentLimit", "maxPricePerMillion", "minPrivacyScore",
-		"poolAccess", "priority", "allowedModels", "routingGroup", "profile", "expiresAt", "lastUsedAt", "system")
+		"minCensorship", "maxCensorship", "poolAccess", "priority", "allowedModels", "routingGroup", "profile", "expiresAt", "lastUsedAt", "system")
 	if kit.Bool(key, "revoked") {
 		out["revoked"] = true
 	}

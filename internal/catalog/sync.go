@@ -18,6 +18,7 @@ type SyncResult struct {
 var overrideKeys = []string{
 	"free", "billedAt", "noFreeTier", "priceUnit", "unitPrice", "priceIn", "priceOut",
 	"priceCachedIn", "priceCacheWrite", "contextWindow", "maxOutput", "tools", "vision", "intelligence", "privacyScore",
+	"censorship",
 }
 
 // rawListing is the models.raw_json the sync writes: what the provider's own
@@ -30,6 +31,7 @@ type rawListing struct {
 	Decision        bool          `json:"decision,omitempty"`
 	PaidOnly        bool          `json:"paidOnly,omitempty"`
 	Privacy         *ModelPrivacy `json:"privacy,omitempty"`
+	Censorship      string        `json:"censorship,omitempty"`
 }
 
 const upsertModelSQL = `INSERT INTO models
@@ -125,6 +127,7 @@ func (s *Service) SyncAccount(ctx context.Context, accountID string) (*SyncResul
 			Decision:        model.Decision,
 			PaidOnly:        model.PaidOnly,
 			Privacy:         model.Privacy,
+			Censorship:      model.Censorship,
 		}
 		rawJSON, err := json.Marshal(raw)
 		if err != nil {

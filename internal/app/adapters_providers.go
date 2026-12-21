@@ -208,6 +208,7 @@ func listedModel(model providers.Model) catalog.ListedModel {
 		Decision:        model.Decision,
 		UnitPrice:       model.UnitPrice,
 		OptIn:           optIn(model.Raw),
+		Censorship:      model.Censorship,
 	}
 	if model.Privacy != nil {
 		out.Privacy = &catalog.ModelPrivacy{
