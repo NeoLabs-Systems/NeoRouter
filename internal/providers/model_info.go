@@ -178,7 +178,8 @@ func NormalizeModel(raw map[string]any, overrides ModelOverrides) Model {
 
 // parseModelCensorship reads a censorship level a provider's /models listing
 // states for a model (censorship, censorship_level or content_policy, at the
-// top level or under policy), "" when it states none or an unknown value.
+// top level or under policy), else one its group labels state, "" when it
+// states none or an unknown value.
 func parseModelCensorship(raw map[string]any) string {
 	read := func(src map[string]any) string {
 		for _, key := range []string{"censorship", "censorship_level", "content_policy"} {
@@ -194,9 +195,40 @@ func parseModelCensorship(raw map[string]any) string {
 		return level
 	}
 	if nested, ok := raw["policy"].(map[string]any); ok {
-		return read(nested)
+		if level := read(nested); level != "" {
+			return level
+		}
 	}
-	return ""
+	return censorship.FromGroup(groupLabels(raw)...)
+}
+
+// groupLabels are the names a listing files a model under: its group,
+// category, variant or tags, each a string, an object with a name, or a list
+// of either.
+func groupLabels(raw map[string]any) []string {
+	var labels []string
+	add := func(value any) {
+		switch item := value.(type) {
+		case string:
+			labels = append(labels, item)
+		case map[string]any:
+			for _, key := range []string{"id", "slug", "name", "label"} {
+				if text, ok := item[key].(string); ok {
+					labels = append(labels, text)
+				}
+			}
+		}
+	}
+	for _, key := range []string{"group", "groups", "model_group", "category", "categories", "variant", "tags"} {
+		if list, ok := raw[key].([]any); ok {
+			for _, item := range list {
+				add(item)
+			}
+			continue
+		}
+		add(raw[key])
+	}
+	return labels
 }
 
 // parseModelPrivacy extracts per-model privacy fields if a provider's /models

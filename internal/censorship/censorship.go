@@ -96,6 +96,26 @@ func FromName(names ...string) string {
 	return best
 }
 
+// groupUncensored matches a provider's group label that says refusals were
+// removed; groupNegated the same words turned around ("non-abliterated").
+var (
+	groupUncensored = regexp.MustCompile(`(^|[^a-z])(abliterat|uncensor|unfilter)`)
+	groupNegated    = regexp.MustCompile(`(^|[^a-z])(non|not|no)[^a-z]*(abliterat|uncensor|unfilter)`)
+)
+
+// FromGroup returns the level a provider's own group labels or tags state, or
+// "" for none. Only labels that plainly say uncensored count: "Standard" is as
+// often a price tier, and "Hermes" a model family, as a statement on refusals.
+func FromGroup(labels ...string) string {
+	for _, label := range labels {
+		lower := strings.ToLower(label)
+		if groupUncensored.MatchString(lower) && !groupNegated.MatchString(lower) {
+			return Uncensored
+		}
+	}
+	return ""
+}
+
 // Evaluate rates one model. Precedence, strongest first: the owner's manual
 // override, the provider listing's own statement, the name signals, then
 // Standard marked as a guess.

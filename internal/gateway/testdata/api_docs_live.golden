@@ -258,7 +258,8 @@ Each model has the OpenAI fields plus:
 - `neorouter.censorship`: how readily the model refuses, `strict`, `standard`,
   `relaxed` or `uncensored`. `neorouter.censorship_guess` is `true` when
   nothing rated the model and `standard` is only a default. Ratings come from
-  the owner's own setting, then the provider's listing, then the model's name
+  the owner's own setting, then the provider's listing (a stated level, or a
+  group such as `Abliterated`), then the model's name
   (such as `abliterated` or `uncensored`).
 
 The list also carries `neorouter.not_allowed_for_key`: how many models of this
