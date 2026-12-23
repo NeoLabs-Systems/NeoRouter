@@ -10117,6 +10117,40 @@
       }
     },
     {
+      "id": "xllm",
+      "expect": {
+        "id": "xllm",
+        "label": "XLLM.APP",
+        "description": "Open-weight models, many of them abliterated (uncensored), pay per token.",
+        "category": "aggregator",
+        "website": "https://xllm.app",
+        "keyUrl": "https://xllm.app/keys",
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://xllm.app/v1",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "fields": [],
+        "connect": null,
+        "billing": {
+          "defaultMode": "paid",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Prepaid USD balance, pay per token, no subscription or free tier. About 200 requests at once per account, more when capacity is free.",
+          "source": "https://xllm.app/pricing",
+          "checkedAt": "2026-12-23",
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
+    },
+    {
       "id": "cloudflare",
       "expect": {
         "id": "cloudflare",

@@ -160,6 +160,9 @@ type ModelsSpec struct {
 	Static []any `json:"static,omitempty"`
 	// ExtraPaths are further listings (OpenRouter's embedding and image models).
 	ExtraPaths []string `json:"extraPaths"`
+	// NewAPIPricing is the public price list of a host built on New API, whose
+	// /models gives only ids. It is read without the key.
+	NewAPIPricing string `json:"newApiPricing,omitempty"`
 	// ExcludeFree drops models the listing prices at zero, for hosts whose free
 	// models only work in their own app.
 	ExcludeFree bool `json:"excludeFree,omitempty"`

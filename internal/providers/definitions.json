@@ -943,6 +943,74 @@
     }
   },
   {
+    "id": "xllm",
+    "label": "XLLM.APP",
+    "description": "Open-weight models, many of them abliterated (uncensored), pay per token.",
+    "category": "aggregator",
+    "website": "https://xllm.app",
+    "keyUrl": "https://xllm.app/keys",
+    "adapter": "openai_compatible",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {},
+    "live": [],
+    "baseUrl": "https://xllm.app/v1",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer"
+    },
+    "keyOptional": false,
+    "fields": [],
+    "headers": {},
+    "models": {
+      "extraPaths": [],
+      "newApiPricing": "https://xllm.app/api/pricing",
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "source": "https://xllm.app/pricing",
+      "checkedAt": "2026-12-23",
+      "alwaysFree": [],
+      "trustListingFree": false,
+      "note": "Prepaid USD balance, pay per token, no subscription or free tier. About 200 requests at once per account, more when capacity is free."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "perModel": true,
+      "trainsOnData": false,
+      "retention": "unknown",
+      "policyUrl": "https://xllm.app/privacy-policy",
+      "notes": "XLLM.APP says it keeps no prompts and trains on none. Models that are not abliterated run at outside partners, where zero retention is not guaranteed. A small share of requests is screened automatically for policy violations.",
+      "zeroRetentionGroups": [
+        "Abliterated"
+      ]
+    }
+  },
+  {
     "id": "cloudflare",
     "label": "Cloudflare Workers AI",
     "description": "Serverless models on Cloudflare with a daily free allowance.",

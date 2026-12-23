@@ -159,6 +159,9 @@ func validateMedia(media MediaSpec) []string {
 // whole numbers, keyed by model id.
 func validateModels(models ModelsSpec) []string {
 	var issues []string
+	if models.NewAPIPricing != "" && !isURL(models.NewAPIPricing) {
+		issues = append(issues, "models.newApiPricing: Invalid url")
+	}
 	ids := make([]string, 0, len(models.Facts))
 	for id := range models.Facts {
 		ids = append(ids, id)

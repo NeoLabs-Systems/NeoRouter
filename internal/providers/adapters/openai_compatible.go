@@ -196,12 +196,19 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 			return nil, err
 		}
 	} else {
+		details := a.newAPIDetails(ctx)
 		for _, entry := range chatModelList(response.Data) {
 			raw := chatPlainObject(entry)
 			if text, ok := entry.(string); ok {
 				raw = map[string]any{"id": text}
 			}
+			if id, ok := raw["id"].(string); ok && details[id] != nil {
+				raw = providers.WithDetails(raw, details[id])
+			}
 			model := providers.NormalizeModel(raw, providers.ModelOverrides{})
+			if model.Privacy == nil {
+				model.Privacy = providers.GroupPrivacy(a.def.Privacy, raw)
+			}
 			if model.ID != "" {
 				listed = append(listed, model)
 			}
@@ -267,6 +274,20 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 		a.enrichOpenRouterZDR(ctx, out)
 	}
 	return out, nil
+}
+
+// newAPIDetails reads the definition's public price list, without the key. A
+// failure only leaves prices and limits unknown; it never hides the models.
+func (a *openAICompatible) newAPIDetails(ctx context.Context) map[string]map[string]any {
+	path := a.def.Models.NewAPIPricing
+	if path == "" {
+		return nil
+	}
+	response, err := a.request(ctx, path, providers.Request{Method: http.MethodGet}, listTimeoutMS*time.Millisecond)
+	if err != nil {
+		return nil
+	}
+	return providers.NewAPIDetails(response.Data)
 }
 
 // enrichOpenRouterZDR fetches GET /endpoints/zdr using the account's own

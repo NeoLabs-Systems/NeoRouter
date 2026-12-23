@@ -32,6 +32,9 @@ type PrivacyPolicy struct {
 	PolicyURL     string         `json:"policyUrl,omitempty"`
 	Notes         string         `json:"notes,omitempty"`
 	FreeTier      *PrivacyPolicy `json:"freeTier,omitempty"`
+	// ZeroRetentionGroups are the listing's model groups the provider promises
+	// zero retention for, when it does not promise it for every model.
+	ZeroRetentionGroups []string `json:"zeroRetentionGroups,omitempty"`
 }
 
 // ModelPrivacy holds per-model privacy fields fetched directly from a
