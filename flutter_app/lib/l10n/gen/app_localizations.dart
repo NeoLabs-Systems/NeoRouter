@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -77,7 +77,8 @@ abstract class AppL10n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class AppL10n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -451,13 +454,13 @@ abstract class AppL10n {
   /// No description provided for @passkeySignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with a passkey'**
+  /// **'Sign in with a security key'**
   String get passkeySignIn;
 
   /// No description provided for @passkeysTitle.
   ///
   /// In en, this message translates to:
-  /// **'Passkeys'**
+  /// **'Security keys'**
   String get passkeysTitle;
 
   /// No description provided for @passkeysHint.
@@ -469,13 +472,13 @@ abstract class AppL10n {
   /// No description provided for @passkeysUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Adding a passkey needs a browser that supports it, over HTTPS or on localhost.'**
+  /// **'Adding a security key needs a browser that supports it, over HTTPS or on localhost.'**
   String get passkeysUnsupported;
 
   /// No description provided for @passkeyAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add passkey'**
+  /// **'Add security key'**
   String get passkeyAdd;
 
   /// No description provided for @passkeyName.
@@ -493,7 +496,7 @@ abstract class AppL10n {
   /// No description provided for @passkeyRemoveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete passkey'**
+  /// **'Delete security key'**
   String get passkeyRemoveTitle;
 
   /// No description provided for @passkeyRemoveConfirm.
@@ -12789,6 +12792,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Errors grouped by cause'**
   String get assistStartFailedHint;
+
+  /// No description provided for @festiveThemesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Festive themes'**
+  String get festiveThemesTitle;
+
+  /// No description provided for @festiveThemesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subtle seasonal effects during holidays and winter.'**
+  String get festiveThemesHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -7325,4 +7325,11 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get assistStartFailedHint => 'Errors grouped by cause';
+
+  @override
+  String get festiveThemesTitle => 'Festive themes';
+
+  @override
+  String get festiveThemesHint =>
+      'Show subtle seasonal effects during holidays and winter.';
 }

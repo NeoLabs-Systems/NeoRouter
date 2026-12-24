@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoAuthClient;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoAuthClient, NeoFestiveController, parseNeoFestiveEnabled;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/auth/address_bar.dart';
@@ -46,6 +46,7 @@ class NeoRouterController extends ChangeNotifier {
 
   static const String _tokenKey = 'neorouter.session';
   static const String _themeKey = 'neorouter.theme';
+  static const String _festiveKey = 'neorouter.festiveThemes';
   static const String _localeKey = 'neorouter.locale';
   static const String _spaceKey = 'neorouter.space';
   // The open page and each screen's tab, so a reload lands where you were.
@@ -53,6 +54,14 @@ class NeoRouterController extends ChangeNotifier {
   static const String _tabsKey = 'neorouter.tabs';
   SharedPreferences? _prefs;
   Map<String, String> _tabs = <String, String>{};
+
+  late final NeoFestiveController festive = NeoFestiveController(
+    onPersist: (enabled) async {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      _prefs = prefs;
+      await prefs.setBool(_festiveKey, enabled);
+    },
+  )..addListener(notifyListeners);
 
   final BackendClient client;
   late final RouterApi api = RouterApi(client);
@@ -173,6 +182,7 @@ class NeoRouterController extends ChangeNotifier {
     _prefs = prefs;
     _tabs = _readTabs(prefs.getString(_tabsKey));
     themeMode = ThemeMode.values.firstWhere((mode) => mode.name == prefs.getString(_themeKey), orElse: () => ThemeMode.system);
+    festive.hydrateEnabled(parseNeoFestiveEnabled(prefs.getBool(_festiveKey)));
     final savedLocale = prefs.getString(_localeKey);
     locale = savedLocale == null ? null : Locale(savedLocale);
     final token = prefs.getString(_tokenKey);
@@ -617,5 +627,11 @@ class NeoRouterController extends ChangeNotifier {
     } else {
       await prefs.setString(_localeKey, next.languageCode);
     }
+  }
+
+  @override
+  void dispose() {
+    festive.dispose();
+    super.dispose();
   }
 }

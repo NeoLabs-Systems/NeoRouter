@@ -4522,5 +4522,7 @@
   "assistStartBest": "Which models work best for me?",
   "assistStartBestHint": "From your own usage data",
   "assistStartFailed": "Why did requests fail?",
-  "assistStartFailedHint": "Errors grouped by cause"
+  "assistStartFailedHint": "Errors grouped by cause",
+  "festiveThemesTitle": "Festive themes",
+  "festiveThemesHint": "Show subtle seasonal effects during holidays and winter."
 }

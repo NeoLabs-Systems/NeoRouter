@@ -6,7 +6,9 @@ import 'package:neolabs_flutter/neolabs_flutter.dart'
         NeoAccountSession,
         NeoAuthQrPlate,
         NeoConfirmIdentityDialog,
+        NeoFestiveSettingsRow,
         NeoSensitiveBlur,
+        paletteOf,
         NeoSessionsController,
         NeoSessionsGroup,
         NeoSessionsTexts,
@@ -285,6 +287,13 @@ class _AppearancePage extends StatelessWidget {
             onChanged: (value) => controller.setLocale(value == 'system' ? null : Locale(value)),
           ),
         ),
+        if (controller.festive.isSeasonActive)
+          NeoFestiveSettingsRow(
+            palette: paletteOf(context),
+            controller: controller.festive,
+            label: t.festiveThemesTitle,
+            description: t.festiveThemesHint,
+          ),
       ],
     );
   }

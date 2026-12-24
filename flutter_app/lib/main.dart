@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:google_fonts/google_fonts.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoForcePasswordChangeScreen, NeoHomeBanner;
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoFestiveOverlay, NeoForcePasswordChangeScreen, NeoHomeBanner;
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_auth.dart';
@@ -59,9 +59,12 @@ class _NeoRouterAppState extends State<NeoRouterApp> {
           GlobalCupertinoLocalizations.delegate,
         ],
         // Signed-in visitors of the landing page are sent here; offer the way back.
-        builder: (context, child) => NeoHomeBanner(
-          ready: !_controller.bootstrapping && _controller.hasUser,
-          child: child!,
+        builder: (context, child) => NeoFestiveOverlay(
+          controller: _controller.festive,
+          child: NeoHomeBanner(
+            ready: !_controller.bootstrapping && _controller.hasUser,
+            child: child!,
+          ),
         ),
         home: _controller.bootstrapping
             ? const Scaffold(body: NeoBootSplash(product: 'NeoRouter'))

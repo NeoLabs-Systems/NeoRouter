@@ -7389,4 +7389,11 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get assistStartFailedHint => 'Fehler nach Ursache gruppiert';
+
+  @override
+  String get festiveThemesTitle => 'Festliche Themen';
+
+  @override
+  String get festiveThemesHint =>
+      'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.';
 }
