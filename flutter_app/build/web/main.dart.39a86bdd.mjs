@@ -98,7 +98,7 @@ class CompiledApp {
       AI: (a, i) => a.splice(i, 1),
       AJ: x0 => x0.statusText,
       AK: x0 => globalThis.URL.revokeObjectURL(x0),
-      AL: x0 => x0.length,
+      AL: (x0,x1) => x0.key(x1),
       B: s => printToConsole(s),
       BB: x0 => new Uint16Array(x0),
       BC: (o, start, length) => new Uint8Array(o.buffer, o.byteOffset + start, length),
@@ -114,7 +114,7 @@ class CompiledApp {
       BI: a => a.pop(),
       BJ: x0 => x0.url,
       BK: x0 => x0.body,
-      BL: (x0,x1,x2) => x0.setItem(x1,x2),
+      BL: x0 => x0.length,
       C: Function.prototype.call.bind(Number.prototype.toString),
       CB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
         const getValue = dartInstance.exports.$wasmI16ArrayGet;
@@ -131,7 +131,7 @@ class CompiledApp {
       CI: (x0,x1) => x0.assign(x1),
       CJ: x0 => x0.status,
       CK: (x0,x1) => { x0.download = x1 },
-      CL: (x0,x1) => x0.removeItem(x1),
+      CL: (x0,x1,x2) => x0.setItem(x1,x2),
       D: Function.prototype.call.bind(BigInt.prototype.toString),
       DB: x0 => new Int32Array(x0),
       DC: (x0,x1) => x0.querySelector(x1),
@@ -828,7 +828,7 @@ class CompiledApp {
       xH: Function.prototype.call.bind(DataView.prototype.getBigInt64),
       xI: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2) { return wasmFunction(f,arguments.length,x0,x1,x2) }),
       xJ: x0 => x0.reload(),
-      xK: (x0,x1) => x0.getItem(x1),
+      xK: (x0,x1) => x0.removeItem(x1),
       y: x0 => new Uint8Array(x0),
       yB: (o, start, length) => new Uint16Array(o.buffer, o.byteOffset + start, length),
       yC: x0 => x0.height,
@@ -850,7 +850,7 @@ class CompiledApp {
       zH: (o, start, length) => new BigInt64Array(o.buffer, o.byteOffset + start, length),
       zI: x0 => x0.name,
       zJ: x0 => x0.remove(),
-      zK: (x0,x1) => x0.key(x1),
+      zK: (x0,x1) => x0.getItem(x1),
 
     };
 
