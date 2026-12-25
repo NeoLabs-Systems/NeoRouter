@@ -86,8 +86,6 @@ type Options struct {
 	// HTTPClient fetches the public metadata sources. It must refuse private
 	// destinations; a ssrf client is used when it is nil.
 	HTTPClient *http.Client
-	// ObserveNews lets a metadata refresh feed the discovery news service.
-	ObserveNews func()
 	// EvaluatePrivacy computes one model's 0–10 privacy score and gate breakdown.
 	EvaluatePrivacy PrivacyEvaluator
 }
@@ -169,13 +167,12 @@ func New(opts Options) *Service {
 		svc.Log = slog.Default()
 	}
 	svc.Metadata = &Metadata{
-		db:          opts.DB,
-		client:      client,
-		dataDir:     opts.DataDir,
-		settings:    opts.Settings,
-		cfg:         opts.Config,
-		log:         svc.Log,
-		observeNews: opts.ObserveNews,
+		db:       opts.DB,
+		client:   client,
+		dataDir:  opts.DataDir,
+		settings: opts.Settings,
+		cfg:      opts.Config,
+		log:      svc.Log,
 	}
 	return svc
 }

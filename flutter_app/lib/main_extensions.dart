@@ -190,7 +190,6 @@ class _ExtensionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
-    final state = controller.extensions;
     // Only an admin ever sees an extension the server does not offer them.
     final offForMe = !info.available;
     final status = info.active ? extension.status(t, info) : null;
@@ -248,7 +247,7 @@ class _ExtensionCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (info.active || offForMe || !state.canManage || info.serverWide)
+                  if (info.active || offForMe || !info.canSwitch || info.serverWide)
                     Icon(Icons.chevron_right_rounded, color: palette.textMuted)
                   else
                     Text(t.extensionTurnOn, style: TextStyle(color: palette.accent, fontWeight: FontWeight.w700, fontSize: 13.5)),
@@ -365,8 +364,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> {
             actions: <Widget>[FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.close))],
           );
         }
-        final forYou = _forYou(t, palette, state, info);
-        final forEveryone = state.isAdmin ? _forEveryone(t, palette, info) : null;
+        final forYou = _forYou(t, palette, info);
+        final forEveryone = state.isAdmin && !info.fixed ? _forEveryone(t, palette, info) : null;
         return DialogFrame(
           maxWidth: 680,
           leading: ExtensionIcon(extension: extension, size: 44),
@@ -405,7 +404,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> {
   );
 
   /// The person's own part: switch it on, then its settings.
-  Widget _forYou(AppL10n t, NeoRouterPalette palette, ExtensionsState state, ExtensionInfo info) {
+  Widget _forYou(AppL10n t, NeoRouterPalette palette, ExtensionInfo info) {
     final children = <Widget>[];
     if (!info.available) {
       // Only an admin gets here: the extension is off for them on the server.
@@ -419,13 +418,13 @@ class _ExtensionPanelState extends State<ExtensionPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                !state.canManage
+                !info.canSwitch
                     ? t.extensionOwnerTurnsOn
                     : info.serverWide
                     ? t.extensionServerTurnOnHint
                     : t.extensionTurnOnHint,
                 style: TextStyle(color: palette.textSoft, height: 1.45)),
-              if (state.canManage) ...<Widget>[
+              if (info.canSwitch) ...<Widget>[
                 const SizedBox(height: 14),
                 FilledButton.icon(
                   key: const ValueKey<String>('extension-turn-on'),
@@ -441,7 +440,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> {
     } else {
       final panel = extension.panel(context, controller, info);
       if (panel != null) children.addAll(<Widget>[panel, const SizedBox(height: AppSpacing.lg)]);
-      if (state.canManage) {
+      if (info.canSwitch) {
         children.add(
           SettingsCardList(
             children: <Widget>[

@@ -191,15 +191,15 @@ A key can require a minimum provider privacy score:
 A single request can be stricter with the header X-NeoRouter-Min-Privacy: 0–10 (never looser than the key).
 
 ## Privacy shield (hide personal data)
-Privacy & compression → Privacy: before a request leaves your server, sensitive values are replaced with placeholders, and put back into the answer. It applies to every key and the Playground. Categories include email addresses, phone numbers, bank accounts (IBAN), payment cards, network addresses, passwords and API keys (250+ formats), dates of birth, crypto wallets, locations, vehicles, last names, postal addresses, organizations and ID/tax/insurance numbers, plus your own private terms.
+Privacy shield is an extension: turn it on under Extensions → Privacy shield, where its settings are too. Before a request leaves your server, sensitive values are replaced with placeholders, and put back into the answer. It applies to every key and the Playground. Categories include email addresses, phone numbers, bank accounts (IBAN), payment cards, network addresses, passwords and API keys (250+ formats), dates of birth, crypto wallets, locations, vehicles, last names, postal addresses, organizations and ID/tax/insurance numbers, plus your own private terms.
 Per category: "Hide & restore" (value comes back in the answer), "Hide only" (stays hidden; best for passwords and cards) or off. An allow list keeps values that may go out (start with @ for a whole mail domain). "Try it" shows what a provider would receive.
 It is off by default. The X-NeoRouter-Redacted header counts hidden values.
 
 ## AI privacy filter
-An optional AI detector finds names, organizations and similar data that patterns miss. It runs on your own server, so no provider sees the text, and adds a fraction of a second to new messages. An admin must allow it first (it downloads a model); then each user can turn it on under Privacy.
+An optional AI detector finds names, organizations and similar data that patterns miss. It runs on your own server, so no provider sees the text, and adds a fraction of a second to new messages. It is an extension under Extensions → Local models: an admin offers it there first (it downloads a model); then each user can turn on AI detection inside Privacy shield.
 
 ## Prompt compression
-Privacy & compression → Compression makes prompts smaller, so requests are cheaper, faster and fit more models. Off by default. Levels:
+Compression is an extension that makes prompts smaller, so requests are cheaper, faster and fit more models. Off by default: turn it on under Extensions → Compression and pick a level there. Levels:
 - Lossless: removes extra whitespace, minifies JSON, drops duplicate blocks; code is never changed.
 - Balanced: lossless plus collapsing repeated log lines, compact JSON tables and trimming very long tool outputs to start and end. Recommended for agents.
 - Aggressive: balanced plus hiding older tool outputs and shortening older long messages. Your latest message is never cut.
@@ -223,8 +223,8 @@ Rights are set per area: activity (see activity and costs), playground (use it),
 Presets: View (see everything, change nothing), Keys (manage keys plus use the playground) and Full. Members can only change or revoke keys they created themselves.
 
 ## Extensions
-Extensions page (sidebar): optional features that stay out of the way until you want them. Each one is set up entirely in its own panel there. "For you" extensions you turn on for your own account; "For everyone on this server" extensions an admin sets up once. Turning an extension off pauses it: what you set up and the key rights stay stored and come back when you turn it on again.
-Admins choose per extension, in its panel under "For everyone on this server", who may use it: everyone, only admins, or nobody. The Server page links to the Extensions page; it has no extension settings of its own.
+Extensions page (sidebar): optional features that stay out of the way until you want them. They are Privacy shield, Compression, Email, Weather, the Benchmarks page, the AI privacy filter and Subnautica PDA Voice. Each one is set up entirely in its own panel there. "For you" extensions you turn on for your own account; "For everyone on this server" extensions an admin sets up once. Turning an extension off pauses it: what you set up and the key rights stay stored and come back when you turn it on again.
+Admins choose per extension, in its panel under "For everyone on this server", who may use it: everyone, only admins, or nobody (Privacy shield is always available). The Server page links to the Extensions page; it has no extension settings of its own.
 
 ## Email for keys (mailboxes)
 Email is an extension: turn it on under Extensions → Email. Then connect mailboxes there over IMAP/SMTP (presets for Gmail, Outlook, iCloud, Yahoo, Fastmail, GMX, WEB.DE, Proton Mail Bridge, or other). Gmail, iCloud, Yahoo and similar need an app password, not your normal one.
@@ -239,7 +239,7 @@ Changing email asks for your password. Passkeys need HTTPS or localhost.
 Sign in with username or email and password, a passkey, or by scanning a QR code with a phone that is already signed in. Optional authenticator 2FA with one-time recovery codes. "Forgot password?" works only when the server has email (SMTP) set up; otherwise an admin runs neorouter reset-password.
 
 ## Playground
-Playground: chat through the real router with one of your keys and see which model answered, how fast and what it cost. A "free only" toggle keeps a request on free models. It also tries embeddings, images, speech, transcription, moderation (System One), video, web search, weather and email for keys that allow them.
+Playground: chat through the real router with one of your keys and see which model answered, how fast and what it cost. A "free only" toggle keeps a request on free models. It also tries embeddings, images, speech, transcription, moderation (System One), video, web search, weather (while the Weather extension is on) and email for keys that allow them.
 
 ## Activity and logs
 Activity shows what your apps asked for and how NeoRouter answered: model, key, tokens, latency, cost, fallbacks. Only metadata is kept, never messages. Analytics charts traffic, latency, tokens, cost and providers over time; Quotas shows usage against each provider's limits.
@@ -255,6 +255,7 @@ Models lists everything your connections offer, with price, context size, intell
 
 ## Other API endpoints
 Besides chat (/v1/chat/completions, /v1/messages, /v1/responses) NeoRouter routes /v1/embeddings, /v1/images/generations, /v1/audio/speech, /v1/audio/transcriptions, /v1/moderations, /v1/systemone, /v1/videos, /v1/search (web search) and /v1/weather, with the same keys, budgets and fallback. GET /v1/models?type=embedding (or image, speech, …) lists a kind.
+/v1/weather belongs to the Weather extension, which is on for everyone unless an admin changes that.
 Embeddings with "auto" are pinned to the first model used, so vectors stay comparable; DELETE /v1/embeddings/pin resets it.
 
 ## Web search for any model
@@ -286,7 +287,7 @@ Update with neorouter update (or the button in Settings when available; Docker: 
 neorouter install, start, stop, restart, status, doctor, repair, logs, update (--check, --notes), channel, backup [list], restore, env, reset-password, reset-2fa, providers import, uninstall, version. neorouter help --all lists everything.
 
 ## Admin and server settings
-Admins see Settings → Server: sign-ups (open or closed), people and accounts, server details, model metadata sources (an Artificial Analysis key adds benchmark scores), updates and the AI privacy filter. Configuration is done with NEOROUTER_* environment variables (host, port, public URL, email/SMTP, routing timeouts).
+Admins see Settings → Server: sign-ups (open or closed), people and accounts, server details, model metadata sources (an Artificial Analysis key adds benchmark scores), and updates. Configuration is done with NEOROUTER_* environment variables (host, port, public URL, email/SMTP, routing timeouts).
 
 ## Anonymous statistics
 NeoRouter sends coarse, anonymous product statistics (feature use, outcome kinds, provider failure kinds) to NeoAnalytics; never prompts, keys, names, model names you type, emails or IPs. Turn it off with ANALYTICS_ENABLED=false in the server's .env and restart.

@@ -39,6 +39,16 @@ import (
 // backreference, and an assertion inside an assertion. No rule in the packs
 // uses either.
 
+// IsJSSpace reports whether r is one of the runes JavaScript's \s matches.
+func IsJSSpace(r rune) bool {
+	for _, set := range jsSpace {
+		if r >= set.lo && r <= set.hi {
+			return true
+		}
+	}
+	return false
+}
+
 // jsSpace is the set of runes JavaScript's \s matches.
 var jsSpace = []charRange{
 	{'\t', '\r'}, // tab, line feed, vertical tab, form feed, carriage return

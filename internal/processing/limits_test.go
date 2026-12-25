@@ -14,9 +14,3 @@ func TestBodiesAreLimited(t *testing.T) {
 		t.Fatalf("preview: %d %v", status, answer)
 	}
 }
-
-func TestModelDownloadsHaveNoTotalTimeout(t *testing.T) {
-	if timeout := privacyDownloadClient().Timeout; timeout != 0 {
-		t.Fatalf("timeout = %v", timeout)
-	}
-}

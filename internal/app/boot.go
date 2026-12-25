@@ -16,7 +16,6 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
-	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
@@ -62,13 +61,10 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 		Space:   providersSpace,
 		Require: requirePermissionFunc(),
 	})
-	d.Discovery.Routes(mux, requirePermissionHandler)
 	d.mountCatalog(mux)
 	d.Keys.Routes(mux)
-	d.Mail.ManageRoutes(mux)
-	d.Mail.PlaygroundRoutes(mux)
-	d.PDAVoice.Routes(mux)
 	d.extensionRoutes().Mount(mux)
+	d.Extensions.MountRoutes(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
 	d.Routing.Routes(mux, routing.RouteDeps{
@@ -86,7 +82,6 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	// The playground chat is a gateway handler but a management endpoint: it
 	// needs the session and the space, so it mounts here, not at the root.
 	mux.Handle("POST /api/v1/playground/chat", httpserver.Gzip(d.gatewayMux))
-	d.Processing.Routes(mux)
 	d.Assistant.Routes(mux)
 	d.mountAdmin(mux)
 	// Anything else under /api/v1 is the management 404, not the mux's own text
@@ -143,7 +138,7 @@ func (d *deps) mountAdmin(mux *http.ServeMux) {
 	d.mountMetadataRefresh(admin)
 	d.mountTelemetryStatus(admin)
 	d.extensionRoutes().AdminRoutes(admin)
-	d.PDAVoice.AdminRoutes(admin)
+	d.Extensions.MountAdminRoutes(admin)
 	admin.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.NotFound(w)
 	})
@@ -317,7 +312,7 @@ func (d *deps) handleInfo(w http.ResponseWriter, r *http.Request) {
 func (d *deps) mountGateway(mux *http.ServeMux) {
 	d.Gateway.Routes(mux)
 	d.Media.Routes(mux)
-	d.Mail.APIRoutes(mux)
+	d.Extensions.MountKeyRoutes(mux)
 	d.Live.Routes(mux)
 	// A path under /v1 that no route claims is the same management 404.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -427,11 +422,8 @@ func (d *deps) buildScheduler() *scheduler.Service {
 		})
 	}
 	svc.RefreshMetadata = func(ctx context.Context) error {
-		if _, err := d.Catalog.Metadata.RefreshSources(ctx); err != nil {
-			return err
-		}
-		// The news feed reads the metadata the refresh just stored.
-		return d.Discovery.News.Observe(ctx)
+		_, err := d.Catalog.Metadata.RefreshSources(ctx)
+		return err
 	}
 	svc.ProbeQuotas = func(ctx context.Context) error {
 		return forEachAccount(ctx, func(ctx context.Context, accountID string) error {
@@ -474,18 +466,3 @@ func (d *deps) buildScheduler() *scheduler.Service {
 
 // logRetentionDays is how long usage rows are kept before they are pruned.
 const logRetentionDays = 90
-
-// extensionRoutes serves the Extensions page for the request's space.
-func (d *deps) extensionRoutes() *extensions.Routes {
-	return &extensions.Routes{
-		Registry: d.Extensions,
-		Log:      d.log,
-		Space: func(r *http.Request) (extensions.Space, bool) {
-			space, ok := teams.SpaceFromContext(r.Context())
-			if !ok || space == nil {
-				return extensions.Space{}, false
-			}
-			return extensions.Space{OwnerID: space.OwnerID, ActorID: space.ActorID, Can: space.Can}, true
-		},
-	}
-}

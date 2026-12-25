@@ -3,7 +3,8 @@
 // with everything it needs, and reaches the rest of the app only through the
 // hooks it registers here (router key rights, team rights, a status line).
 //
-// An extension works on up to three levels:
+// An extension describes itself in one Extension value, its rights and hooks
+// included (hooks.go), and works on up to three levels:
 //
 //   - Availability (admins): whether people on this server may use it at all:
 //     everyone, admins only, or off.
@@ -21,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"sync"
 
@@ -83,6 +85,37 @@ type Extension struct {
 	// for a space owner, the catalog shares that connection's models into their
 	// space; while off, the connection is hidden even from its backing owner.
 	ManagedAccountID func(ctx context.Context) string
+	// Capabilities are the model capabilities only this extension serves.
+	// Model lists leave them out while it is off.
+	Capabilities []string
+
+	// Fixed keeps the extension available to everyone: it protects people, so
+	// an admin cannot take it away.
+	Fixed bool
+	// NoSwitch drops the personal switch: on for everyone it is available to.
+	NoSwitch bool
+	// SwitchRight, when set, is a team right that lets a member flip the switch
+	// of someone else's space.
+	SwitchRight string
+	// Switch keeps the personal on/off outside the registry's own setting.
+	Switch *Switch
+
+	// KeyRoutes, Routes and AdminRoutes register the extension's endpoints.
+	// Each extension refuses its own calls while it is off.
+	KeyRoutes   func(mux *http.ServeMux)
+	Routes      func(mux *http.ServeMux)
+	AdminRoutes func(mux *http.ServeMux)
+	// Start and Stop run with the server.
+	Start func(ctx context.Context)
+	Stop  func()
+	// OnAvailability runs after an admin changed who may use it.
+	OnAvailability func(ctx context.Context)
+	// AccountDeleting runs before an account and everything it owns is deleted.
+	AccountDeleting func(ctx context.Context, userID string)
+	// Export is the extension's block in the account export.
+	Export *Export
+	// APIDocs is the extension's chapter of the API reference.
+	APIDocs string
 }
 
 // Store is the settings store the registry keeps its switches in
@@ -163,6 +196,9 @@ func (r *Registry) Availability(ctx context.Context, id string) Availability {
 	if ext == nil {
 		return Off
 	}
+	if ext.Fixed {
+		return Everyone
+	}
 	raw, found, err := r.Store.GetGlobal(ctx, availabilityKey(id))
 	if err != nil || !found {
 		return ext.Default
@@ -176,13 +212,23 @@ func (r *Registry) Availability(ctx context.Context, id string) Availability {
 
 // SetAvailability stores who may use an extension.
 func (r *Registry) SetAvailability(ctx context.Context, id string, value Availability) error {
-	if r.Get(id) == nil {
+	ext := r.Get(id)
+	if ext == nil {
 		return ErrUnknown
 	}
 	if !value.Valid() {
 		return httpserver.New(http.StatusBadRequest, "VALIDATION_ERROR", "availability: Expected 'everyone' | 'admins' | 'off'")
 	}
-	return r.Store.SetGlobal(ctx, availabilityKey(id), string(value))
+	if ext.Fixed && value != Everyone {
+		return httpserver.New(http.StatusBadRequest, "VALIDATION_ERROR", "availability: This extension is always available")
+	}
+	if err := r.Store.SetGlobal(ctx, availabilityKey(id), string(value)); err != nil {
+		return err
+	}
+	if ext.OnAvailability != nil {
+		ext.OnAvailability(ctx)
+	}
+	return nil
 }
 
 // Available reports whether a person may use an extension on this server.
@@ -196,15 +242,19 @@ func (r *Registry) Available(ctx context.Context, id, userID string) bool {
 	return false
 }
 
-// Enabled reports whether the owner switched a personal extension on. A
-// server extension has no personal switch: it is on wherever it is available.
+// Enabled reports the owner's switch. A personal extension starts off; a
+// server extension starts on and the owner may leave their space out.
 func (r *Registry) Enabled(ctx context.Context, id, ownerID string) bool {
 	ext := r.Get(id)
 	if ext == nil {
 		return false
 	}
-	// A server extension is set up for everyone, so it starts on; a
-	// personal one starts off. Either way the person may switch it.
+	if ext.NoSwitch {
+		return true
+	}
+	if ext.Switch != nil {
+		return ext.Switch.On(ctx, ownerID)
+	}
 	raw, found, err := r.Store.GetUserSetting(ctx, ownerID, enabledKey(id))
 	if err != nil || !found {
 		return ext.Scope == Server
@@ -217,11 +267,18 @@ func (r *Registry) Enabled(ctx context.Context, id, ownerID string) bool {
 // server extension this only leaves that space out; it stays set up for
 // everyone else.
 func (r *Registry) SetEnabled(ctx context.Context, id, ownerID string, on bool) error {
-	if r.Get(id) == nil {
+	ext := r.Get(id)
+	if ext == nil {
 		return ErrUnknown
+	}
+	if ext.NoSwitch {
+		return httpserver.New(http.StatusBadRequest, "VALIDATION_ERROR", "enabled: This extension has no switch of its own")
 	}
 	if on && !r.Available(ctx, id, ownerID) {
 		return ErrUnavailable
+	}
+	if ext.Switch != nil {
+		return ext.Switch.Set(ctx, ownerID, on)
 	}
 	return r.Store.SetUserSetting(ctx, ownerID, enabledKey(id), on)
 }
@@ -233,6 +290,20 @@ func (r *Registry) Active(ctx context.Context, id, ownerID string) bool {
 		return false
 	}
 	return r.Get(id) != nil && r.Available(ctx, id, ownerID) && r.Enabled(ctx, id, ownerID)
+}
+
+// CapabilityOff reports whether a model capability belongs to an extension that
+// is not active for the owner's space.
+func (r *Registry) CapabilityOff(ctx context.Context, capability, ownerID string) bool {
+	if r == nil {
+		return false
+	}
+	for _, ext := range r.All() {
+		if slices.Contains(ext.Capabilities, capability) && !r.Active(ctx, ext.ID, ownerID) {
+			return true
+		}
+	}
+	return false
 }
 
 // ErrUnknown answers a request for an extension that does not exist.

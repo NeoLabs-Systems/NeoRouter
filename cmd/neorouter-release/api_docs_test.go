@@ -56,7 +56,7 @@ func TestAPIDocsWritesMarkdownAndPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read index.md: %v", err)
 	}
-	if want := gateway.Reference(origin, true); string(raw) != want {
+	if want := gateway.Reference(origin, true, docsChapters()...); string(raw) != want {
 		t.Errorf("index.md is not Reference(%q, true)", origin)
 	}
 	if !strings.Contains(string(raw), "Examples use `"+origin+"`. Replace it with the address of your NeoRouter server.") {
@@ -122,7 +122,7 @@ func TestAPIDocsCommandIsWired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read index.md: %v", err)
 	}
-	if want := gateway.Reference("https://cli.example", true); string(raw) != want {
+	if want := gateway.Reference("https://cli.example", true, docsChapters()...); string(raw) != want {
 		t.Error("the command did not write the reference for --origin")
 	}
 	if _, err := os.Stat(filepath.Join(out, "index.html")); err != nil {

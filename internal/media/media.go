@@ -80,6 +80,9 @@ type Service struct {
 	space    func(ctx context.Context) (Space, bool)
 	http     *http.Client
 	store    *mediaStore
+	// WeatherActive reports whether the weather extension is on for an owner;
+	// nil means it is.
+	WeatherActive func(ctx context.Context, ownerID string) bool
 }
 
 // New builds the media capability.

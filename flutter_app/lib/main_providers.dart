@@ -188,7 +188,11 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   Future<void> _add() async {
     final definition = await showDialog<ProviderDefinition>(
       context: context,
-      builder: (_) => _ProviderGallery(definitions: _definitions, connected: <String>{for (final account in _accounts) account.definitionId}),
+      builder: (_) => _ProviderGallery(
+        // Weather services are offered while the Weather extension is on.
+        definitions: _definitions.where((item) => item.category != 'weather' || widget.controller.extensionActive('weather')).toList(),
+        connected: <String>{for (final account in _accounts) account.definitionId},
+      ),
     );
     if (definition == null || !mounted) return;
     final added = await showDialog<String>(

@@ -13,6 +13,7 @@ import (
 func testServer(t *testing.T, permissions ...string) (*httptest.Server, *Service) {
 	t.Helper()
 	service, _ := testService(t)
+	service.Entities.Filter = &fakeFilter{}
 	granted := map[string]bool{}
 	for _, permission := range permissions {
 		granted[permission] = true
@@ -78,7 +79,7 @@ func TestSettingsRoutes(t *testing.T) {
 		t.Fatalf("AI-only categories %v", got)
 	}
 	model := body["privacyModel"].(map[string]any)
-	if model["model"] != PrivacyModelID || model["memoryMb"] != float64(PrivacyModelMemoryMB) || model["status"] != "off" {
+	if model["model"] != "test/filter" || model["memoryMb"] != float64(1) || model["status"] != "off" {
 		t.Fatalf("privacy model status %v", model)
 	}
 	if model["progress"] != nil || model["error"] != nil {

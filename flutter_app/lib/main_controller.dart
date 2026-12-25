@@ -13,12 +13,15 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 import 'src/router_api.dart';
 
-enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, processing, team, settings, admin, benchmarks }
+enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, team, settings, admin, benchmarks }
 
-/// The page a stored or linked name means; "mail" is the Email page from before
-/// email became an extension.
+/// Former pages that are extensions now, by their old name, so bookmarks and
+/// assistant links still land in the right panel.
+const Map<String, String> movedPages = <String, String>{'mail': 'mail', 'processing': 'privacy_shield'};
+
+/// The page a stored or linked name means.
 AppPage? pageNamed(String? name) {
-  if (name == 'mail') return AppPage.extensions;
+  if (movedPages.containsKey(name)) return AppPage.extensions;
   return AppPage.values.where((item) => item.name == name).firstOrNull;
 }
 
@@ -34,7 +37,6 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
   AppPage.keys: 'keys.view',
   AppPage.routing: 'routing.view',
   AppPage.groups: 'routing.view',
-  AppPage.processing: 'processing.view',
 };
 
 /// Single root state object. Pages own their page-local data and talk to the
@@ -141,6 +143,8 @@ class NeoRouterController extends ChangeNotifier {
   bool can(String permission) => !inSharedSpace || (team?.grantedToMe.contains(permission) ?? false);
 
   bool canOpen(AppPage target) {
+    // Benchmarks is a page only while its extension is on.
+    if (target == AppPage.benchmarks && extensions.loaded && !extensionActive('benchmarks')) return false;
     if (!inSharedSpace) return true;
     if (target == AppPage.settings) return true;
     // The server lists only the extensions a member was given the rights to.
@@ -256,8 +260,9 @@ class NeoRouterController extends ChangeNotifier {
     final name = Uri.base.queryParameters['page'];
     final match = pageNamed(name);
     if (match != null && user != null && canOpen(match)) page = match;
-    // "?page=mail" and "?extension=mail" open that extension's panel.
-    final extension = Uri.base.queryParameters['extension'] ?? (name == 'mail' ? 'mail' : null);
+    // "?extension=mail" and a former page such as "?page=processing" open that
+    // extension's panel.
+    final extension = Uri.base.queryParameters['extension'] ?? movedPages[name];
     if (match == AppPage.extensions && extension != null) pendingExtension = extension;
   }
 

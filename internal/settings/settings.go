@@ -53,10 +53,6 @@ type Service struct {
 	MetadataStatus func() any
 	// SetArtificialAnalysisKey stores or clears (nil) the catalog's key.
 	SetArtificialAnalysisKey func(ctx context.Context, key *string) error
-	// PrivacyModelStatus is processing privacy_model.status().
-	PrivacyModelStatus func() any
-	// SetPrivacyModelEnabled turns the AI privacy filter on or off.
-	SetPrivacyModelEnabled func(ctx context.Context, enabled bool) error
 }
 
 func (s *Service) log() *slog.Logger {

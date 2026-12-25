@@ -5,7 +5,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 )
 
 // TestDetectorsValidate: detectors find real sensitive values and validate
@@ -102,37 +101,32 @@ func TestPlaceholdersSplitAcrossChunks(t *testing.T) {
 	}
 }
 
-// fakePipeline is the stand-in model. The idle-unload timer calls Dispose from
-// another goroutine, so the flags are atomic.
-type fakePipeline struct {
-	classified atomic.Bool
-	disposed   atomic.Bool
+// fakeFilter stands in for the on-server model (internal/privacyfilter).
+type fakeFilter struct {
+	on    bool
+	asked atomic.Bool
 }
 
-func (f *fakePipeline) Classify(ctx context.Context, text string) ([]RawEntity, error) {
-	f.classified.Store(true)
+func (f *fakeFilter) Available(context.Context, string) bool { return f.on }
+
+func (f *fakeFilter) Detect(_ context.Context, text string) ([]Entity, error) {
+	f.asked.Store(true)
 	if strings.Contains(text, "Johanna Krause") {
-		return []RawEntity{
-			{EntityGroup: "private_person", Word: " Johanna Krause", Score: 0.98},
-			{EntityGroup: "private_person", Word: "Made Up", Score: 0.9},
-		}, nil
+		return []Entity{{Text: "Johanna Krause", Category: "person"}, {Text: "Made Up", Category: "person"}}, nil
 	}
-	return nil, nil
+	return []Entity{}, nil
 }
 
-func (f *fakePipeline) Dispose() error {
-	f.disposed.Store(true)
-	return nil
+func (f *fakeFilter) Status(context.Context, string) FilterStatus {
+	return FilterStatus{Enabled: f.on, Model: "test/filter", MemoryMB: 1, Status: "off"}
 }
 
 // TestPrivacyFilterAddsWhatItFinds: nothing runs until an admin turns the
 // filter on, then its names are hidden and restored.
 func TestPrivacyFilterAddsWhatItFinds(t *testing.T) {
 	service, _ := testService(t)
-	pipeline := &fakePipeline{}
-	service.Privacy.SetLoader(func(ctx context.Context, progress func(float64)) (Pipeline, error) {
-		return pipeline, nil
-	})
+	filter := &fakeFilter{}
+	service.Entities.Filter = filter
 	settings := DefaultSettings()
 	settings.Privacy.Enabled = true
 	settings.Privacy.AI = AIEnabled{Enabled: true}
@@ -145,15 +139,12 @@ func TestPrivacyFilterAddsWhatItFinds(t *testing.T) {
 	if off.Stats.AIDetection {
 		t.Fatal("nothing runs until an admin turns the filter on")
 	}
-	if _, err := service.Privacy.SetEnabled(context.Background(), true); err != nil {
-		t.Fatal(err)
-	}
-	defer service.Privacy.SetEnabled(context.Background(), false)
+	filter.on = true
 	on, err := service.Apply(context.Background(), "u1", canonical, ApplyOptions{Settings: &settings})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !on.Stats.AIDetection || !pipeline.classified.Load() {
+	if !on.Stats.AIDetection || !filter.asked.Load() {
 		t.Fatal("the filter runs once it is on")
 	}
 	sent := lastContent(on.Canonical)
@@ -294,36 +285,5 @@ func TestSensitivityLevels(t *testing.T) {
 	}
 	if got := assess("password: " + loadVaultFixture(t).Key); got.Level != "high" {
 		t.Fatalf("a password is very sensitive: %+v", got)
-	}
-}
-
-// TestPrivacyModelIdleUnload proves the model is freed after idling.
-func TestPrivacyModelIdleUnload(t *testing.T) {
-	service, _ := testService(t)
-	pipeline := &fakePipeline{}
-	service.Privacy.Idle = 20 * time.Millisecond
-	service.Privacy.SetLoader(func(ctx context.Context, progress func(float64)) (Pipeline, error) {
-		return pipeline, nil
-	})
-	if _, err := service.Privacy.SetEnabled(context.Background(), true); err != nil {
-		t.Fatal(err)
-	}
-	defer service.Privacy.SetEnabled(context.Background(), false)
-	items, err := service.Privacy.Detect(context.Background(), "Lunch with Johanna Krause tomorrow")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(items) != 1 || items[0].Text != "Johanna Krause" || items[0].Category != "person" {
-		t.Fatalf("entities %+v", items)
-	}
-	deadline := time.Now().Add(2 * time.Second)
-	for !pipeline.disposed.Load() && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
-	if !pipeline.disposed.Load() {
-		t.Fatal("the model was not unloaded after idling")
-	}
-	if status := service.Privacy.Status(context.Background()); status.Status != "idle" {
-		t.Fatalf("status after idling: %s", status.Status)
 	}
 }

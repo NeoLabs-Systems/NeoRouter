@@ -44,8 +44,7 @@ func (d *deps) startReporting(ctx context.Context) {
 		d.log.Warn("routing initialize", "error", err)
 	}
 	d.Scheduler.Start(ctx)
-	d.Processing.Privacy.Resume(ctx)
-	d.PDAVoice.Resume(ctx)
+	d.Extensions.Start(ctx)
 	d.Pools.StartRelays(ctx)
 
 	history := d.Status.History

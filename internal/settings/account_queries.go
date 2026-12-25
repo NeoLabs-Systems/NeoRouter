@@ -247,29 +247,6 @@ func (a *AccountData) listRouterKeys(ctx context.Context, userID string) ([]Expo
 	return out, nil
 }
 
-func (a *AccountData) listMailboxes(ctx context.Context, userID string) ([]ExportMailbox, error) {
-	rows, err := a.DB.R.QueryContext(ctx, `SELECT id, name, email_address, display_name, preset, username, imap_host,
-		imap_port, smtp_host, smtp_port, enabled, created_at, last_checked_at
-		FROM mailboxes WHERE user_id = ? ORDER BY created_at`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("settings: list mailboxes: %w", err)
-	}
-	defer rows.Close()
-	out := []ExportMailbox{}
-	for rows.Next() {
-		var m ExportMailbox
-		if err := rows.Scan(&m.ID, &m.Name, &m.EmailAddress, &m.DisplayName, &m.Preset, &m.Username, &m.IMAPHost,
-			&m.IMAPPort, &m.SMTPHost, &m.SMTPPort, &m.Enabled, &m.CreatedAt, &m.LastCheckedAt); err != nil {
-			return nil, fmt.Errorf("settings: list mailboxes: %w", err)
-		}
-		out = append(out, m)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("settings: list mailboxes: %w", err)
-	}
-	return out, nil
-}
-
 func (a *AccountData) team(ctx context.Context, userID string) (ExportTeam, error) {
 	out := ExportTeam{Members: []ExportTeamMember{}}
 	var memberOf ExportTeamMemberOf

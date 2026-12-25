@@ -58,22 +58,6 @@ func variantMatchIn(last string) []int {
 	return nil
 }
 
-// variantMatch is what a variant id keeps of its base model's score.
-type variantMatch struct {
-	Base  string
-	Share float64
-}
-
-// variantBase reports the base model of a variant id ("vendor/hy4-flash:free"
-// becomes {base: "vendor/hy4", share: 0.8}), nil when the id names no variant.
-func variantBase(id string) *variantMatch {
-	base, share, ok := splitVariant(id)
-	if !ok {
-		return nil
-	}
-	return &variantMatch{Base: base, Share: share}
-}
-
 // splitVariant cuts the variant word out of a model id: the separator, the
 // variant word and a trailing tier suffix do not belong to the base id.
 func splitVariant(text string) (string, float64, bool) {

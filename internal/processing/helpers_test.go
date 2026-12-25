@@ -13,43 +13,12 @@ import (
 // memorySettings is the settings store the tests stand in for: the same JSON
 // values the settings domain keeps.
 type memorySettings struct {
-	mu      sync.Mutex
-	globals map[string]json.RawMessage
-	users   map[string]map[string]json.RawMessage
+	mu    sync.Mutex
+	users map[string]map[string]json.RawMessage
 }
 
 func newMemorySettings() *memorySettings {
-	return &memorySettings{globals: map[string]json.RawMessage{}, users: map[string]map[string]json.RawMessage{}}
-}
-
-func (m *memorySettings) GetGlobal(ctx context.Context, key string) (json.RawMessage, bool, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	value, ok := m.globals[key]
-	return value, ok, nil
-}
-
-func (m *memorySettings) GetGlobalBool(ctx context.Context, key string, def bool) bool {
-	value, ok, err := m.GetGlobal(ctx, key)
-	if err != nil || !ok {
-		return def
-	}
-	var decoded bool
-	if err := json.Unmarshal(value, &decoded); err != nil {
-		return def
-	}
-	return decoded
-}
-
-func (m *memorySettings) SetGlobal(ctx context.Context, key string, value any) error {
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.globals[key] = encoded
-	return nil
+	return &memorySettings{users: map[string]map[string]json.RawMessage{}}
 }
 
 func (m *memorySettings) GetUserSetting(ctx context.Context, userID, key string) (json.RawMessage, bool, error) {

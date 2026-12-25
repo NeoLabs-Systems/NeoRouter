@@ -35,10 +35,8 @@ func adminCall(t *testing.T, svc *Service, method, path, body string) *httptest.
 // adminService is a service whose other-domain hooks are recorded stubs.
 type adminService struct {
 	*Service
-	metadata       any
-	privacy        any
-	analysisKeys   []*string
-	privacyToggles []bool
+	metadata     any
+	analysisKeys []*string
 }
 
 func newAdminService(t *testing.T) *adminService {
@@ -46,16 +44,10 @@ func newAdminService(t *testing.T) *adminService {
 	svc := &adminService{
 		Service:  testService(t),
 		metadata: json.RawMessage(`{"fetchedAt":null,"artificialAnalysisConfigured":false,"sourcesEnabled":false}`),
-		privacy:  json.RawMessage(`{"enabled":false,"model":"privacy-filter","memoryMb":96}`),
 	}
 	svc.Service.MetadataStatus = func() any { return svc.metadata }
-	svc.Service.PrivacyModelStatus = func() any { return svc.privacy }
 	svc.Service.SetArtificialAnalysisKey = func(_ context.Context, key *string) error {
 		svc.analysisKeys = append(svc.analysisKeys, key)
-		return nil
-	}
-	svc.Service.SetPrivacyModelEnabled = func(_ context.Context, enabled bool) error {
-		svc.privacyToggles = append(svc.privacyToggles, enabled)
 		return nil
 	}
 	return svc
@@ -73,8 +65,7 @@ func TestGetAdminSettings(t *testing.T) {
 		t.Fatalf("status = %d, want 200 (%s)", recorder.Code, recorder.Body)
 	}
 	want := `{"registrationOpen":true,` +
-		`"metadata":{"fetchedAt":null,"artificialAnalysisConfigured":false,"sourcesEnabled":false},` +
-		`"privacyModel":{"enabled":false,"model":"privacy-filter","memoryMb":96}}`
+		`"metadata":{"fetchedAt":null,"artificialAnalysisConfigured":false,"sourcesEnabled":false}}`
 	if got := recorder.Body.String(); got != want {
 		t.Fatalf("body =\n%s\nwant\n%s", got, want)
 	}
@@ -86,7 +77,7 @@ func TestGetAdminSettings(t *testing.T) {
 func TestPatchAdminSettings(t *testing.T) {
 	svc := newAdminService(t)
 	recorder := adminCall(t, svc.Service, http.MethodPatch, "/api/v1/admin/settings",
-		`{"registrationOpen":true,"artificialAnalysisKey":null,"privacyModel":true}`)
+		`{"registrationOpen":true,"artificialAnalysisKey":null}`)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (%s)", recorder.Code, recorder.Body)
 	}
@@ -95,9 +86,6 @@ func TestPatchAdminSettings(t *testing.T) {
 	}
 	if len(svc.analysisKeys) != 1 || svc.analysisKeys[0] != nil {
 		t.Fatalf("the key must be cleared with null, got %v", svc.analysisKeys)
-	}
-	if len(svc.privacyToggles) != 1 || !svc.privacyToggles[0] {
-		t.Fatalf("privacy toggles = %v, want [true]", svc.privacyToggles)
 	}
 	if !strings.Contains(recorder.Body.String(), `"registrationOpen":true`) {
 		t.Fatalf("the response is the updated settings: %s", recorder.Body)
@@ -114,9 +102,6 @@ func TestPatchAdminSettings(t *testing.T) {
 	}
 	if open, _ := svc.RegistrationOpen(context.Background()); !open {
 		t.Fatalf("an absent registrationOpen must not change it")
-	}
-	if len(svc.privacyToggles) != 1 {
-		t.Fatalf("an absent privacyModel must not be applied")
 	}
 
 	// No body at all is an empty patch.
@@ -177,12 +162,6 @@ func TestPatchAdminSettingsValidation(t *testing.T) {
 			details: `{"formErrors":[],"fieldErrors":{"artificialAnalysisKey":["String must contain at most 512 character(s)"]}}`,
 		},
 		{
-			name:    "privacy flag given a string",
-			body:    `{"privacyModel":"no"}`,
-			message: "privacyModel: Expected boolean, received string",
-			details: `{"formErrors":[],"fieldErrors":{"privacyModel":["Expected boolean, received string"]}}`,
-		},
-		{
 			name:    "body is an array",
 			body:    `[]`,
 			message: "Expected object, received array",
@@ -190,10 +169,10 @@ func TestPatchAdminSettingsValidation(t *testing.T) {
 		},
 		{
 			name:    "first issue wins, in schema order",
-			body:    `{"privacyModel":"no","artificialAnalysisKey":1,"registrationOpen":"x"}`,
+			body:    `{"artificialAnalysisKey":1,"registrationOpen":"x"}`,
 			message: "registrationOpen: Expected boolean, received string",
 			details: `{"formErrors":[],"fieldErrors":{"registrationOpen":["Expected boolean, received string"],` +
-				`"artificialAnalysisKey":["Expected string, received number"],"privacyModel":["Expected boolean, received string"]}}`,
+				`"artificialAnalysisKey":["Expected string, received number"]}}`,
 		},
 	}
 	for _, test := range cases {
@@ -208,7 +187,7 @@ func TestPatchAdminSettingsValidation(t *testing.T) {
 			if got := recorder.Body.String(); got != want {
 				t.Fatalf("body =\n%s\nwant\n%s", got, want)
 			}
-			if len(svc.analysisKeys) != 0 || len(svc.privacyToggles) != 0 {
+			if len(svc.analysisKeys) != 0 {
 				t.Fatalf("a rejected patch must not be applied")
 			}
 		})
@@ -221,13 +200,6 @@ func TestPatchAdminSettingsAcceptsBoundaries(t *testing.T) {
 		`{"artificialAnalysisKey":"`+strings.Repeat("a", 512)+`"}`)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("512 characters are allowed: %d (%s)", recorder.Code, recorder.Body)
-	}
-	recorder = adminCall(t, svc.Service, http.MethodPatch, "/api/v1/admin/settings", `{"privacyModel":false}`)
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200 (%s)", recorder.Code, recorder.Body)
-	}
-	if len(svc.privacyToggles) != 1 || svc.privacyToggles[0] {
-		t.Fatalf("privacy toggles = %v, want [false]", svc.privacyToggles)
 	}
 }
 

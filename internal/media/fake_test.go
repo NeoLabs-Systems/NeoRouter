@@ -159,6 +159,7 @@ func (e *testEnv) server(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
 	e.svc.Routes(mux)
+	e.svc.WeatherExtension().KeyRoutes(mux)
 	e.svc.PlaygroundRoutes(mux)
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)

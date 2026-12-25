@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
+	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
-	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/quota"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
@@ -70,7 +70,7 @@ type Options struct {
 	// Catalog lists the models a key may use (GET /v1/models).
 	Catalog Catalog
 	// PickerPreferences applies only to explicit human-facing model lists.
-	PickerPreferences func(userID string) (modelpicker.Preferences, error)
+	PickerPreferences func(userID string) (catalog.PickerPrefs, error)
 	// Quota counts requests and tokens against providers' allowances.
 	Quota *quota.Service
 	// Budget reserves, settles and prices requests for a key.
@@ -85,6 +85,12 @@ type Options struct {
 	Adapters Adapters
 
 	// --- optional cross-domain hooks (nil disables the behaviour) -----------
+
+	// CapabilityOff reports that a capability belongs to an extension that is
+	// off for this user, so its models are not listed.
+	CapabilityOff func(ctx context.Context, capability, userID string) bool
+	// ExtensionDocs are the API reference chapters of the extensions on offer.
+	ExtensionDocs func(ctx context.Context) []string
 
 	// ApplyProcessing is request processing's apply (compression and the
 	// privacy shield): it takes the canonical request and returns the one that

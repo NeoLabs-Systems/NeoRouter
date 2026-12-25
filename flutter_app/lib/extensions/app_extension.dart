@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../main_controller.dart';
 import '../src/models.dart';
+import 'benchmarks_extension.dart';
 import 'mail_extension.dart';
+import 'privacy_filter_extension.dart';
+import 'processing_extensions.dart';
 import 'subnautica_voice_extension.dart';
+import 'weather_extension.dart';
 
 /// What the app shows for one extension. The server decides whether an
 /// extension exists for this person and whether it is on
@@ -55,13 +59,17 @@ abstract class AppExtension {
 /// The groups on the Extensions page, in the order they are listed. A
 /// category with nothing in it for this person is not shown.
 enum ExtensionCategory {
-  /// Services API keys can use, such as email.
+  /// What happens to a request before it leaves the server.
+  requests,
+
+  /// Things to use besides models, such as email and weather.
   services,
 
-  /// One model server each (Ollama, LM Studio, …), set up for the server.
+  /// Models that run on this server, set up once for everyone.
   localModels;
 
   String label(AppL10n t) => switch (this) {
+    ExtensionCategory.requests => t.extensionCategoryRequests,
     ExtensionCategory.services => t.extensionCategoryServices,
     ExtensionCategory.localModels => t.extensionCategoryLocalModels,
   };
@@ -84,7 +92,15 @@ class KeyAccessScope {
 }
 
 /// Every extension the app can draw, in the order the page lists them.
-const List<AppExtension> appExtensions = <AppExtension>[MailExtension(), SubnauticaVoiceExtension()];
+const List<AppExtension> appExtensions = <AppExtension>[
+  ShieldExtension(),
+  CompressionExtension(),
+  MailExtension(),
+  WeatherExtension(),
+  BenchmarksExtension(),
+  PrivacyFilterExtension(),
+  SubnauticaVoiceExtension(),
+];
 
 AppExtension? appExtension(String id) => appExtensions.where((item) => item.id == id).firstOrNull;
 

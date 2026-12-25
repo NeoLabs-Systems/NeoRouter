@@ -3,7 +3,6 @@ package media
 import (
 	"fmt"
 	"regexp"
-	"strings"
 )
 
 // The request bodies of the media endpoints, validated in the order their
@@ -80,17 +79,6 @@ type SearchInput struct {
 	IncludeDomains []string
 	ExcludeDomains []string
 	Recency        *string
-}
-
-// weatherInput is one /v1/weather request.
-type weatherInput struct {
-	Model    string
-	Location any
-	Current  bool
-	Hourly   bool
-	Daily    bool
-	Days     int
-	Units    string
 }
 
 var imageSizePattern = regexp.MustCompile(`^(\d{2,4}x\d{2,4}|auto)$`)
@@ -333,79 +321,4 @@ func parseSearchInput(body any) (SearchInput, error) {
 		return SearchInput{}, err
 	}
 	return in, nil
-}
-
-// parseWeatherInput reads the weather schema, including the refinement that at
-// least one section is asked for.
-func parseWeatherInput(body any) (weatherInput, error) {
-	f := newFields(body)
-	in := weatherInput{Model: f.textOr("model", 0, 300, "auto")}
-	in.Location = parseWeatherLocation(f)
-	in.Current = f.flag("current", true)
-	in.Hourly = f.flag("hourly", false)
-	in.Daily = f.flag("daily", true)
-	if days := f.count("days", 1, 16); days != nil {
-		in.Days = int(*days)
-	} else {
-		in.Days = 3
-	}
-	in.Units = f.enumOr("units", []string{"metric", "imperial"}, "metric")
-	if f.issue == nil && !in.Current && !in.Hourly && !in.Daily {
-		f.fail(&issue{path: "current", message: "ask for current, hourly or daily weather", dirty: true})
-	}
-	if err := f.err(); err != nil {
-		return weatherInput{}, err
-	}
-	return in, nil
-}
-
-// parseWeatherLocation is the location union: a place name, or coordinates.
-func parseWeatherLocation(f *fields) any {
-	value, present := f.optional("location")
-	if !present {
-		f.fail(&issue{path: "location", message: "Invalid input"})
-		return nil
-	}
-	if text, ok := value.(string); ok {
-		place := strings.TrimSpace(text)
-		if found := textIssue("location", place, 1, 200); found != nil {
-			f.fail(found)
-			return nil
-		}
-		return place
-	}
-	point, ok := value.(map[string]any)
-	if !ok {
-		f.fail(&issue{path: "location", message: "Invalid input"})
-		return nil
-	}
-	latitude, found := coordinate("location.latitude", point, "latitude", -90, 90)
-	if found != nil {
-		f.fail(found)
-		return nil
-	}
-	longitude, found := coordinate("location.longitude", point, "longitude", -180, 180)
-	if found != nil {
-		f.fail(found)
-		return nil
-	}
-	return map[string]any{"latitude": latitude, "longitude": longitude}
-}
-
-// coordinate reads one required latitude or longitude: a number in range. A
-// member that is missing or not a number makes the object branch invalid for its
-// type, which the union reports as its own "Invalid input".
-func coordinate(path string, point map[string]any, name string, minValue, maxValue float64) (float64, *issue) {
-	raw, present := point[name]
-	if !present || raw == nil {
-		return 0, &issue{path: "location", message: "Invalid input"}
-	}
-	number, ok := raw.(float64)
-	if !ok {
-		return 0, &issue{path: "location", message: "Invalid input"}
-	}
-	if found := rangeIssue(path, number, minValue, maxValue); found != nil {
-		return 0, found
-	}
-	return number, nil
 }

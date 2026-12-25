@@ -23,11 +23,8 @@ import (
 const SettingKey = "request_processing"
 
 // SettingsStore is the settings domain surface this package needs: the per-user
-// JSON store and the global switch the admin settings page shares.
-// *settings.Service satisfies it; internal/app wires it.
+// JSON store. *settings.Service satisfies it; internal/app wires it.
 type SettingsStore interface {
-	GetGlobalBool(ctx context.Context, key string, def bool) bool
-	SetGlobal(ctx context.Context, key string, value any) error
 	GetUserSetting(ctx context.Context, userID, key string) (json.RawMessage, bool, error)
 	SetUserSetting(ctx context.Context, userID, key string, value any) error
 }
@@ -44,7 +41,6 @@ type Space struct {
 type Service struct {
 	Engine   *Engine
 	Settings SettingsStore
-	Privacy  *PrivacyModel
 	Entities *EntityDetector
 	Log      *slog.Logger
 	Cfg      func() config.Config
@@ -53,6 +49,9 @@ type Service struct {
 	Space func(ctx context.Context) (Space, bool)
 	// Require guards a route with a permission.
 	Require func(permission string) func(http.Handler) http.Handler
+	// CompressionAvailable reports whether the server offers userID
+	// compression (the extension registry answers); nil means it does.
+	CompressionAvailable func(ctx context.Context, userID string) bool
 	// PoolMinimum raises the shield settings to the pool's minimum (the pools
 	// domain provides it). Optional.
 	PoolMinimum func(settings PrivacyConfig) PrivacyConfig
@@ -71,20 +70,26 @@ func New(cfg func() config.Config, store SettingsStore, log *slog.Logger) (*Serv
 		log = slog.Default()
 	}
 	engine := NewEngine(registry)
-	privacy := NewPrivacyModel(cfg, store, log)
 	return &Service{
 		Engine:   engine,
 		Settings: store,
-		Privacy:  privacy,
-		Entities: &EntityDetector{Model: privacy, Log: log, Cache: map[string][]Entity{}},
+		Entities: &EntityDetector{Log: log, Cache: map[string][]Entity{}},
 		Log:      log,
 		Cfg:      cfg,
 		Now:      nowMillis,
 	}, nil
 }
 
+// filter is the on-server model, nil when none is wired.
+func (s *Service) filter() EntityFilter {
+	if s.Entities == nil {
+		return nil
+	}
+	return s.Entities.Filter
+}
+
 // AIEnabled marks privacy.ai: the on-server privacy filter, which only works once
-// an admin turned it on for this server.
+// an admin made that extension available.
 type AIEnabled struct {
 	Enabled bool `json:"enabled"`
 }
@@ -271,16 +276,17 @@ func (s *Service) Apply(ctx context.Context, userID string, canonical Canonical,
 	if options.PoolMinimum && s.PoolMinimum != nil {
 		config.Privacy = s.PoolMinimum(own.Privacy)
 	}
+	if s.CompressionAvailable != nil && !s.CompressionAvailable(ctx, userID) {
+		config.Compression.Level = "off"
+	}
 	compressed := Compress(canonical, config.Compression, options.CompressionLevel)
 	result := compressed.Canonical
 	var vault *Vault
 	aiUsed := false
 	if config.Privacy.Enabled {
 		entitiesFor := func(int) []Entity { return nil }
-		if config.Privacy.AI.Enabled && s.Privacy != nil && s.Privacy.Enabled(ctx) {
-			if s.Entities != nil {
-				entitiesFor = s.Entities.DetectEntities(ctx, result)
-			}
+		if config.Privacy.AI.Enabled && s.filter() != nil && s.filter().Available(ctx, userID) {
+			entitiesFor = s.Entities.DetectEntities(ctx, result)
 			aiUsed = true
 		}
 		redaction := RedactRequest(s.Engine, result, RequestRedactOptions{
@@ -427,7 +433,7 @@ type settingsBody struct {
 	AIOnlyCategories []string          `json:"aiOnlyCategories"`
 	Levels           []string          `json:"levels"`
 	Engines          map[string]string `json:"engines"`
-	PrivacyModel     PrivacyStatus     `json:"privacyModel"`
+	PrivacyModel     FilterStatus      `json:"privacyModel"`
 }
 
 func (s *Service) getSettings(w http.ResponseWriter, r *http.Request) {
@@ -436,9 +442,9 @@ func (s *Service) getSettings(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, s.Log, err)
 		return
 	}
-	status := PrivacyStatus{Model: PrivacyModelID, MemoryMB: PrivacyModelMemoryMB, Status: "off"}
-	if s.Privacy != nil {
-		status = s.Privacy.Status(r.Context())
+	status := FilterStatus{Status: "off"}
+	if filter := s.filter(); filter != nil {
+		status = filter.Status(r.Context(), space.OwnerID)
 	}
 	httpx.WriteJSON(w, http.StatusOK, settingsBody{
 		Settings:         s.GetSettings(r.Context(), space.OwnerID),

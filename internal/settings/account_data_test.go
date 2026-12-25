@@ -14,6 +14,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/userid"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 )
 
 const (
@@ -45,6 +46,10 @@ func newAccountFixture(t *testing.T) *accountFixture {
 	}
 	fixture.TwoFactorEnabled = func(_ context.Context, userID string) (bool, error) { return fixture.twoFactorOn[userID], nil }
 	fixture.RoutingGroups = func(context.Context, string) (json.RawMessage, error) { return fixture.groups, nil }
+	// What an extension adds stands between the router keys and the team.
+	fixture.ExtensionExports = func() []extensions.Export {
+		return []extensions.Export{{Key: "mailboxes", Read: func(context.Context, string) (any, error) { return []string{}, nil }}}
+	}
 	fixture.RecordAudit = func(_ context.Context, event AuditEvent) { fixture.audits = append(fixture.audits, event) }
 	fixture.LeavePool = func(_ context.Context, _ string, poolID string) error {
 		fixture.leftPools = append(fixture.leftPools, poolID)

@@ -183,9 +183,6 @@ func (m *Metadata) BenchmarkIdentity(id, capability string) string {
 	return canonical
 }
 
-// VariantBase reports what a variant id keeps of its base model's score.
-func (m *Metadata) VariantBase(id string) *variantMatch { return variantBase(id) }
-
 // OpenRouterAgreement reports how well each OpenRouter benchmark agrees with
 // the fuller index.
 func (m *Metadata) OpenRouterAgreement() map[string]float64 {

@@ -16,6 +16,9 @@ import (
 	"strings"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
+	"github.com/NeoLabs-Systems/neorouter/internal/mail"
+	"github.com/NeoLabs-Systems/neorouter/internal/media"
+	"github.com/NeoLabs-Systems/neorouter/internal/pdavoice"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 )
@@ -125,7 +128,7 @@ func WriteAPIDocs(origin, out string) (string, string, error) {
 	if out == "" {
 		out = docsDefaultOut
 	}
-	markdown := gateway.Reference(origin, true)
+	markdown := gateway.Reference(origin, true, docsChapters()...)
 	page, err := RenderDocsPage(markdown)
 	if err != nil {
 		return "", "", err
@@ -146,6 +149,12 @@ func WriteAPIDocs(origin, out string) (string, string, error) {
 		return "", "", err
 	}
 	return markdownPath, pagePath, nil
+}
+
+// docsChapters are every extension's chapter: the published reference describes
+// all of them, while a running server leaves out the ones it has off.
+func docsChapters() []string {
+	return []string{mail.APIDocs, pdavoice.APIDocs, media.WeatherAPIDocs}
 }
 
 // runAPIDocs is the api-docs command: the static reference the site publishes

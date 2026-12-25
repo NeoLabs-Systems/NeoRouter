@@ -14,8 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
+	"github.com/NeoLabs-Systems/neorouter/internal/schema"
 )
 
 type fakeVoice struct {
@@ -296,5 +298,35 @@ func TestDownloadToFileConcurrentSameTarget(t *testing.T) {
 	got, err := os.ReadFile(target)
 	if err != nil || string(got) != "shared espeak-ng-data content" {
 		t.Fatalf("read target = %q, %v", got, err)
+	}
+}
+
+// Deleting the admin who installed the voices must not take them from everyone:
+// the shared connection moves to another admin first.
+func TestTheVoiceConnectionMovesBeforeItsAdminIsDeleted(t *testing.T) {
+	ctx := context.Background()
+	db, err := dbx.Open(ctx, filepath.Join(t.TempDir(), "neorouter.sqlite3"), dbx.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if err := schema.Ensure(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []string{"first", "second"} {
+		if _, err := db.W.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role)
+			VALUES (?, ?, ?, 'x', 'admin')`, user, user, user+"@example.test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc, _ := newTestService(t)
+	svc.DB = db
+	if err := svc.ensureAccountAndSync(ctx, "first"); err != nil {
+		t.Fatal(err)
+	}
+	svc.Extension().AccountDeleting(ctx, "first")
+	var owner string
+	if err := db.R.QueryRowContext(ctx, `SELECT user_id FROM provider_accounts WHERE id = ?`, AccountID).Scan(&owner); err != nil || owner != "second" {
+		t.Fatalf("owner = %q (%v), want second", owner, err)
 	}
 }

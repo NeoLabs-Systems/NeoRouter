@@ -2,8 +2,8 @@
 
 NeoRouter is a self-hosted inference router. One endpoint speaks the OpenAI
 Chat Completions, OpenAI Responses and Anthropic Messages APIs, plus
-OpenAI-style embeddings, images, speech, transcription, moderation, video,
-web search and weather. It routes each request to one of the providers its owner has
+OpenAI-style embeddings, images, speech, transcription, moderation, video
+and web search. It routes each request to one of the providers its owner has
 connected and falls back to another model when one fails.
 
 - OpenAI SDK base URL: `https://neorouter.example.com/v1`
@@ -310,11 +310,6 @@ point at `https://neorouter.example.com/v1/media/{id}`, need no key and expire.
 Returns audio bytes. `input` is at most 4096 characters. `response_format`:
 `mp3`, `opus`, `aac`, `flac`, `wav`, `pcm`.
 
-Voices an admin installed on the server (such as the Subnautica PDA voices)
-are speech models too: `"model": "subnautica-voice/pda-en"` or
-`subnautica-voice/pda-de`. They run on the server and cost nothing. List them
-with `GET https://neorouter.example.com/v1/models?type=speech`.
-
 ## Transcription
 
 ### POST /v1/audio/transcriptions and POST /v1/audio/translations
@@ -371,73 +366,6 @@ Video generation is asynchronous.
 `max_results` is 1–20; `recency` is `day`, `week`, `month` or `year`.
 Returns `{"object": "search", "model", "query", "results": [{"title", "url", "snippet", "content", "published"}]}`.
 
-## Weather
-
-### POST /v1/weather
-
-```json
-{"model": "auto", "location": "Berlin", "current": true, "hourly": false, "daily": true, "days": 3, "units": "metric"}
-```
-
-`location` is a place name or `{"latitude": 52.52, "longitude": 13.41}`.
-`days` is 1–16 (services cap it at their own forecast length); `units` is
-`metric` (°C, km/h, mm) or `imperial` (°F, mph, inch). At least one of
-`current`, `hourly` and `daily` must be true. Services: Open-Meteo (no key),
-OpenWeatherMap, WeatherAPI.com, Tomorrow.io and Visual Crossing.
-
-Returns the same shape whichever service answered; a part not asked for is `null`:
-
-```json
-{"object": "weather", "model": "open-meteo/open-meteo-forecast", "units": "metric",
- "location": {"name", "latitude", "longitude", "timezone"},
- "current": {"time", "temperature", "feels_like", "humidity", "wind_speed", "wind_direction", "precipitation", "condition"},
- "hourly": [{"time", "temperature", "precipitation_probability", "precipitation", "wind_speed", "condition"}],
- "daily": [{"date", "temperature_max", "temperature_min", "precipitation", "precipitation_probability", "condition", "sunrise", "sunset"}]}
-```
-
-## Email
-
-Mailboxes the key's owner connected under Email. A key reaches only the
-mailboxes its settings allow, each with its own permissions: `read` (list,
-search, read, attachments), `send` (send, reply), `organize` (mark, move,
-drafts) and `delete`. A key starts with no email access.
-
-| Method | Path | Permission |
-|---|---|---|
-| GET | `/v1/mail/mailboxes` | any |
-| GET | `/v1/mail/mailboxes/{id}/folders` | read |
-| GET | `/v1/mail/mailboxes/{id}/messages?folder=INBOX&q=&from=&to=&subject=&unread=&flagged=&since=&before=&limit=25&cursor=` | read |
-| GET | `/v1/mail/mailboxes/{id}/messages/{messageId}` | read |
-| GET | `/v1/mail/mailboxes/{id}/messages/{messageId}/attachments/{index}` | read |
-| POST | `/v1/mail/mailboxes/{id}/send` | send |
-| POST | `/v1/mail/mailboxes/{id}/messages/{messageId}/reply` | send |
-| PATCH | `/v1/mail/mailboxes/{id}/messages/{messageId}` | organize |
-| POST | `/v1/mail/mailboxes/{id}/drafts` | organize |
-| DELETE | `/v1/mail/mailboxes/{id}/messages/{messageId}?permanent=false` | delete |
-
-```json
-{"to": ["ada@example.com"], "cc": [], "bcc": [], "subject": "Hello", "text": "Plain body", "html": "<p>Optional</p>",
- "attachments": [{"filename": "notes.txt", "contentType": "text/plain", "content": "<base64>"}]}
-```
-
-At most 100 recipients and 20 MB of attachments. Optional send fields: `replyTo`, `headers` (only `Auto-Submitted`,
-`X-Auto-Response-Suppress`, `Precedence`, `List-Unsubscribe`,
-`List-Unsubscribe-Post` and `List-Id`) and `"saveToSent": false` to skip the copy
-in Sent, for automated mail.
-
-Listings return `{"folder", "total", "messages": [{"id", "subject", "from", "to", "date", "seen", "flagged", …}], "nextCursor"}`;
-pass `nextCursor` back as `cursor` for the next page. Reading a message does not
-mark it read. A reply takes `{"text", "html", "replyAll"}` and keeps the thread.
-An update takes `{"seen", "flagged", "folder"}`. Delete moves to Trash unless
-`permanent=true`.
-
-### MCP
-
-`https://neorouter.example.com/v1/mcp` is a streamable-HTTP MCP server with the same key as a Bearer
-token. It lists only the tools the key may use: `mail_list_mailboxes`,
-`mail_list_folders`, `mail_search`, `mail_read`, `mail_get_attachment`,
-`mail_send`, `mail_reply`, `mail_update`, `mail_save_draft`, `mail_delete`.
-
 ## Live voice (WebSocket)
 
 Connect to the same path you would use at the provider, with a router key
@@ -472,30 +400,23 @@ A failure after a stream started arrives as an `error` event in the stream.
 | 400 | `KEY_REVOKED` | The key was revoked. Ask the owner for a new one. |
 | 400 | `UNKNOWN_ROUTING_GROUP` | The `pool:<name>` group does not exist. |
 | 400 | `INVALID_RATING` | Feedback `rating` must be `good` or `bad`. |
-| 400 | `NO_RECIPIENTS`, `INVALID_RECIPIENT`, `TOO_MANY_RECIPIENTS`, `EMPTY_MESSAGE` | Fix the message. |
 | 400 | `CONTEXT_TOO_LARGE` | The input is larger than every model this key may use. Shorten it. |
 | 400 | `UNKNOWN_PROFILE` | The `auto:<style>` name does not exist. Check `GET /v1/models`. |
 | 400 | `EMBEDDING_PIN_MISMATCH` | Use the pinned dimensions or reset the pin. |
 | 401 | `INVALID_API_KEY` | Send a valid `nrt_…` key. |
 | 402 | `BUDGET_EXHAUSTED` | The key's budget is used up. Wait for the period to reset or ask the owner. |
 | 403 | `MODEL_NOT_ALLOWED` | The named model or routing group is outside the key's policy. Use `auto` or a listed model. |
-| 403 | `MAIL_NOT_ALLOWED`, `MAIL_PERMISSION` | The key has no email access, or not this permission on the mailbox. Ask the owner. |
-| 404 | `MAILBOX_NOT_FOUND`, `MESSAGE_NOT_FOUND` | The mailbox is not one this key may use, or the message id is unknown. |
-| 404 | `MESSAGE_GONE` | The folder was rebuilt on the server. List the messages again. |
 | 404 | `MODEL_NOT_FOUND` | The model is not in the catalog. Use `GET /v1/models`. |
 | 404 | `REQUEST_NOT_FOUND` | Feedback for a request id this key did not get an answer for. |
 | 404 | `MEDIA_NOT_FOUND`, `VIDEO_NOT_FOUND` | The media link expired, or the video job id is unknown. |
-| 404 | `FOLDER_NOT_FOUND` | The mail folder does not exist. List the folders. |
 | 409 | `VIDEO_NOT_READY` | The video is still being made. Poll `GET /v1/videos/{id}` first. |
-| 409 | `NO_TRASH_FOLDER`, `NO_DRAFTS_FOLDER` | The mailbox has no such folder. Delete with `permanent=true`, or create the folder. |
 | 410 | `VIDEO_PROVIDER_GONE` | The connection that made the video was removed. |
-| 413 | `BODY_TOO_LARGE`, `FILE_TOO_LARGE`, `MESSAGE_TOO_LARGE` | Send less. |
+| 413 | `BODY_TOO_LARGE`, `FILE_TOO_LARGE` | Send less. |
 | 429 | `KEY_RATE_LIMITED` | Wait `Retry-After` seconds. |
 | 429 | `KEY_CONCURRENCY_LIMITED` | Too many requests at once for this key. Wait for one to finish. |
 | 429 | `TOKEN_LIMIT_REACHED` | The key's token limit for free and plan models is used up for this period. |
 | 502 | `ALL_ATTEMPTS_FAILED` | Every candidate failed. `details.trail` lists the attempts. Retry later. |
 | 502 | `IMAGE_FETCH_FAILED`, `VIDEO_FAILED` | The provider did not deliver the image or accept the video job. Retry. |
-| 502 | `MAIL_SEND_FAILED`, `MAIL_SERVER_UNAVAILABLE`, `MAIL_SERVER_ERROR` | The mail server refused or could not be reached. Retry later. |
 | 503 | `NO_MODEL_AVAILABLE` | No model can take the request right now (rate limits, quotas, missing features). When a model frees up within a few seconds NeoRouter waits for it instead (up to 45 s); this error means none would. The message says why; `details.rejected` counts the reasons, and `Retry-After` (also `details.retryAfterSeconds`) says when one frees up, if known. |
 | 503 | `EMBEDDING_PIN_UNAVAILABLE` | No provider serves the pinned embedding model right now. |
 

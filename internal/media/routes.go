@@ -15,8 +15,8 @@ import (
 
 // Routes registers the OpenAI-shaped media endpoints under /v1: embeddings,
 // image generation, speech, transcription and translation, System One
-// (moderations and decisions), video jobs, web search, weather, and the
-// generated-media links.
+// (moderations and decisions), video jobs, web search, and the generated-media
+// links. Weather mounts itself as an extension (weather.go).
 func (s *Service) Routes(mux *http.ServeMux) {
 	keyed := func(pattern string, kind bodyKind, handler func(*call) error) {
 		mux.Handle(pattern, s.guard(kind, handler))
@@ -29,7 +29,6 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	keyed("POST /v1/moderations", bodyJSON, s.Moderations)
 	keyed("POST /v1/systemone", bodyJSON, s.Decide)
 	keyed("POST /v1/search", bodyJSON, s.Search)
-	keyed("POST /v1/weather", bodyJSON, s.Weather)
 	keyed("POST /v1/audio/transcriptions", bodyMultipart, s.transcribe(false))
 	keyed("POST /v1/audio/translations", bodyMultipart, s.transcribe(true))
 	keyed("POST /v1/videos", bodyJSON, s.CreateVideo)

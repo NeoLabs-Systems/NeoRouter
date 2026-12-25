@@ -20,12 +20,12 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant"
 	assistanttools "github.com/NeoLabs-Systems/neorouter/internal/assistant/tools"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
+	"github.com/NeoLabs-Systems/neorouter/internal/benchmarks"
 	"github.com/NeoLabs-Systems/neorouter/internal/budget"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
 	"github.com/NeoLabs-Systems/neorouter/internal/copilot"
 	"github.com/NeoLabs-Systems/neorouter/internal/devin"
-	"github.com/NeoLabs-Systems/neorouter/internal/discovery"
 	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 	"github.com/NeoLabs-Systems/neorouter/internal/gateway"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
@@ -35,6 +35,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
 	"github.com/NeoLabs-Systems/neorouter/internal/pdavoice"
 	"github.com/NeoLabs-Systems/neorouter/internal/pools"
+	"github.com/NeoLabs-Systems/neorouter/internal/privacyfilter"
 	"github.com/NeoLabs-Systems/neorouter/internal/processing"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers/adapters"
@@ -79,7 +80,7 @@ type services struct {
 	Extensions  *extensions.Registry
 	Live        *live.Service
 	Pools       *pools.Service
-	Discovery   *discovery.Service
+	Benchmarks  *benchmarks.Leaderboard
 	Apps        *apps.Service
 	OAuth       *oauth.Service
 	Scheduler   *scheduler.Service
@@ -224,7 +225,6 @@ func (d *deps) build(ctx context.Context) error {
 	d.buildTelemetry()
 
 	// ---- catalog ---------------------------------------------------------
-	discoverySvc := &discovery.Service{Log: func(err error) { d.log.Warn("discovery", "error", err) }}
 	catalogSvc := catalog.New(catalog.Options{
 		DB:              d.db,
 		Log:             d.log,
@@ -234,7 +234,6 @@ func (d *deps) build(ctx context.Context) error {
 		Config:          cfg,
 		DataDir:         cfg().Paths.Data,
 		HTTPClient:      d.httpClient,
-		ObserveNews:     func() { _ = discoverySvc.News.Observe(context.Background()) },
 		EvaluatePrivacy: catalogPrivacyEvaluator(registry),
 	})
 	catalogSvc.Metadata.SkillsFromBenchmarks = task.SkillsFromBenchmarks
@@ -279,6 +278,8 @@ func (d *deps) build(ctx context.Context) error {
 	procSvc.PoolMinimum = poolMinimum
 	d.Processing = procSvc
 	procSvc.StatsQuery = d.processingStats
+	privacyFilter := privacyfilter.New(cfg, d.log)
+	procSvc.Entities.Filter = privacyFilter
 
 	// routing is built after pools (its share policy comes from there), while the
 	// pool seams call back into it.
@@ -386,7 +387,11 @@ func (d *deps) build(ctx context.Context) error {
 	// gateway's pipeline), so the web-search hook reads it through this slot.
 	var mediaRef *media.Service
 	gatewaySvc := gateway.New(gateway.Options{
-		PickerPreferences:    catalogSvc.PickerPreferences,
+		PickerPreferences: catalogSvc.PickerPreferences,
+		ExtensionDocs:     func(ctx context.Context) []string { return d.Extensions.APIDocs(ctx) },
+		CapabilityOff: func(ctx context.Context, capability, userID string) bool {
+			return d.Extensions.CapabilityOff(ctx, capability, userID)
+		},
 		Cfg:                  cfg,
 		Log:                  d.log,
 		Routing:              routingSvc,
@@ -469,20 +474,6 @@ func (d *deps) build(ctx context.Context) error {
 	registry.Register(pdaSvc.ProviderDefinition(), pdaSvc.AdapterFactory())
 	d.PDAVoice = pdaSvc
 
-	// ---- extensions: optional features, set up on the Extensions page ------
-	extRegistry := extensions.New(settingsSvc, accounts.IsAdmin)
-	extRegistry.Register(mailSvc.Extension(), pdaSvc.Extension())
-	d.Extensions = extRegistry
-	keys.Extensions = extRegistry
-	mailSvc.Active = func(ctx context.Context, ownerID string) bool {
-		return extRegistry.Active(ctx, mail.ExtensionID, ownerID)
-	}
-	pdaSvc.Active = func(ctx context.Context, ownerID string) bool {
-		return extRegistry.Active(ctx, pdavoice.ExtensionID, ownerID)
-	}
-	catalogSvc.SharedAccounts = extRegistry.SharedAccountsJSON
-	catalogSvc.ManagedAccounts = extRegistry.ManagedAccountsJSON
-
 	liveSvc := live.New(live.Options{
 		Routing:         routingSvc,
 		Keys:            keys,
@@ -498,12 +489,10 @@ func (d *deps) build(ctx context.Context) error {
 	})
 	d.Live = liveSvc
 
-	// ---- discovery -------------------------------------------------------
-	discoveryCatalogView := discoveryCatalog{metadata: catalogSvc.Metadata}
-	benchmarks := &discovery.Benchmarks{DB: d.db, Catalog: discoveryCatalogView}
-	discoverySvc.Benchmarks = benchmarks
-	discoverySvc.News = &discovery.News{DB: d.db, Benchmarks: benchmarks, Catalog: discoveryCatalogView}
-	d.Discovery = discoverySvc
+	// ---- benchmarks ------------------------------------------------------
+	d.Benchmarks = &benchmarks.Leaderboard{DB: d.db, Catalog: benchmarkCatalog{metadata: catalogSvc.Metadata}, Permission: requirePermissionHandler}
+
+	d.wireExtensions(settingsSvc, accounts.IsAdmin, privacyFilter)
 
 	// ---- updates, status -------------------------------------------------
 	updatesSvc := &updates.Service{
@@ -558,11 +547,12 @@ func (d *deps) build(ctx context.Context) error {
 	}
 	authSvc.RecordDeletion = recordDeletion
 	authSvc.BeforeDelete = func(ctx context.Context, userID string) {
+		d.Extensions.AccountDeleting(ctx, userID)
 		if err := d.AccountData.LeavePools(ctx, userID); err != nil {
 			d.log.Warn("app: leave pools of a deleted account", "userId", userID, "error", err)
 		}
 	}
-	d.settingsSeams(settingsSvc, catalogSvc.Metadata, procSvc)
+	d.settingsSeams(settingsSvc, catalogSvc.Metadata)
 	// ---- scheduler -------------------------------------------------------
 	d.Scheduler = d.buildScheduler()
 	return nil
@@ -574,8 +564,8 @@ func (d *deps) shutdown() {
 	if d.Scheduler != nil {
 		d.Scheduler.Stop()
 	}
-	if d.PDAVoice != nil {
-		d.PDAVoice.Close()
+	if d.Extensions != nil {
+		d.Extensions.Stop()
 	}
 	if d.Pools != nil {
 		d.Pools.Stop()

@@ -13,7 +13,6 @@ import 'main_keys.dart';
 import 'main_extensions.dart';
 import 'main_models.dart';
 import 'main_playground.dart';
-import 'main_processing.dart';
 import 'main_providers.dart';
 import 'main_routing.dart';
 import 'main_routing_groups.dart';
@@ -63,7 +62,6 @@ List<NavGroup> navigationGroups(BuildContext context, NeoRouterController contro
       NavItem(AppPage.routing, t.navRouting, Icons.alt_route_outlined),
       NavItem(AppPage.groups, t.navGroups, Icons.workspaces_outline),
       NavItem(AppPage.keys, t.navKeys, Icons.key_outlined),
-      NavItem(AppPage.processing, t.navProcessing, Icons.shield_outlined),
       NavItem(AppPage.team, t.navTeam, Icons.hub_outlined),
     ]),
     NavGroup(t.navExtensions, Icons.extension_outlined, <NavItem>[
@@ -174,7 +172,6 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
           controller: controller,
           appSetup: (model) => ConnectAppsPage(controller: controller, initialModel: model),
         ),
-        AppPage.processing => ProcessingScreen(controller: controller),
         AppPage.team => TeamScreen(controller: controller),
         AppPage.settings => SettingsScreen(controller: controller),
         AppPage.admin => controller.user?.isAdmin == true ? AdminScreen(controller: controller) : DashboardScreen(controller: controller),

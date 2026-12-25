@@ -10,25 +10,43 @@ import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
 
-enum _Tab { privacy, compression }
-
 // A pretty-printed JSON list: compression minifies it and turns it into a table.
 const String _compressionSample = '{\n    "orders": [\n        { "id": 1, "status": "shipped", "total": 19.9 },\n        { "id": 2, "status": "shipped", "total": 5.5 },\n'
     '        { "id": 3, "status": "open", "total": 42.0 },\n        { "id": 4, "status": "open", "total": 7.25 }\n    ]\n}';
 
-/// Privacy shield and prompt compression: what happens to a request before
-/// it leaves the server.
-class ProcessingScreen extends StatefulWidget {
-  const ProcessingScreen({super.key, required this.controller});
+/// The privacy shield's settings, inside its extension panel.
+class ShieldPanel extends StatelessWidget {
+  const ShieldPanel({super.key, required this.controller});
 
   final NeoRouterController controller;
 
   @override
-  State<ProcessingScreen> createState() => _ProcessingScreenState();
+  Widget build(BuildContext context) => _ProcessingPanel(controller: controller, compression: false);
 }
 
-class _ProcessingScreenState extends State<ProcessingScreen> {
-  late _Tab _tab = widget.controller.savedTab('processing', _Tab.values, _Tab.privacy);
+/// The compression settings, inside its extension panel.
+class CompressionPanel extends StatelessWidget {
+  const CompressionPanel({super.key, required this.controller});
+
+  final NeoRouterController controller;
+
+  @override
+  Widget build(BuildContext context) => _ProcessingPanel(controller: controller, compression: true);
+}
+
+/// Both halves are one settings object on the server; each panel shows and
+/// changes its own half and saves the whole object back.
+class _ProcessingPanel extends StatefulWidget {
+  const _ProcessingPanel({required this.controller, required this.compression});
+
+  final NeoRouterController controller;
+  final bool compression;
+
+  @override
+  State<_ProcessingPanel> createState() => _ProcessingPanelState();
+}
+
+class _ProcessingPanelState extends State<_ProcessingPanel> {
   Map<String, dynamic>? _settings;
   String _saved = '';
   List<String> _categories = <String>[];
@@ -54,7 +72,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
     super.dispose();
   }
 
-  // Whether an admin turned on the privacy filter on this server.
+  // Whether the server offers this person the privacy filter.
   bool _modelAvailable = false;
 
   Map<String, dynamic> get _privacy => _settings!['privacy'] as Map<String, dynamic>;
@@ -67,6 +85,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
       final api = widget.controller.api;
       final results = await Future.wait(<Future<Map<String, dynamic>>>[api.processingSettings(), api.processingStats()]);
       final data = results[0];
+      if (!mounted) return;
       setState(() {
         _settings = jsonDecode(jsonEncode(data['settings'])) as Map<String, dynamic>;
         _categories = (data['categories'] as List).cast<String>();
@@ -79,7 +98,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
         _saved = jsonEncode(_body());
       });
     } catch (error) {
-      setState(() => _error = '$error');
+      if (mounted) setState(() => _error = '$error');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -100,6 +119,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
     try {
       final body = _body();
       await widget.controller.api.saveProcessingSettings(body);
+      if (!mounted) return;
       setState(() => _saved = jsonEncode(body));
       if (mounted) showSnack(context, t.saved);
     } on ApiException catch (error) {
@@ -113,37 +133,26 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppL10n.of(context);
-    return PageScaffold(
-      header: ScreenHeader(
-        title: t.processingTitle,
-        description: t.processingDescription,
-        trailing: _settings == null || !widget.controller.can('processing.edit')
-            ? null
-            : FilledButton(
-                onPressed: _dirty && !_saving ? _save : null,
-                child: _saving ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t.save),
-              ),
+    return AsyncBody(
+      loading: _loading,
+      error: _error,
+      onRetry: _load,
+      child: _settings == null ? const SizedBox.shrink() : (widget.compression ? _compressionView(context) : _privacyView(context)),
+    );
+  }
+
+  /// Saving is offered where the settings end, to whoever may change them.
+  Widget _saveRow(AppL10n t) {
+    if (!widget.controller.can('processing.edit')) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton(
+          onPressed: _dirty && !_saving ? _save : null,
+          child: _saving ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(t.save),
+        ),
       ),
-      children: <Widget>[
-        PageTabs<_Tab>(
-          tabs: <({_Tab value, String label, int? count})>[
-            (value: _Tab.privacy, label: t.privacyShield, count: null),
-            (value: _Tab.compression, label: t.compressionTitle, count: null),
-          ],
-          selected: _tab,
-          onChanged: (value) {
-            widget.controller.rememberChoice('processing', value);
-            setState(() => _tab = value);
-          },
-        ),
-        AsyncBody(
-          loading: _loading,
-          error: _error,
-          onRetry: _load,
-          child: _settings == null ? const SizedBox.shrink() : (_tab == _Tab.privacy ? _privacyView(context) : _compressionView(context)),
-        ),
-      ],
     );
   }
 
@@ -152,7 +161,6 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
   Widget _privacyView(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
-    final enabled = _privacy['enabled'] == true;
     final modes = _privacy['modes'] as Map<String, dynamic>;
     final ai = _privacy['ai'] as Map<String, dynamic>;
     return Column(
@@ -165,91 +173,67 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
           ],
         ),
         const SizedBox(height: 28),
+        Text(t.privacyHowItWorks, style: TextStyle(color: palette.textSoft, height: 1.45)),
+        const SizedBox(height: 20),
         SettingsGroup(
-          title: t.privacyShield,
-          description: t.privacyHowItWorks,
+          title: t.privacyWhatToHide,
+          description: t.privacyModesHint,
           children: <Widget>[
-            SettingsRow(
-              label: t.privacyEnable,
-              description: t.privacyEnableHint,
-              control: Switch(value: enabled, onChanged: (value) => _update(() => _privacy['enabled'] = value)),
+            for (final category in _categories)
+              if (!_aiOnly.contains(category)) _modeRow(context, category, modes),
+          ],
+        ),
+        SettingsGroup(
+          title: t.privacyTermsTitle,
+          description: t.privacyTermsHint,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _terms,
+                minLines: 3,
+                maxLines: 8,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: t.privacyTermsPlaceholder),
+              ),
             ),
           ],
         ),
-        Opacity(
-          opacity: enabled ? 1 : 0.5,
-          child: IgnorePointer(
-            ignoring: !enabled,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SettingsGroup(
-                  title: t.privacyWhatToHide,
-                  description: t.privacyModesHint,
-                  children: <Widget>[
-                    for (final category in _categories)
-                      if (!_aiOnly.contains(category)) _modeRow(context, category, modes),
-                  ],
-                ),
-                SettingsGroup(
-                  title: t.privacyTermsTitle,
-                  description: t.privacyTermsHint,
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: TextField(
-                        controller: _terms,
-                        minLines: 3,
-                        maxLines: 8,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(hintText: t.privacyTermsPlaceholder),
-                      ),
-                    ),
-                  ],
-                ),
-                SettingsGroup(
-                  title: t.privacyAllowTitle,
-                  description: t.privacyAllowHint,
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: TextField(
-                        controller: _allow,
-                        minLines: 2,
-                        maxLines: 6,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(hintText: t.privacyAllowPlaceholder),
-                      ),
-                    ),
-                  ],
-                ),
-                // Only there once an admin turned the privacy filter on.
-                if (_modelAvailable)
-                SettingsGroup(
-                  title: t.privacyAiTitle,
-                  description: t.privacyAiHint,
-                  children: <Widget>[
-                    SettingsRow(
-                      label: t.privacyAiEnable,
-                      description: t.privacyAiEnableHint,
-                      control: Switch(value: ai['enabled'] == true, onChanged: (value) => _update(() => ai['enabled'] = value)),
-                    ),
-                    if (ai['enabled'] == true) for (final category in _aiOnly) _modeRow(context, category, modes),
-                  ],
-                ),
-              ],
+        SettingsGroup(
+          title: t.privacyAllowTitle,
+          description: t.privacyAllowHint,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _allow,
+                minLines: 2,
+                maxLines: 6,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: t.privacyAllowPlaceholder),
+              ),
             ),
-          ),
+          ],
         ),
+        // Only there once an admin turned the privacy filter on.
+        if (_modelAvailable)
+        SettingsGroup(
+          title: t.privacyAiTitle,
+          description: t.privacyAiHint,
+          children: <Widget>[
+            SettingsRow(
+              label: t.privacyAiEnable,
+              description: t.privacyAiEnableHint,
+              control: Switch(value: ai['enabled'] == true, onChanged: (value) => _update(() => ai['enabled'] = value)),
+            ),
+            if (ai['enabled'] == true) for (final category in _aiOnly) _modeRow(context, category, modes),
+          ],
+        ),
+        _saveRow(t),
         _TryIt(
           key: const ValueKey<String>('privacy'),
           controller: widget.controller,
-          // The preview always shows what the shield would do, even while it is off.
-          settings: () {
-            final body = _body();
-            body['privacy'] = <String, dynamic>{...(body['privacy'] as Map<String, dynamic>), 'enabled': true};
-            return body;
-          },
+          settings: _body,
           hint: t.privacyTryHint,
           sample: t.privacyTrySample,
           describe: (result) {
@@ -342,7 +326,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
         ),
         const SizedBox(height: 28),
         SettingsHeading(title: t.compressionLevel, description: t.compressionLevelHint),
-        for (final option in <String>['off', 'lossless', 'balanced', 'aggressive'])
+        for (final option in <String>['lossless', 'balanced', 'aggressive'])
           _LevelCard(
             title: _levelLabel(t, option),
             description: _levelHint(t, option),
@@ -380,6 +364,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
               ],
             ),
           ),
+        _saveRow(t),
         _TryIt(
           key: const ValueKey<String>('compression'),
           controller: widget.controller,
@@ -420,15 +405,13 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
   static String _levelLabel(AppL10n t, String level) => switch (level) {
         'lossless' => t.levelLossless,
         'balanced' => t.levelBalanced,
-        'aggressive' => t.levelAggressive,
-        _ => t.levelOff,
+        _ => t.levelAggressive,
       };
 
   static String _levelHint(AppL10n t, String level) => switch (level) {
         'lossless' => t.levelLosslessHint,
         'balanced' => t.levelBalancedHint,
-        'aggressive' => t.levelAggressiveHint,
-        _ => t.levelOffHint,
+        _ => t.levelAggressiveHint,
       };
 
   static String _engineLabel(AppL10n t, String engine) => switch (engine) {

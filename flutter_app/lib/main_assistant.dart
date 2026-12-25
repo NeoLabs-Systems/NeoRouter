@@ -98,8 +98,9 @@ class _SetupAssistantState extends State<SetupAssistant> {
     } else {
       final page = pageNamed(target);
       if (page == null) return;
-      if (page == AppPage.extensions && target == 'mail') {
-        app.openExtension('mail');
+      final moved = movedPages[target];
+      if (moved != null) {
+        app.openExtension(moved);
       } else {
         app.go(page);
       }

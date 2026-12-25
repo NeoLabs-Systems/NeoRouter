@@ -24,7 +24,8 @@ func (s Space) Own() bool { return s.ActorID != "" && s.ActorID == s.OwnerID }
 // Routes serves the Extensions page:
 //
 //	GET   /api/v1/extensions        what the page lists for this space
-//	PATCH /api/v1/extensions/{id}   {"enabled": bool}, own space only
+//	PATCH /api/v1/extensions/{id}   {"enabled": bool}, own space, or a member
+//	                                holding the extension's SwitchRight
 //
 // and, mounted behind the admin guard by AdminRoutes:
 //
@@ -42,14 +43,18 @@ type PublicExtension struct {
 	Scope Scope  `json:"scope"`
 	// Available: the space owner may use it on this server.
 	Available bool `json:"available"`
-	// Enabled: switched on (always true for a server extension).
+	// Enabled: switched on.
 	Enabled bool `json:"enabled"`
 	// Active: available and enabled, so the rest of the app shows it.
 	Active bool `json:"active"`
 	// Availability is only sent to admins in their own space.
-	Availability Availability   `json:"availability,omitempty"`
-	KeyAccess    bool           `json:"keyAccess"`
-	Status       map[string]any `json:"status,omitempty"`
+	Availability Availability `json:"availability,omitempty"`
+	KeyAccess    bool         `json:"keyAccess"`
+	// CanSwitch: the caller may flip Enabled for this space.
+	CanSwitch bool `json:"canSwitch"`
+	// Fixed: admins cannot change who may use it.
+	Fixed  bool           `json:"fixed,omitempty"`
+	Status map[string]any `json:"status,omitempty"`
 	// TeamPermissions are the team rights the extension brings.
 	TeamPermissions []string `json:"teamPermissions"`
 }
@@ -105,6 +110,7 @@ func (rt *Routes) List(ctx context.Context, space Space) listBody {
 		item := PublicExtension{
 			ID: ext.ID, Scope: ext.Scope, Available: available, Enabled: enabled,
 			Active: available && enabled, KeyAccess: ext.KeyAccess != nil,
+			CanSwitch: canSwitch(ext, space), Fixed: ext.Fixed,
 			TeamPermissions: append([]string{}, ext.TeamPermissions...),
 		}
 		switch {
@@ -115,7 +121,7 @@ func (rt *Routes) List(ctx context.Context, space Space) listBody {
 				continue
 			}
 		default:
-			if !item.Active || (len(ext.TeamPermissions) > 0 && !space.Can(ext.TeamPermissions[0])) {
+			if (!item.Active && !item.CanSwitch) || (len(ext.TeamPermissions) > 0 && !space.Can(ext.TeamPermissions[0])) {
 				continue
 			}
 		}
@@ -129,6 +135,14 @@ func (rt *Routes) List(ctx context.Context, space Space) listBody {
 		body.Extensions = append(body.Extensions, item)
 	}
 	return body
+}
+
+// canSwitch reports whether the caller may flip the extension's switch here.
+func canSwitch(ext *Extension, space Space) bool {
+	if ext.NoSwitch {
+		return false
+	}
+	return space.Own() || (ext.SwitchRight != "" && space.Can(ext.SwitchRight))
 }
 
 func (rt *Routes) list(w http.ResponseWriter, r *http.Request) {
@@ -146,9 +160,9 @@ func (rt *Routes) setEnabled(w http.ResponseWriter, r *http.Request) {
 		rt.fail(w, r, err)
 		return
 	}
-	if !space.Own() {
+	if ext := rt.Registry.Get(r.PathValue("id")); ext != nil && !canSwitch(ext, space) {
 		rt.fail(w, r, httpserver.New(http.StatusForbidden, "PERMISSION_DENIED",
-			"Only the owner of this space can turn extensions on or off."))
+			"Only the owner of this space can turn this extension on or off."))
 		return
 	}
 	var in struct {

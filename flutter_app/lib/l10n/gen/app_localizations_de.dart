@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3772,13 +3771,6 @@ class AppL10nDe extends AppL10n {
   String get navProcessing => 'Datenschutz & Kompression';
 
   @override
-  String get processingTitle => 'Datenschutz & Kompression';
-
-  @override
-  String get processingDescription =>
-      'Was mit jeder Anfrage passiert, bevor sie Ihren Server verlässt: private Daten vor Anbietern verbergen und Prompts verkleinern.';
-
-  @override
   String get privacyShield => 'Datenschutzschild';
 
   @override
@@ -3801,13 +3793,6 @@ class AppL10nDe extends AppL10n {
   @override
   String get privacyHowItWorks =>
       'Private Werte werden durch Platzhalter wie [EMAIL_1] ersetzt, bevor eine Anfrage Ihren Server verlässt. Die KI sieht nur den Platzhalter, NeoRouter setzt den echten Wert in die Antwort wieder ein.';
-
-  @override
-  String get privacyEnable => 'Private Daten verbergen';
-
-  @override
-  String get privacyEnableHint =>
-      'Gilt für alle API-Keys und den Playground. Bei Embeddings, Bild- und Video-Prompts und Websuchen werden nur Werte auf „Nur verbergen“ verborgen.';
 
   @override
   String get privacyWhatToHide => 'Was verborgen wird';
@@ -3992,13 +3977,6 @@ class AppL10nDe extends AppL10n {
   @override
   String get compressionLevelHint =>
       'Kleinere Prompts sind günstiger, schneller und passen in mehr Modelle. Höhere Stufen sparen mehr, lassen aber ältere Details weg.';
-
-  @override
-  String get levelOff => 'Aus';
-
-  @override
-  String get levelOffHint =>
-      'Anfragen gehen genau so raus, wie Ihre App sie geschrieben hat.';
 
   @override
   String get levelLossless => 'Verlustfrei';
@@ -5929,14 +5907,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get privacyModelHint =>
-      'OpenAIs offener Datenschutzfilter läuft auf diesem Server und findet Namen, Adressen, Kontonummern und mehr, die Regeln übersehen. Kein Anbieter sieht den Text. Beim Einschalten wird einmalig etwa 1 GB geladen; das Modell startet bei Bedarf und gibt seinen Speicher (etwa 2 GB) nach 15 Minuten ohne Anfragen wieder frei.';
-
-  @override
-  String get privacyModelEnable => 'Nutzern den KI-Datenschutzfilter erlauben';
-
-  @override
-  String get privacyModelOff =>
-      'Aus. Nutzer können keine KI-Erkennung verwenden.';
+      'OpenAIs offener Datenschutzfilter läuft auf diesem Server und findet Namen, Adressen, Kontonummern und mehr, die Regeln übersehen. Kein Anbieter sieht den Text. Beim Bereitstellen wird einmalig etwa 1 GB geladen; das Modell startet bei Bedarf und gibt seinen Speicher (etwa 2 GB) nach 15 Minuten ohne Anfragen wieder frei.';
 
   @override
   String privacyModelDownloading(String percent) {
@@ -6727,6 +6698,9 @@ class AppL10nDe extends AppL10n {
       'Dieser Server bietet gerade keine Erweiterungen an. Fragen Sie Ihren Admin, wenn Ihnen eine fehlt.';
 
   @override
+  String get extensionCategoryRequests => 'Ihre Anfragen';
+
+  @override
   String get extensionCategoryServices => 'Dienste';
 
   @override
@@ -7396,4 +7370,41 @@ class AppL10nDe extends AppL10n {
   @override
   String get festiveThemesHint =>
       'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.';
+
+  @override
+  String get extShieldSummary =>
+      'Verbirgt private Daten wie E-Mail-Adressen, Kartennummern und Passwörter, bevor eine Anfrage Ihren Server verlässt.';
+
+  @override
+  String get extCompressionSummary =>
+      'Verkleinert Prompts vor dem Senden, damit Anfragen weniger Tokens verbrauchen.';
+
+  @override
+  String get extWeatherSummary =>
+      'Aktuelles Wetter und Vorhersagen für Ihre API-Keys und den Playground.';
+
+  @override
+  String get extWeatherConnect => 'Wetterdienste';
+
+  @override
+  String get extWeatherConnectHint =>
+      'Verbinden Sie einen, um Antworten zu erhalten. Open-Meteo braucht keinen Key.';
+
+  @override
+  String get extBenchmarksSummary =>
+      'Gemessene Modellleistung, zwei Modelle nebeneinander.';
+
+  @override
+  String get extBenchmarksOpen => 'Benchmarks öffnen';
+
+  @override
+  String get extPrivacyFilterSummary =>
+      'Findet Namen, Adressen und Kontonummern auf diesem Server, damit der Datenschutzschild auch sie verbergen kann.';
+
+  @override
+  String get extPrivacyFilterUse => 'Wird vom Datenschutzschild genutzt';
+
+  @override
+  String get extPrivacyFilterUseHint =>
+      'Schalten Sie dort die KI-Erkennung ein.';
 }

@@ -3,6 +3,7 @@ package gateway
 // The auto variants the model list offers for the kinds of model a key may use.
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -359,5 +360,15 @@ func TestShortPickerDoesNotChangeDiscoveryOrExactRouting(t *testing.T) {
 	r := f.chat(secret, newObjOf("model", exact, "messages", []any{newObjOf("role", "user", "content", "hello")}))
 	if r.Code != 200 || r.Header().Get("X-NeoRouter-Model") != exact {
 		t.Fatalf("exact hidden model: %d %v", r.Code, r.Body)
+	}
+}
+
+func TestModelsOfACapabilityThatIsOffAreNotListed(t *testing.T) {
+	f := newFixture(t, nil)
+	f.mockProvider("mock", "free_tier", "ok-alpha")
+	secret := freeKey(t, f)
+	f.service.opts.CapabilityOff = func(_ context.Context, capability, _ string) bool { return capability == "chat" }
+	if ids := modelIDs(t, f, secret); len(ids) != 0 {
+		t.Fatalf("models = %v, want none", ids)
 	}
 }

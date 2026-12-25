@@ -6529,18 +6529,6 @@ abstract class AppL10n {
   /// **'Privacy & compression'**
   String get navProcessing;
 
-  /// No description provided for @processingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy & compression'**
-  String get processingTitle;
-
-  /// No description provided for @processingDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'What happens to every request before it leaves your server: hide private data from providers and make prompts smaller.'**
-  String get processingDescription;
-
   /// No description provided for @privacyShield.
   ///
   /// In en, this message translates to:
@@ -6582,18 +6570,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Private values are swapped for placeholders like [EMAIL_1] before a request leaves your server. The AI only ever sees the placeholder, and NeoRouter puts the real value back into its answer.'**
   String get privacyHowItWorks;
-
-  /// No description provided for @privacyEnable.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide private data'**
-  String get privacyEnable;
-
-  /// No description provided for @privacyEnableHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Applies to every API key and the Playground. Embeddings, image and video prompts and web searches only get the values set to \"Hide only\".'**
-  String get privacyEnableHint;
 
   /// No description provided for @privacyWhatToHide.
   ///
@@ -6918,18 +6894,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Smaller prompts are cheaper, faster and fit more models. Higher levels save more but drop older details.'**
   String get compressionLevelHint;
-
-  /// No description provided for @levelOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get levelOff;
-
-  /// No description provided for @levelOffHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Requests are sent exactly as your app wrote them.'**
-  String get levelOffHint;
 
   /// No description provided for @levelLossless.
   ///
@@ -10252,20 +10216,8 @@ abstract class AppL10n {
   /// No description provided for @privacyModelHint.
   ///
   /// In en, this message translates to:
-  /// **'OpenAI\'s open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Turning it on downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.'**
+  /// **'OpenAI\'s open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Offering it downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.'**
   String get privacyModelHint;
-
-  /// No description provided for @privacyModelEnable.
-  ///
-  /// In en, this message translates to:
-  /// **'Let users turn on the AI privacy filter'**
-  String get privacyModelEnable;
-
-  /// No description provided for @privacyModelOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off. Users can\'t use AI detection.'**
-  String get privacyModelOff;
 
   /// No description provided for @privacyModelDownloading.
   ///
@@ -11605,6 +11557,12 @@ abstract class AppL10n {
   /// **'This server offers no extensions right now. Ask your admin if you are missing one.'**
   String get extensionsEmptyMessage;
 
+  /// No description provided for @extensionCategoryRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get extensionCategoryRequests;
+
   /// No description provided for @extensionCategoryServices.
   ///
   /// In en, this message translates to:
@@ -12804,6 +12762,66 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Show subtle seasonal effects during holidays and winter.'**
   String get festiveThemesHint;
+
+  /// No description provided for @extShieldSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides private data such as email addresses, card numbers and passwords before a request leaves your server.'**
+  String get extShieldSummary;
+
+  /// No description provided for @extCompressionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes prompts smaller before they are sent, so requests use fewer tokens.'**
+  String get extCompressionSummary;
+
+  /// No description provided for @extWeatherSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Current weather and forecasts for your API keys and the Playground.'**
+  String get extWeatherSummary;
+
+  /// No description provided for @extWeatherConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather services'**
+  String get extWeatherConnect;
+
+  /// No description provided for @extWeatherConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect one to get answers. Open-Meteo needs no key.'**
+  String get extWeatherConnectHint;
+
+  /// No description provided for @extBenchmarksSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured model performance, with two models side by side.'**
+  String get extBenchmarksSummary;
+
+  /// No description provided for @extBenchmarksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Benchmarks'**
+  String get extBenchmarksOpen;
+
+  /// No description provided for @extPrivacyFilterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds names, addresses and account numbers on this server, so the privacy shield can hide them too.'**
+  String get extPrivacyFilterSummary;
+
+  /// No description provided for @extPrivacyFilterUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the privacy shield'**
+  String get extPrivacyFilterUse;
+
+  /// No description provided for @extPrivacyFilterUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on AI detection there.'**
+  String get extPrivacyFilterUseHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

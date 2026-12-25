@@ -20,7 +20,6 @@ class _ExtensionsClient extends BackendClient {
 
   Map<String, dynamic> _state() => <String, dynamic>{
     'isAdmin': admin,
-    'canManage': true,
     'extensions': <Map<String, dynamic>>[
       <String, dynamic>{
         'id': 'mail',
@@ -30,6 +29,7 @@ class _ExtensionsClient extends BackendClient {
         'active': enabled && availability != 'off',
         if (admin) 'availability': availability,
         'keyAccess': true,
+        'canSwitch': true,
         if (enabled) 'status': <String, dynamic>{'mailboxes': 0},
         'teamPermissions': <String>['mail.view', 'mail.manage', 'mail.delete'],
       },
@@ -123,6 +123,24 @@ void main() {
     expect(controller.extensionActive('mail'), isFalse);
   });
 
+  test('the app can draw every extension the server has', () {
+    expect(appExtensions.map((item) => item.id).toSet(), <String>{
+      'privacy_shield',
+      'compression',
+      'mail',
+      'weather',
+      'benchmarks',
+      'privacy_filter',
+      'subnautica_voice',
+    });
+  });
+
+  test('the former processing page opens the privacy shield', () {
+    expect(pageNamed('processing'), AppPage.extensions);
+    expect(movedPages['processing'], 'privacy_shield');
+    expect(pageNamed('keys'), AppPage.keys);
+  });
+
   test('extensions register their team rights and key sections', () {
     final mail = appExtension('mail')!;
     expect(mail.category, ExtensionCategory.services);
@@ -170,7 +188,6 @@ class _PdaVoiceExtensionsClient extends BackendClient {
 
   Map<String, dynamic> _extState() => <String, dynamic>{
     'isAdmin': true,
-    'canManage': true,
     'extensions': <Map<String, dynamic>>[
       <String, dynamic>{
         'id': 'subnautica_voice',
@@ -180,6 +197,7 @@ class _PdaVoiceExtensionsClient extends BackendClient {
         'active': true,
         'availability': 'everyone',
         'keyAccess': false,
+        'canSwitch': true,
         'status': <String, dynamic>{'installed': installedLangs.length, 'voices': installedLangs.toList(), 'downloading': false},
         'teamPermissions': <String>[],
       },

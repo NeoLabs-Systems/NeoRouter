@@ -11,6 +11,7 @@ import (
 	"sync"
 	"unsafe"
 
+	"github.com/NeoLabs-Systems/neorouter/internal/dylib"
 	"github.com/ebitengine/purego"
 )
 
@@ -211,10 +212,10 @@ func loadSherpaAPI(runtimeDir string) (*sherpaAPI, error) {
 		for _, sib := range sherpaSiblingLibs() {
 			sibPath := filepath.Join(dir, sib)
 			if _, err := os.Stat(sibPath); err == nil {
-				_, _ = openSharedLib(sibPath)
+				_, _ = dylib.Open(sibPath)
 			}
 		}
-		opened, err := openSharedLib(candidate)
+		opened, err := dylib.Open(candidate)
 		if err != nil {
 			lastErr = err
 			continue
@@ -223,7 +224,7 @@ func loadSherpaAPI(runtimeDir string) (*sherpaAPI, error) {
 		break
 	}
 	if handle == 0 {
-		opened, err := openSharedLib(name)
+		opened, err := dylib.Open(name)
 		if err != nil {
 			if lastErr != nil {
 				return nil, fmt.Errorf("pdavoice: open %s: %w", name, lastErr)

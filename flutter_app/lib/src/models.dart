@@ -330,6 +330,13 @@ class ExtensionInfo {
   String? get availability => raw['availability'] as String?;
 
   bool get keyAccess => raw['keyAccess'] == true;
+
+  /// The caller may switch it on and off for the space that is shown.
+  bool get canSwitch => raw['canSwitch'] == true;
+
+  /// Nobody can take it away, so there is no "who may use it" to set.
+  bool get fixed => raw['fixed'] == true;
+
   Map<String, dynamic> get status => Map<String, dynamic>.from((raw['status'] as Map?) ?? const <String, dynamic>{});
   List<String> get teamPermissions => <String>[for (final item in (raw['teamPermissions'] as List?) ?? const <Object>[]) '$item'];
 }
@@ -339,17 +346,17 @@ class ExtensionsState {
   ExtensionsState(Map<String, dynamic> raw)
     : items = <ExtensionInfo>[for (final item in (raw['extensions'] as List?) ?? const <Object>[]) ExtensionInfo(Map<String, dynamic>.from(item as Map))],
       isAdmin = raw['isAdmin'] == true,
-      canManage = raw['canManage'] == true;
+      loaded = true;
 
-  ExtensionsState.empty() : items = const <ExtensionInfo>[], isAdmin = false, canManage = false;
+  ExtensionsState.empty() : items = const <ExtensionInfo>[], isAdmin = false, loaded = false;
 
   final List<ExtensionInfo> items;
 
+  /// The server answered; until then nothing is known about what is on.
+  final bool loaded;
+
   /// May change who can use an extension (admin, own space).
   final bool isAdmin;
-
-  /// May switch extensions on and off (own space).
-  final bool canManage;
 
   ExtensionInfo? byId(String id) => items.where((item) => item.id == id).firstOrNull;
   bool isActive(String id) => byId(id)?.active ?? false;

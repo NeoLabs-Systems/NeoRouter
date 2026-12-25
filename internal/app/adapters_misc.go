@@ -1,6 +1,6 @@
 package app
 
-// The discovery service's view of the catalog metadata, and the admin/misc
+// The leaderboard's view of the catalog metadata, and the admin/misc
 // seams: the oauth approval flow's key issuer, the apps domain's guards, the
 // update runner and the status probes.
 
@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/apps"
+	"github.com/NeoLabs-Systems/neorouter/internal/benchmarks"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
-	"github.com/NeoLabs-Systems/neorouter/internal/discovery"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
 	"github.com/NeoLabs-Systems/neorouter/internal/pools"
@@ -20,35 +20,27 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/teams"
 )
 
-// discoveryCatalog is the catalog's public metadata projection as the discovery
-// leaderboard and news feed read it.
-type discoveryCatalog struct {
+// benchmarkCatalog is the catalog's public metadata projection as the
+// leaderboard reads it.
+type benchmarkCatalog struct {
 	metadata *catalog.Metadata
 }
 
-func (c discoveryCatalog) DiscoverySnapshot() discovery.Snapshot {
-	return discoverySnapshotOf(c.metadata.DiscoverySnapshot())
+func (c benchmarkCatalog) DiscoverySnapshot() benchmarks.Snapshot {
+	return benchmarkSnapshotOf(c.metadata.DiscoverySnapshot())
 }
 
-func (c discoveryCatalog) BenchmarkIdentity(modelID, capability string) string {
+func (c benchmarkCatalog) BenchmarkIdentity(modelID, capability string) string {
 	return c.metadata.BenchmarkIdentity(modelID, capability)
 }
 
-func (c discoveryCatalog) VariantBase(modelID string) (string, float64, bool) {
-	match := c.metadata.VariantBase(modelID)
-	if match == nil {
-		return "", 0, false
-	}
-	return match.Base, match.Share, true
-}
-
-// discoverySnapshotOf is the catalog's metadata projection in discovery's own
-// shape.
-func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot {
-	out := discovery.Snapshot{
+// benchmarkSnapshotOf is the catalog's metadata projection in the leaderboard's
+// own shape.
+func benchmarkSnapshotOf(snapshot catalog.DiscoverySnapshot) benchmarks.Snapshot {
+	out := benchmarks.Snapshot{
 		FetchedAt:               snapshot.FetchedAt,
-		ArtificialAnalysisMedia: map[string][]discovery.ArenaModel{},
-		MTEB:                    map[string]discovery.MTEBModel{},
+		ArtificialAnalysisMedia: map[string][]benchmarks.ArenaModel{},
+		MTEB:                    map[string]benchmarks.MTEBModel{},
 	}
 	if out.FetchedAt == nil {
 		out.FetchedAt = map[string]string{}
@@ -57,7 +49,7 @@ func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot 
 		if fact == nil {
 			continue
 		}
-		out.ArtificialAnalysis = append(out.ArtificialAnalysis, discovery.AAModel{
+		out.ArtificialAnalysis = append(out.ArtificialAnalysis, benchmarks.AAModel{
 			Slug:              firstString(fact.Slug, fact.ID, fact.ModelID),
 			Name:              fact.Name,
 			ReleaseDate:       fact.ReleaseDate,
@@ -70,7 +62,7 @@ func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot 
 		if fact == nil {
 			continue
 		}
-		out.OpenRouter = append(out.OpenRouter, discovery.OpenRouterModel{
+		out.OpenRouter = append(out.OpenRouter, benchmarks.OpenRouterModel{
 			ID:            firstString(fact.ID, fact.Slug, fact.ModelID),
 			IsFree:        fact.IsFree,
 			PriceIn:       fact.PriceIn,
@@ -80,7 +72,7 @@ func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot 
 	}
 	if snapshot.OpenRouterBenchmarks != nil {
 		for _, model := range snapshot.OpenRouterBenchmarks.Models {
-			out.OpenRouterBenchmarks = append(out.OpenRouterBenchmarks, discovery.BenchmarkModel{
+			out.OpenRouterBenchmarks = append(out.OpenRouterBenchmarks, benchmarks.BenchmarkModel{
 				Slug:       model.Slug,
 				Name:       model.Name,
 				Benchmarks: model.Benchmarks,
@@ -88,13 +80,13 @@ func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot 
 		}
 	}
 	for capability, arenas := range snapshot.ArtificialAnalysisMedia {
-		models := make([]discovery.ArenaModel, 0, len(arenas))
+		models := make([]benchmarks.ArenaModel, 0, len(arenas))
 		for _, arena := range arenas {
 			releaseDate := ""
 			if arena.ReleaseDate != nil {
 				releaseDate = *arena.ReleaseDate
 			}
-			models = append(models, discovery.ArenaModel{Slug: arena.Slug, Name: arena.Name, ReleaseDate: releaseDate, Elo: arena.Elo})
+			models = append(models, benchmarks.ArenaModel{Slug: arena.Slug, Name: arena.Name, ReleaseDate: releaseDate, Elo: arena.Elo})
 		}
 		out.ArtificialAnalysisMedia[capability] = models
 	}
@@ -103,7 +95,7 @@ func discoverySnapshotOf(snapshot catalog.DiscoverySnapshot) discovery.Snapshot 
 		if score.Score != nil {
 			value = *score.Score
 		}
-		out.MTEB[key] = discovery.MTEBModel{Model: firstString(score.Model, key), Score: value}
+		out.MTEB[key] = benchmarks.MTEBModel{Model: firstString(score.Model, key), Score: value}
 	}
 	return out
 }

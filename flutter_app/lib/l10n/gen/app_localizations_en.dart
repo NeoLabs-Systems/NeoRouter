@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3739,13 +3738,6 @@ class AppL10nEn extends AppL10n {
   String get navProcessing => 'Privacy & compression';
 
   @override
-  String get processingTitle => 'Privacy & compression';
-
-  @override
-  String get processingDescription =>
-      'What happens to every request before it leaves your server: hide private data from providers and make prompts smaller.';
-
-  @override
   String get privacyShield => 'Privacy shield';
 
   @override
@@ -3768,13 +3760,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get privacyHowItWorks =>
       'Private values are swapped for placeholders like [EMAIL_1] before a request leaves your server. The AI only ever sees the placeholder, and NeoRouter puts the real value back into its answer.';
-
-  @override
-  String get privacyEnable => 'Hide private data';
-
-  @override
-  String get privacyEnableHint =>
-      'Applies to every API key and the Playground. Embeddings, image and video prompts and web searches only get the values set to \"Hide only\".';
 
   @override
   String get privacyWhatToHide => 'What to hide';
@@ -3960,13 +3945,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get compressionLevelHint =>
       'Smaller prompts are cheaper, faster and fit more models. Higher levels save more but drop older details.';
-
-  @override
-  String get levelOff => 'Off';
-
-  @override
-  String get levelOffHint =>
-      'Requests are sent exactly as your app wrote them.';
 
   @override
   String get levelLossless => 'Lossless';
@@ -5886,13 +5864,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get privacyModelHint =>
-      'OpenAI\'s open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Turning it on downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.';
-
-  @override
-  String get privacyModelEnable => 'Let users turn on the AI privacy filter';
-
-  @override
-  String get privacyModelOff => 'Off. Users can\'t use AI detection.';
+      'OpenAI\'s open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Offering it downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.';
 
   @override
   String privacyModelDownloading(String percent) {
@@ -6671,6 +6643,9 @@ class AppL10nEn extends AppL10n {
       'This server offers no extensions right now. Ask your admin if you are missing one.';
 
   @override
+  String get extensionCategoryRequests => 'Your requests';
+
+  @override
   String get extensionCategoryServices => 'Services';
 
   @override
@@ -7332,4 +7307,40 @@ class AppL10nEn extends AppL10n {
   @override
   String get festiveThemesHint =>
       'Show subtle seasonal effects during holidays and winter.';
+
+  @override
+  String get extShieldSummary =>
+      'Hides private data such as email addresses, card numbers and passwords before a request leaves your server.';
+
+  @override
+  String get extCompressionSummary =>
+      'Makes prompts smaller before they are sent, so requests use fewer tokens.';
+
+  @override
+  String get extWeatherSummary =>
+      'Current weather and forecasts for your API keys and the Playground.';
+
+  @override
+  String get extWeatherConnect => 'Weather services';
+
+  @override
+  String get extWeatherConnectHint =>
+      'Connect one to get answers. Open-Meteo needs no key.';
+
+  @override
+  String get extBenchmarksSummary =>
+      'Measured model performance, with two models side by side.';
+
+  @override
+  String get extBenchmarksOpen => 'Open Benchmarks';
+
+  @override
+  String get extPrivacyFilterSummary =>
+      'Finds names, addresses and account numbers on this server, so the privacy shield can hide them too.';
+
+  @override
+  String get extPrivacyFilterUse => 'Used by the privacy shield';
+
+  @override
+  String get extPrivacyFilterUseHint => 'Turn on AI detection there.';
 }

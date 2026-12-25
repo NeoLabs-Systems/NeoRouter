@@ -177,12 +177,19 @@ func (s *Service) BaseDir() string {
 	return filepath.Join("models", "subnautica-voice")
 }
 
-// Extension returns the server-wide extension descriptor for internal/extensions.
+// Extension returns the server-wide extension descriptor for internal/extensions:
+// its endpoints, its start and stop, and the shared connection it manages.
 func (s *Service) Extension() *extensions.Extension {
 	return &extensions.Extension{
-		ID:      ExtensionID,
-		Scope:   extensions.Server,
-		Default: extensions.Off,
+		ID:              ExtensionID,
+		Scope:           extensions.Server,
+		Default:         extensions.Off,
+		Routes:          s.Routes,
+		AdminRoutes:     s.AdminRoutes,
+		Start:           s.Resume,
+		Stop:            s.Close,
+		AccountDeleting: s.accountDeleting,
+		APIDocs:         APIDocs,
 		Status: func(ctx context.Context, _ string) (map[string]any, error) {
 			snap := s.Status(ctx)
 			installed := 0
@@ -582,6 +589,22 @@ func (s *Service) ensureAccountAndSync(ctx context.Context, actorID string) erro
 		}
 	}
 	return s.syncAccount(ctx)
+}
+
+// accountDeleting hands the shared voice connection to another admin before the
+// cascade would take it, and everyone's voices, along with the deleted account.
+func (s *Service) accountDeleting(ctx context.Context, userID string) {
+	if s.DB == nil {
+		return
+	}
+	if _, err := s.DB.W.ExecContext(ctx, `
+		UPDATE provider_accounts SET user_id = heir.id
+		FROM (SELECT id FROM users WHERE role = 'admin' AND disabled_at IS NULL AND id <> ?
+			ORDER BY created_at, rowid LIMIT 1) AS heir
+		WHERE provider_accounts.id = ? AND provider_accounts.user_id = ?`,
+		userID, AccountID, userID); err != nil {
+		s.log().Warn("pdavoice: hand over the voice connection", "error", err)
+	}
 }
 
 func (s *Service) syncAccount(ctx context.Context) error {

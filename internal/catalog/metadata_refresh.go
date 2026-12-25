@@ -109,9 +109,6 @@ func (m *Metadata) RefreshSources(ctx context.Context) (map[string]string, error
 	} else {
 		results["mteb"] = "ok"
 	}
-	if m.observeNews != nil {
-		m.observeNews()
-	}
 	return results, nil
 }
 

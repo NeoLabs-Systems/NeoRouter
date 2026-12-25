@@ -8,6 +8,8 @@ import (
 	"net/http"
 
 	"github.com/NeoLabs-Systems/neolabs-go/telemetry/manifest"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
+	"github.com/NeoLabs-Systems/neorouter/internal/privacyfilter"
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/telemetry"
 )
@@ -80,9 +82,8 @@ func (d *deps) mountTelemetryStatus(mux *http.ServeMux) {
 
 // startTelemetry registers the snapshots and starts reporting until ctx ends.
 func (d *deps) startTelemetry(ctx context.Context) {
-	privacy := d.Processing.Privacy
 	telemetry.Snapshots(d.telemetry, d.db.R, func(ctx context.Context) bool {
-		return privacy != nil && privacy.Status(ctx).Enabled
+		return d.Extensions.Availability(ctx, privacyfilter.ExtensionID) != extensions.Off
 	})
 	d.telemetry.Start(ctx)
 }

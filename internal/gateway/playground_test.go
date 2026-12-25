@@ -154,7 +154,7 @@ func TestAPIDocsServesTheGatewayReference(t *testing.T) {
 
 func TestPublicURLIsUsedForTheDocument(t *testing.T) {
 	f := newFixture(t, map[string]string{"NEOROUTER_PUBLIC_URL": "https://router.example/"})
-	text := f.service.apiDocs(f.service.publicOrigin(&http.Request{Host: "ignored.test"}))
+	text := f.service.apiDocs(context.Background(), f.service.publicOrigin(&http.Request{Host: "ignored.test"}))
 	if !strings.Contains(text, "https://router.example/v1") {
 		t.Error("the public URL is not used")
 	}

@@ -216,7 +216,8 @@ func (k keyAccess) PublicAccess(_ context.Context, ownerID string, stored json.R
 
 // Extension is the mail extension as the extension registry knows it:
 // personal (everyone connects their own mailboxes), available to everyone
-// until an admin says otherwise, with router-key rights and team rights.
+// until an admin says otherwise, with router-key rights, team rights, its own
+// endpoints (the MCP server among them), export block and docs chapter.
 func (s *Service) Extension() *extensions.Extension {
 	return &extensions.Extension{
 		ID:              ExtensionID,
@@ -224,6 +225,13 @@ func (s *Service) Extension() *extensions.Extension {
 		Default:         extensions.Everyone,
 		KeyAccess:       s.KeyAccess(),
 		TeamPermissions: []string{"mail.view", "mail.manage", "mail.delete"},
+		KeyRoutes:       s.APIRoutes,
+		Routes: func(mux *http.ServeMux) {
+			s.ManageRoutes(mux)
+			s.PlaygroundRoutes(mux)
+		},
+		Export:  &extensions.Export{Key: "mailboxes", Read: s.export},
+		APIDocs: APIDocs,
 		Status: func(ctx context.Context, ownerID string) (map[string]any, error) {
 			list, err := s.List(ctx, ownerID)
 			if err != nil {

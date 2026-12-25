@@ -306,6 +306,22 @@ func TestMailboxStoreSealsAndHidesThePassword(t *testing.T) {
 	}
 }
 
+// The account export carries the mailboxes without their passwords.
+func TestMailboxesAreExportedWithoutThePassword(t *testing.T) {
+	h := newHarness(t)
+	out, err := h.svc.Extension().Export.Read(context.Background(), "u-ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"email_address"`) || strings.Contains(string(raw), "secret") {
+		t.Fatalf("export = %s", raw)
+	}
+}
+
 func TestPresetFromAddress(t *testing.T) {
 	m, _, err := Input{EmailAddress: ptr("someone@gmail.com"), Password: ptr("x")}.newMailbox()
 	if err != nil || m.Preset != "gmail" || m.IMAPHost != "imap.gmail.com" || m.SMTPPort != 465 {

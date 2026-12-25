@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
 	"github.com/NeoLabs-Systems/neorouter/internal/censorship"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
-	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 )
 
@@ -430,6 +430,10 @@ func (s *Service) handleModels(w http.ResponseWriter, r *http.Request, key *Key)
 	if requested := r.URL.Query().Get("type"); IsKind(requested) {
 		capability = requested
 	}
+	if s.opts.CapabilityOff != nil && s.opts.CapabilityOff(r.Context(), capability, key.UserID()) {
+		httpx.WriteJSON(w, http.StatusOK, newObjOf("object", "list", "data", []any{}))
+		return
+	}
 	reachable := s.modelsVisibleTo(key, capability)
 	created := nowSeconds()
 	// Only the autos the key may ask for, and models only when it may name them.
@@ -456,7 +460,7 @@ func (s *Service) handleModels(w http.ResponseWriter, r *http.Request, key *Key)
 	}
 	// Machine discovery and peer synchronization retain the complete list.
 	if view := r.URL.Query().Get("view"); !key.IsPeer() && (view == "picker" || view == "picker-all") {
-		var prefs modelpicker.Preferences
+		var prefs catalog.PickerPrefs
 		if s.opts.PickerPreferences != nil {
 			var err error
 			prefs, err = s.opts.PickerPreferences(key.UserID())
@@ -469,8 +473,8 @@ func (s *Service) handleModels(w http.ResponseWriter, r *http.Request, key *Key)
 		if view == "picker-all" {
 			prefs.ShowAll = true
 		}
-		entries = modelpicker.Select(entries, prefs, func(e *routing.Entry) modelpicker.Candidate {
-			return modelpicker.Candidate{ID: e.ID, AccountID: e.AccountID, Canonical: e.CanonicalID, Available: e.Available, Peer: s.isPeerEntry(e), Free: e.IsFree, Plan: e.IsPlan}
+		entries = catalog.PickModels(entries, prefs, func(e *routing.Entry) catalog.PickerCandidate {
+			return catalog.PickerCandidate{ID: e.ID, AccountID: e.AccountID, Canonical: e.CanonicalID, Available: e.Available, Peer: s.isPeerEntry(e), Free: e.IsFree, Plan: e.IsPlan}
 		})
 	}
 	if r.Header.Get("anthropic-version") != "" {

@@ -371,9 +371,6 @@ func (m *Manager) cmdDoctor(ctx context.Context, _ []string) error {
 			action:  "neorouter repair",
 		})
 	}
-	if exists(cfg.Paths.ClaudeProxyEnvFile) {
-		checks = append(checks, m.claudeDoctorCheck(ctx, cfg.Paths))
-	}
 	m.UI.Title("Checking NeoRouter", "Nothing is changed while this runs.")
 	allOK := true
 	shown := make([]statusCheck, 0, len(checks))
@@ -461,8 +458,6 @@ func (m *Manager) cmdLogs(ctx context.Context, _ []string) error {
 	for _, name := range []string{
 		AppCommand + ".log",
 		AppCommand + ".error.log",
-		config.ClaudeServiceName + ".log",
-		config.ClaudeServiceName + ".error.log",
 	} {
 		if file := filepath.Join(cfg.Paths.Logs, name); exists(file) {
 			files = append(files, file)

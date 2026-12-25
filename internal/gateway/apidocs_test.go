@@ -4,6 +4,7 @@ package gateway
 // together with the document.
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -58,7 +59,7 @@ func TestReferenceMatchesTheGoldenFiles(t *testing.T) {
 func TestAPIDocsIsTheLiveReference(t *testing.T) {
 	f := newFixture(t, nil)
 	service := f.service
-	if got, want := service.apiDocs("https://neorouter.example.com"), goldenReference(t, "api_docs_live.golden"); got != want {
+	if got, want := service.apiDocs(context.Background(), "https://neorouter.example.com"), goldenReference(t, "api_docs_live.golden"); got != want {
 		t.Fatalf("apiDocs differs from the live golden file: %s", firstDifference(got, want))
 	}
 }
@@ -84,5 +85,18 @@ func TestReferencePlaceholderLine(t *testing.T) {
 	}
 	if strings.Count(withPlaceholder, "\n") != strings.Count(live, "\n")+1 {
 		t.Fatalf("the placeholder document is not the live one plus one line")
+	}
+}
+
+// Extension chapters go in before the live voice chapter, with the server's
+// address filled in and section signs turned into backticks.
+func TestExtensionChaptersJoinTheReference(t *testing.T) {
+	text := Reference("https://router.example", false, "## First\n\nAt §{{base}}/first§.", "## Second\n")
+	first := strings.Index(text, "## First\n\nAt `https://router.example/v1/first`.\n\n## Second\n\n## Live voice")
+	if first < 0 {
+		t.Fatal("the chapters are not where they belong")
+	}
+	if strings.Contains(Reference("https://router.example", false), "{{extensions}}") {
+		t.Fatal("the marker is left in the document without chapters")
 	}
 }

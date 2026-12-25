@@ -245,13 +245,3 @@ func TestABenchmarkThatRanksModelsUnlikeTheFullerIndexGetsNoSay(t *testing.T) {
 		}
 	}
 }
-
-func TestAVariantBaseIsWhatItsNameSays(t *testing.T) {
-	match := variantBase("vendor/hy4-flash:free")
-	if match == nil || match.Base != "vendor/hy4" || match.Share != 0.8 {
-		t.Fatalf("variantBase = %+v, want vendor/hy4 share 0.8", match)
-	}
-	if variantBase("vendor/hy4") != nil {
-		t.Error("a plain model is not a variant")
-	}
-}

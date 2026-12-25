@@ -249,3 +249,93 @@ func TestGuardRefusesWhileOff(t *testing.T) {
 		t.Fatalf("guard while on = %d", rec.Code)
 	}
 }
+
+// A fixed extension with its own switch, which a member may flip, and one
+// without any switch.
+func hookedRegistry(on map[string]bool, changed *int) *Registry {
+	reg := New(newStore(), func(context.Context, string) bool { return false })
+	reg.Register(
+		&Extension{ID: "shield", Fixed: true, TeamPermissions: []string{"processing.view"}, SwitchRight: "processing.edit",
+			Switch: &Switch{
+				On:  func(_ context.Context, ownerID string) bool { return on[ownerID] },
+				Set: func(_ context.Context, ownerID string, value bool) error { on[ownerID] = value; return nil },
+			}},
+		&Extension{ID: "filter", Scope: Server, NoSwitch: true, Default: Off, APIDocs: "## Filter",
+			OnAvailability: func(context.Context) { *changed++ }},
+	)
+	return reg
+}
+
+func TestAFixedExtensionStaysAvailableAndKeepsItsOwnSwitch(t *testing.T) {
+	ctx := context.Background()
+	on := map[string]bool{}
+	var changed int
+	reg := hookedRegistry(on, &changed)
+	if err := reg.SetAvailability(ctx, "shield", Off); codeOf(err) != "VALIDATION_ERROR" {
+		t.Fatalf("turning off a fixed extension = %v", err)
+	}
+	if reg.Active(ctx, "shield", "ada") {
+		t.Fatal("the switch the extension keeps says off")
+	}
+	if err := reg.SetEnabled(ctx, "shield", "ada", true); err != nil || !on["ada"] || !reg.Active(ctx, "shield", "ada") {
+		t.Fatalf("the switch was not kept by the extension: %v %v", err, on)
+	}
+}
+
+func TestAnExtensionWithoutASwitchFollowsAvailability(t *testing.T) {
+	ctx := context.Background()
+	var changed int
+	reg := hookedRegistry(map[string]bool{}, &changed)
+	if reg.Active(ctx, "filter", "ada") || len(reg.APIDocs(ctx)) != 0 {
+		t.Fatal("an extension that is off must not work or be documented")
+	}
+	if err := reg.SetAvailability(ctx, "filter", Everyone); err != nil || changed != 1 {
+		t.Fatalf("availability hook ran %d times: %v", changed, err)
+	}
+	if !reg.Active(ctx, "filter", "ada") || len(reg.APIDocs(ctx)) != 1 {
+		t.Fatal("the extension did not come on with availability")
+	}
+	if err := reg.SetEnabled(ctx, "filter", "ada", false); codeOf(err) != "VALIDATION_ERROR" {
+		t.Fatalf("switching an extension without a switch = %v", err)
+	}
+}
+
+func TestAMemberWithTheSwitchRightMayFlipIt(t *testing.T) {
+	on := map[string]bool{}
+	var changed int
+	reg := hookedRegistry(on, &changed)
+	member := func(perms ...string) *Routes {
+		return &Routes{Registry: reg, Space: func(*http.Request) (Space, bool) {
+			return Space{OwnerID: "ada", ActorID: "bob", Can: func(p string) bool {
+				for _, have := range perms {
+					if have == p {
+						return true
+					}
+				}
+				return false
+			}}, true
+		}}
+	}
+	if code, _ := serve(t, member("processing.view"), false, "PATCH", "/api/v1/extensions/shield", `{"enabled":true}`); code != 403 {
+		t.Fatalf("a viewer flipped the switch: %d", code)
+	}
+	code, body := serve(t, member("processing.view", "processing.edit"), false, "PATCH", "/api/v1/extensions/shield", `{"enabled":true}`)
+	if code != 200 || !on["ada"] {
+		t.Fatalf("an editor could not flip the switch: %d %v", code, body)
+	}
+}
+
+func TestCapabilitiesGoWithTheirExtension(t *testing.T) {
+	ctx := context.Background()
+	reg := New(newStore(), func(context.Context, string) bool { return false })
+	reg.Register(&Extension{ID: "weather", Scope: Server, Default: Everyone, Capabilities: []string{"weather"}})
+	if reg.CapabilityOff(ctx, "weather", "ada") || reg.CapabilityOff(ctx, "chat", "ada") {
+		t.Fatal("capabilities are listed while their extension is on")
+	}
+	if err := reg.SetAvailability(ctx, "weather", Off); err != nil {
+		t.Fatal(err)
+	}
+	if !reg.CapabilityOff(ctx, "weather", "ada") || reg.CapabilityOff(ctx, "chat", "ada") {
+		t.Fatal("only the extension's own capability goes with it")
+	}
+}

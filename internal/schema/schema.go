@@ -44,7 +44,7 @@ func Steps() []dbx.Step {
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions, keyCensorship)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions, keyCensorship, removeDiscoveryNews, privacyFilterExtension)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -265,7 +265,8 @@ func Verify(ctx context.Context, db *sql.DB) error {
 	// Tables that existed in baseline.sql and were intentionally dropped by a
 	// later Go migration are absent on databases at or past that version.
 	retiredTables := map[string]int{
-		"local_models": 48,
+		"local_models":   48,
+		"discovery_news": 55,
 	}
 
 	var problems []string
@@ -526,6 +527,28 @@ ALTER TABLE router_keys ADD COLUMN max_censorship TEXT
 `)
 	if err != nil {
 		return fmt.Errorf("schema: key censorship: %w", err)
+	}
+	return nil
+}
+
+// removeDiscoveryNews (step 55) drops the retired free-model news feed.
+func removeDiscoveryNews(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS discovery_news`); err != nil {
+		return fmt.Errorf("remove discovery news: %w", err)
+	}
+	return nil
+}
+
+// privacyFilterExtension (step 56) turns the old admin switch of the local
+// privacy filter into that extension's availability, so it stays on where an
+// admin had turned it on.
+func privacyFilterExtension(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `
+		INSERT OR IGNORE INTO settings (key, value)
+		SELECT 'extension.privacy_filter.availability', '"everyone"' FROM settings
+		WHERE key = 'privacy_model_enabled' AND value = 'true';
+		DELETE FROM settings WHERE key = 'privacy_model_enabled'`); err != nil {
+		return fmt.Errorf("move the privacy filter switch: %w", err)
 	}
 	return nil
 }

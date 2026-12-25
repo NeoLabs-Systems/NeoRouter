@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show
@@ -106,7 +104,6 @@ class _AdminScreenState extends State<AdminScreen> {
 
   @override
   void dispose() {
-    _privacyPoll?.cancel();
     _updates.dispose();
     _search.dispose();
     _aaKey.dispose();
@@ -121,7 +118,6 @@ class _AdminScreenState extends State<AdminScreen> {
       setState(() {
         _users = results[0] as List<AppUser>;
         _settings = results[1] as Map<String, dynamic>;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _watchPrivacyModel());
         _info = results[2] as Map<String, dynamic>;
         _teamEvents = results[3] as List<Map<String, dynamic>>;
       });
@@ -130,25 +126,6 @@ class _AdminScreenState extends State<AdminScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  Timer? _privacyPoll;
-
-  // Follows the privacy filter's download until it is done.
-  void _watchPrivacyModel() {
-    final status = '${(_settings?['privacyModel'] as Map?)?['status']}';
-    _privacyPoll?.cancel();
-    if (status != 'downloading' && status != 'loading') return;
-    _privacyPoll = Timer(const Duration(seconds: 3), () async {
-      try {
-        final settings = await widget.controller.api.adminSettings();
-        if (!mounted) return;
-        setState(() => _settings = settings);
-        _watchPrivacyModel();
-      } on ApiException {
-        // Tried again on the next visit.
-      }
-    });
   }
 
   Future<void> _guard(Future<void> Function() action) async {
@@ -165,9 +142,8 @@ class _AdminScreenState extends State<AdminScreen> {
         _AdminSearchEntry(t.users, _AdminTab.users, 'accounts konten people email username admin role delete disable'),
         _AdminSearchEntry(t.registrationOpenLabel, _AdminTab.users, 'registration registrierung signup sign-up open close'),
         _AdminSearchEntry(t.serverTitle, _AdminTab.server, 'version endpoint url capabilities server'),
-        _AdminSearchEntry(t.adminExtensionsTitle, _AdminTab.server, 'extensions erweiterungen plugins integrations addons mail email availability local lokal models modelle ollama lm studio self-hosted'),
+        _AdminSearchEntry(t.adminExtensionsTitle, _AdminTab.server, 'extensions erweiterungen plugins integrations addons mail email availability local lokal models modelle ollama lm studio self-hosted privacy filter datenschutz pii shield compression kompression weather wetter benchmarks'),
         _AdminSearchEntry(t.updatesTitle, _AdminTab.server, 'update upgrade version channel beta stable github release aktualisieren'),
-        _AdminSearchEntry(t.privacyModelTitle, _AdminTab.server, 'privacy filter openai datenschutz pii ai detection'),
         _AdminSearchEntry(t.proxyTitle, _AdminTab.proxies, 'socks socks5 proxy proxies connect network import'),
         _AdminSearchEntry(t.metadataSources, _AdminTab.metadata, 'models.dev openrouter prices preise context intelligence'),
         _AdminSearchEntry(t.aaKey, _AdminTab.metadata, 'artificial analysis benchmark key api'),
@@ -286,7 +262,6 @@ class _AdminScreenState extends State<AdminScreen> {
         );
       case _AdminTab.server:
         final capabilities = ((_info?['capabilities'] as List?) ?? const <Object>[]).map((item) => '${(item as Map)['label']}').join(', ');
-        final privacyModel = Map<String, dynamic>.from((_settings?['privacyModel'] as Map?) ?? <String, Object>{});
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -318,20 +293,6 @@ class _AdminScreenState extends State<AdminScreen> {
               palette: neoLabsPaletteOf(context),
               controller: _updates,
               strings: updateStrings(AppL10n.of(context)),
-            ),
-            SettingsGroup(
-              title: t.privacyModelTitle,
-              description: t.privacyModelHint,
-              children: <Widget>[
-                SettingsRow(
-                  label: t.privacyModelEnable,
-                  description: privacyFilterState(t, privacyModel),
-                  control: Switch(
-                    value: privacyModel['enabled'] == true,
-                    onChanged: (value) => _guard(() => widget.controller.api.updateAdminSettings(<String, Object?>{'privacyModel': value})),
-                  ),
-                ),
-              ],
             ),
           ],
         );
@@ -613,16 +574,4 @@ class _AdminTabChip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// What the privacy filter is doing, in a sentence (also used on the server page).
-String privacyFilterState(AppL10n t, Map<String, dynamic> filter) {
-  if (filter['enabled'] != true) return t.privacyModelOff;
-  return switch ('${filter['status']}') {
-    'downloading' => t.privacyModelDownloading('${(((filter['progress'] as num?) ?? 0) * 100).round()}'),
-    'loading' => t.privacyModelLoading,
-    'ready' => t.privacyModelReady,
-    'error' => t.privacyModelError('${filter['error'] ?? ''}'),
-    _ => t.privacyModelIdle,
-  };
 }

@@ -1115,8 +1115,6 @@ S = {
   'freeModeLocked': ('This API key only uses free models.', 'Dieser API-Key nutzt nur Gratis-Modelle.'),
   'freeModeLockedExplain': ('This API key is set to "Only free models", so it always stays free. To allow paid models, pick another key or change this one under API keys.', 'Dieser API-Key ist auf „Nur Gratis-Modelle“ gestellt und bleibt daher immer gratis. Für bezahlte Modelle wählen Sie einen anderen Key oder ändern Sie diesen unter API-Keys.'),
   'navProcessing': ('Privacy & compression', 'Datenschutz & Kompression'),
-  'processingTitle': ('Privacy & compression', 'Datenschutz & Kompression'),
-  'processingDescription': ('What happens to every request before it leaves your server: hide private data from providers and make prompts smaller.', 'Was mit jeder Anfrage passiert, bevor sie Ihren Server verlässt: private Daten vor Anbietern verbergen und Prompts verkleinern.'),
   'privacyShield': ('Privacy shield', 'Datenschutzschild'),
   'compressionTitle': ('Compression', 'Kompression'),
   'privacyHiddenValues': ('Values hidden', 'Verborgene Werte'),
@@ -1124,8 +1122,6 @@ S = {
   'last30Days': ('last 30 days', 'letzte 30 Tage'),
   'ofRequests': ('of {count} requests', 'von {count} Anfragen'),
   'privacyHowItWorks': ('Private values are swapped for placeholders like [EMAIL_1] before a request leaves your server. The AI only ever sees the placeholder, and NeoRouter puts the real value back into its answer.', 'Private Werte werden durch Platzhalter wie [EMAIL_1] ersetzt, bevor eine Anfrage Ihren Server verlässt. Die KI sieht nur den Platzhalter, NeoRouter setzt den echten Wert in die Antwort wieder ein.'),
-  'privacyEnable': ('Hide private data', 'Private Daten verbergen'),
-  'privacyEnableHint': ('Applies to every API key and the Playground. Embeddings, image and video prompts and web searches only get the values set to "Hide only".', 'Gilt für alle API-Keys und den Playground. Bei Embeddings, Bild- und Video-Prompts und Websuchen werden nur Werte auf „Nur verbergen“ verborgen.'),
   'privacyWhatToHide': ('What to hide', 'Was verborgen wird'),
   'privacyModesHint': ('"Hide & restore" puts the value back into the answer. "Hide only" keeps it hidden for good – best for passwords and card numbers.', '„Verbergen & zurück“ setzt den Wert in der Antwort wieder ein. „Nur verbergen“ lässt ihn dauerhaft verborgen – ideal für Passwörter und Kartennummern.'),
   'modeOff': ('Off', 'Aus'),
@@ -1180,8 +1176,6 @@ S = {
   'compressionRequests': ('Compressed requests', 'Komprimierte Anfragen'),
   'compressionLevel': ('Level', 'Stufe'),
   'compressionLevelHint': ('Smaller prompts are cheaper, faster and fit more models. Higher levels save more but drop older details.', 'Kleinere Prompts sind günstiger, schneller und passen in mehr Modelle. Höhere Stufen sparen mehr, lassen aber ältere Details weg.'),
-  'levelOff': ('Off', 'Aus'),
-  'levelOffHint': ('Requests are sent exactly as your app wrote them.', 'Anfragen gehen genau so raus, wie Ihre App sie geschrieben hat.'),
   'levelLossless': ('Lossless', 'Verlustfrei'),
   'levelLosslessHint': ('Removes extra whitespace, minifies JSON and drops duplicate blocks. The meaning never changes; code is left untouched.', 'Entfernt überflüssige Leerzeichen, verkleinert JSON und streicht doppelte Blöcke. Der Inhalt bleibt gleich, Code wird nicht angefasst.'),
   'levelBalanced': ('Balanced', 'Ausgewogen'),
@@ -1751,9 +1745,7 @@ S = {
   'pickModelReasoning': ('Thinks before answering', 'Denkt vor der Antwort nach'),
   'done': ('Done', 'Fertig'),
   'privacyModelTitle': ('AI privacy filter', 'KI-Datenschutzfilter'),
-  'privacyModelHint': ("OpenAI's open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Turning it on downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.", 'OpenAIs offener Datenschutzfilter läuft auf diesem Server und findet Namen, Adressen, Kontonummern und mehr, die Regeln übersehen. Kein Anbieter sieht den Text. Beim Einschalten wird einmalig etwa 1 GB geladen; das Modell startet bei Bedarf und gibt seinen Speicher (etwa 2 GB) nach 15 Minuten ohne Anfragen wieder frei.'),
-  'privacyModelEnable': ('Let users turn on the AI privacy filter', 'Nutzern den KI-Datenschutzfilter erlauben'),
-  'privacyModelOff': ("Off. Users can't use AI detection.", 'Aus. Nutzer können keine KI-Erkennung verwenden.'),
+  'privacyModelHint': ("OpenAI's open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Offering it downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.", 'OpenAIs offener Datenschutzfilter läuft auf diesem Server und findet Namen, Adressen, Kontonummern und mehr, die Regeln übersehen. Kein Anbieter sieht den Text. Beim Bereitstellen wird einmalig etwa 1 GB geladen; das Modell startet bei Bedarf und gibt seinen Speicher (etwa 2 GB) nach 15 Minuten ohne Anfragen wieder frei.'),
   'privacyModelDownloading': ('Downloading … {percent} %', 'Wird heruntergeladen … {percent} %'),
   'privacyModelLoading': ('Loading …', 'Wird geladen …'),
   'privacyModelReady': ('Ready and loaded.', 'Bereit und geladen.'),
@@ -1988,6 +1980,7 @@ S = {
   'extensionsAdminHint': ('As an admin you also decide, in each extension, who on this server may use it.', 'Als Admin legen Sie bei jeder Erweiterung außerdem fest, wer sie auf diesem Server nutzen darf.'),
   'extensionsEmptyTitle': ('No extensions here', 'Keine Erweiterungen'),
   'extensionsEmptyMessage': ('This server offers no extensions right now. Ask your admin if you are missing one.', 'Dieser Server bietet gerade keine Erweiterungen an. Fragen Sie Ihren Admin, wenn Ihnen eine fehlt.'),
+  'extensionCategoryRequests': ('Your requests', 'Ihre Anfragen'),
   'extensionCategoryServices': ('Services', 'Dienste'),
   'extensionCategoryLocalModels': ('Local models', 'Lokale Modelle'),
   'extensionOn': ('On', 'An'),
@@ -2191,6 +2184,22 @@ S = {
   'assistStartBestHint': ('From your own usage data', 'Aus Ihren eigenen Nutzungsdaten'),
   'assistStartFailed': ('Why did requests fail?', 'Warum sind Anfragen fehlgeschlagen?'),
   'assistStartFailedHint': ('Errors grouped by cause', 'Fehler nach Ursache gruppiert'),
+
+  # seasonal themes
+  'festiveThemesTitle': ('Festive themes', 'Festliche Themen'),
+  'festiveThemesHint': ('Show subtle seasonal effects during holidays and winter.', 'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.'),
+
+  # extensions: shield, compression, weather, benchmarks, privacy filter
+  'extShieldSummary': ('Hides private data such as email addresses, card numbers and passwords before a request leaves your server.', 'Verbirgt private Daten wie E-Mail-Adressen, Kartennummern und Passwörter, bevor eine Anfrage Ihren Server verlässt.'),
+  'extCompressionSummary': ('Makes prompts smaller before they are sent, so requests use fewer tokens.', 'Verkleinert Prompts vor dem Senden, damit Anfragen weniger Tokens verbrauchen.'),
+  'extWeatherSummary': ('Current weather and forecasts for your API keys and the Playground.', 'Aktuelles Wetter und Vorhersagen für Ihre API-Keys und den Playground.'),
+  'extWeatherConnect': ('Weather services', 'Wetterdienste'),
+  'extWeatherConnectHint': ('Connect one to get answers. Open-Meteo needs no key.', 'Verbinden Sie einen, um Antworten zu erhalten. Open-Meteo braucht keinen Key.'),
+  'extBenchmarksSummary': ('Measured model performance, with two models side by side.', 'Gemessene Modellleistung, zwei Modelle nebeneinander.'),
+  'extBenchmarksOpen': ('Open Benchmarks', 'Benchmarks öffnen'),
+  'extPrivacyFilterSummary': ('Finds names, addresses and account numbers on this server, so the privacy shield can hide them too.', 'Findet Namen, Adressen und Kontonummern auf diesem Server, damit der Datenschutzschild auch sie verbergen kann.'),
+  'extPrivacyFilterUse': ('Used by the privacy shield', 'Wird vom Datenschutzschild genutzt'),
+  'extPrivacyFilterUseHint': ('Turn on AI detection there.', 'Schalten Sie dort die KI-Erkennung ein.'),
 }
 
 PLACEHOLDER = re.compile(r'\{(\w+)\}')

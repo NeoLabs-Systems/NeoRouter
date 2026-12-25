@@ -100,12 +100,11 @@ func (v *metadataView) scale() float64 {
 // media arenas, and the MTEB embedding scores. It turns them into one
 // canonical record per model and stores it in model_metadata.
 type Metadata struct {
-	client      *http.Client
-	dataDir     string
-	settings    Settings
-	cfg         func() config.Config
-	log         *slog.Logger
-	observeNews func()
+	client   *http.Client
+	dataDir  string
+	settings Settings
+	cfg      func() config.Config
+	log      *slog.Logger
 
 	// SkillsFromBenchmarks turns benchmark scores already mapped to the
 	// intelligence scale into per-skill scores. It is routing's

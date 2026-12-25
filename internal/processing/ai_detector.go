@@ -26,10 +26,33 @@ const (
 	entityDeadline = 30 * time.Second
 )
 
+// EntityFilter is the on-server model the shield can ask for a second opinion
+// (internal/privacyfilter).
+type EntityFilter interface {
+	// Available reports whether userID's requests may be read by it.
+	Available(ctx context.Context, userID string) bool
+	// Detect is the private values in text, with exact substrings.
+	Detect(ctx context.Context, text string) ([]Entity, error)
+	// Status is what the shield's page shows userID.
+	Status(ctx context.Context, userID string) FilterStatus
+}
+
+// FilterStatus is the state of the on-server model: whether this person may use
+// it, and how far it is loaded.
+type FilterStatus struct {
+	Enabled  bool     `json:"enabled"`
+	Model    string   `json:"model"`
+	MemoryMB int      `json:"memoryMb"`
+	Status   string   `json:"status"`
+	Progress *float64 `json:"progress"`
+	Error    *string  `json:"error"`
+}
+
 // EntityDetector runs the privacy filter over a request's user and tool messages.
 type EntityDetector struct {
-	Model *PrivacyModel
-	Log   *slog.Logger
+	// Filter is the model; nil means none is wired and nothing is added.
+	Filter EntityFilter
+	Log    *slog.Logger
 	// Timeout overrides the deadline (tests).
 	Timeout time.Duration
 
@@ -77,7 +100,7 @@ func (d *EntityDetector) DetectEntities(ctx context.Context, canonical Canonical
 		jobs.Add(1)
 		go func(index int, text, key string) {
 			defer jobs.Done()
-			items, err := d.Model.Detect(ctx, text)
+			items, err := d.Filter.Detect(ctx, text)
 			if err != nil {
 				d.log().Warn("AI detection failed", "error", err)
 				mu.Lock()

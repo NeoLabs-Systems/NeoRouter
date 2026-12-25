@@ -7,15 +7,15 @@ import (
 	"strings"
 
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
-	"github.com/NeoLabs-Systems/neorouter/internal/modelpicker"
 )
 
-func (s *Service) PickerPreferences(userID string) (modelpicker.Preferences, error) {
-	prefs := modelpicker.Preferences{Pinned: []string{}}
+// PickerPreferences reads what one person chose to see.
+func (s *Service) PickerPreferences(userID string) (PickerPrefs, error) {
+	prefs := PickerPrefs{Pinned: []string{}}
 	if s.Settings == nil {
 		return prefs, nil
 	}
-	raw, ok, err := s.Settings.UserSetting(userID, modelpicker.Setting)
+	raw, ok, err := s.Settings.UserSetting(userID, PickerSetting)
 	if err == nil && ok {
 		err = json.Unmarshal(raw, &prefs)
 	}
@@ -44,7 +44,7 @@ func (rt *Routes) pickerPreferences(w http.ResponseWriter, r *http.Request) {
 		rt.fail(w, r, invalid(validationIssue{"", "Expected showAll boolean and at most 256 pinned IDs"}))
 		return
 	}
-	prefs := modelpicker.Preferences{ShowAll: show, Pinned: []string{}}
+	prefs := PickerPrefs{ShowAll: show, Pinned: []string{}}
 	seen := map[string]bool{}
 	for _, v := range pins {
 		id, ok := v.(string)
@@ -61,21 +61,21 @@ func (rt *Routes) pickerPreferences(w http.ResponseWriter, r *http.Request) {
 		rt.fail(w, r, errors.New("picker preference store unavailable"))
 		return
 	}
-	if err = rt.Svc.Settings.SetUserSetting(userID, modelpicker.Setting, prefs); err != nil {
+	if err = rt.Svc.Settings.SetUserSetting(userID, PickerSetting, prefs); err != nil {
 		rt.fail(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, prefs)
 }
 
-func pickCatalog(entries []Entry, p modelpicker.Preferences) []Entry {
+func pickCatalog(entries []Entry, p PickerPrefs) []Entry {
 	allowed := make([]Entry, 0, len(entries))
 	for _, e := range entries {
 		if e.Enabled && e.AccountEnabled {
 			allowed = append(allowed, e)
 		}
 	}
-	return modelpicker.Select(allowed, p, func(e Entry) modelpicker.Candidate {
-		return modelpicker.Candidate{ID: e.ID, AccountID: e.AccountID, Canonical: e.CanonicalID, Available: e.Available, Peer: e.DefinitionID == "neorouter_peer", Free: e.IsFree, Plan: e.IsPlan}
+	return PickModels(allowed, p, func(e Entry) PickerCandidate {
+		return PickerCandidate{ID: e.ID, AccountID: e.AccountID, Canonical: e.CanonicalID, Available: e.Available, Peer: e.DefinitionID == "neorouter_peer", Free: e.IsFree, Plan: e.IsPlan}
 	})
 }

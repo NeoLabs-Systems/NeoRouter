@@ -2409,8 +2409,6 @@
   "freeModeLocked": "This API key only uses free models.",
   "freeModeLockedExplain": "This API key is set to \"Only free models\", so it always stays free. To allow paid models, pick another key or change this one under API keys.",
   "navProcessing": "Privacy & compression",
-  "processingTitle": "Privacy & compression",
-  "processingDescription": "What happens to every request before it leaves your server: hide private data from providers and make prompts smaller.",
   "privacyShield": "Privacy shield",
   "compressionTitle": "Compression",
   "privacyHiddenValues": "Values hidden",
@@ -2425,8 +2423,6 @@
     }
   },
   "privacyHowItWorks": "Private values are swapped for placeholders like [EMAIL_1] before a request leaves your server. The AI only ever sees the placeholder, and NeoRouter puts the real value back into its answer.",
-  "privacyEnable": "Hide private data",
-  "privacyEnableHint": "Applies to every API key and the Playground. Embeddings, image and video prompts and web searches only get the values set to \"Hide only\".",
   "privacyWhatToHide": "What to hide",
   "privacyModesHint": "\"Hide & restore\" puts the value back into the answer. \"Hide only\" keeps it hidden for good – best for passwords and card numbers.",
   "modeOff": "Off",
@@ -2495,8 +2491,6 @@
   "compressionRequests": "Compressed requests",
   "compressionLevel": "Level",
   "compressionLevelHint": "Smaller prompts are cheaper, faster and fit more models. Higher levels save more but drop older details.",
-  "levelOff": "Off",
-  "levelOffHint": "Requests are sent exactly as your app wrote them.",
   "levelLossless": "Lossless",
   "levelLosslessHint": "Removes extra whitespace, minifies JSON and drops duplicate blocks. The meaning never changes; code is left untouched.",
   "levelBalanced": "Balanced",
@@ -3774,9 +3768,7 @@
   "pickModelReasoning": "Thinks before answering",
   "done": "Done",
   "privacyModelTitle": "AI privacy filter",
-  "privacyModelHint": "OpenAI's open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Turning it on downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.",
-  "privacyModelEnable": "Let users turn on the AI privacy filter",
-  "privacyModelOff": "Off. Users can't use AI detection.",
+  "privacyModelHint": "OpenAI's open privacy filter runs on this server and finds names, addresses, account numbers and more that rules miss. No provider sees the text. Offering it downloads about 1 GB once; it loads when used and frees its memory (about 2 GB) after 15 minutes without requests.",
   "privacyModelDownloading": "Downloading … {percent} %",
   "@privacyModelDownloading": {
     "placeholders": {
@@ -4203,6 +4195,7 @@
   "extensionsAdminHint": "As an admin you also decide, in each extension, who on this server may use it.",
   "extensionsEmptyTitle": "No extensions here",
   "extensionsEmptyMessage": "This server offers no extensions right now. Ask your admin if you are missing one.",
+  "extensionCategoryRequests": "Your requests",
   "extensionCategoryServices": "Services",
   "extensionCategoryLocalModels": "Local models",
   "extensionOn": "On",
@@ -4524,5 +4517,15 @@
   "assistStartFailed": "Why did requests fail?",
   "assistStartFailedHint": "Errors grouped by cause",
   "festiveThemesTitle": "Festive themes",
-  "festiveThemesHint": "Show subtle seasonal effects during holidays and winter."
+  "festiveThemesHint": "Show subtle seasonal effects during holidays and winter.",
+  "extShieldSummary": "Hides private data such as email addresses, card numbers and passwords before a request leaves your server.",
+  "extCompressionSummary": "Makes prompts smaller before they are sent, so requests use fewer tokens.",
+  "extWeatherSummary": "Current weather and forecasts for your API keys and the Playground.",
+  "extWeatherConnect": "Weather services",
+  "extWeatherConnectHint": "Connect one to get answers. Open-Meteo needs no key.",
+  "extBenchmarksSummary": "Measured model performance, with two models side by side.",
+  "extBenchmarksOpen": "Open Benchmarks",
+  "extPrivacyFilterSummary": "Finds names, addresses and account numbers on this server, so the privacy shield can hide them too.",
+  "extPrivacyFilterUse": "Used by the privacy shield",
+  "extPrivacyFilterUseHint": "Turn on AI detection there."
 }

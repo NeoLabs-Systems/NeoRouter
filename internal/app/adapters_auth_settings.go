@@ -14,8 +14,8 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neorouter/internal/auth"
 	"github.com/NeoLabs-Systems/neorouter/internal/catalog"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
-	"github.com/NeoLabs-Systems/neorouter/internal/processing"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 	"github.com/NeoLabs-Systems/neorouter/internal/settings"
 	"github.com/NeoLabs-Systems/neorouter/internal/teams"
@@ -66,6 +66,7 @@ func (d *deps) accountDataSeams() *settings.AccountData {
 		d.recordTeamAudit(ctx, event)
 	}
 	account.LeavePool = d.Pools.Leave
+	account.ExtensionExports = func() []extensions.Export { return d.Extensions.Exports() }
 	if d.Registry != nil {
 		registry := d.Registry
 		account.ProviderLabel = func(definitionID string) string {
@@ -127,7 +128,7 @@ func insertTeamAudit(ctx context.Context, db interface {
 }
 
 // settingsSeams fills the settings page's cross-domain status blocks.
-func (d *deps) settingsSeams(svc *settings.Service, meta *catalog.Metadata, proc *processing.Service) {
+func (d *deps) settingsSeams(svc *settings.Service, meta *catalog.Metadata) {
 	svc.MetadataStatus = func() any {
 		status, err := meta.Status()
 		if err != nil {
@@ -142,13 +143,6 @@ func (d *deps) settingsSeams(svc *settings.Service, meta *catalog.Metadata, proc
 			value = *key
 		}
 		return meta.SetArtificialAnalysisKey(value)
-	}
-	svc.PrivacyModelStatus = func() any {
-		return proc.Privacy.Status(context.Background())
-	}
-	svc.SetPrivacyModelEnabled = func(ctx context.Context, enabled bool) error {
-		_, err := proc.Privacy.SetEnabled(ctx, enabled)
-		return err
 	}
 }
 

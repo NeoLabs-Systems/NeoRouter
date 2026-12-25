@@ -36,7 +36,6 @@ func (s *Service) Routes(mux *http.ServeMux) {
 type adminSettingsResponse struct {
 	RegistrationOpen bool `json:"registrationOpen"`
 	Metadata         any  `json:"metadata"`
-	PrivacyModel     any  `json:"privacyModel"`
 }
 
 func (s *Service) adminSettings(ctx context.Context) (adminSettingsResponse, error) {
@@ -48,9 +47,6 @@ func (s *Service) adminSettings(ctx context.Context) (adminSettingsResponse, err
 	out.RegistrationOpen = open
 	if s.MetadataStatus != nil {
 		out.Metadata = s.MetadataStatus()
-	}
-	if s.PrivacyModelStatus != nil {
-		out.PrivacyModel = s.PrivacyModelStatus()
 	}
 	return out, nil
 }
@@ -91,16 +87,6 @@ func (s *Service) handlePatchAdminSettings(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	if patch.privacyModel != nil {
-		if s.SetPrivacyModelEnabled == nil {
-			httpserver.WriteError(w, r, s.log(), errors.New("settings: SetPrivacyModelEnabled is not wired"))
-			return
-		}
-		if err := s.SetPrivacyModelEnabled(ctx, *patch.privacyModel); err != nil {
-			httpserver.WriteError(w, r, s.log(), err)
-			return
-		}
-	}
 	body, err := s.adminSettings(ctx)
 	if err != nil {
 		httpserver.WriteError(w, r, s.log(), err)
@@ -114,7 +100,6 @@ func (s *Service) handlePatchAdminSettings(w http.ResponseWriter, r *http.Reques
 type adminPatch struct {
 	registrationOpen      *bool
 	artificialAnalysisKey optionalString
-	privacyModel          *bool
 }
 
 // optionalString is a nullable field: set separates absent from null.
@@ -135,7 +120,6 @@ type validationDetails struct {
 //	z.object({
 //	  registrationOpen: z.boolean().optional(),
 //	  artificialAnalysisKey: z.string().max(512).nullable().optional(),
-//	  privacyModel: z.boolean().optional(),
 //	})
 //
 // The 400 body is VALIDATION_ERROR, the first issue as "field: message", and
@@ -200,13 +184,6 @@ func parseAdminPatch(raw json.RawMessage) (adminPatch, error) {
 			patch.artificialAnalysisKey.value = &value
 		default:
 			issue("artificialAnalysisKey", "Expected string, received "+jsonTypeName(rawField))
-		}
-	}
-	if rawField, present := fields["privacyModel"]; present {
-		if value, ok := readBool(rawField); ok {
-			patch.privacyModel = &value
-		} else {
-			issue("privacyModel", "Expected boolean, received "+jsonTypeName(rawField))
 		}
 	}
 	if firstMessage == "" {

@@ -176,7 +176,6 @@ func (m *Manager) switchOver(ctx context.Context, requested string) (serviceKind
 			return "", nil, err
 		}
 	}
-	m.refreshClaudeService(cfg.Paths, m.currentBinary())
 	m.Version = m.expectedVersion(cfg)
 	return serviceKind, link, nil
 }

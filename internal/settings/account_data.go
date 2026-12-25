@@ -10,6 +10,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
+	"github.com/NeoLabs-Systems/neorouter/internal/extensions"
 )
 
 // Format is the export document version.
@@ -66,6 +67,9 @@ type AccountData struct {
 	// ProviderLabel is the label of a provider definition; nil keeps the
 	// definition id.
 	ProviderLabel func(definitionID string) string
+	// ExtensionExports are the blocks the extensions add to the export; nil
+	// adds none.
+	ExtensionExports func() []extensions.Export
 }
 
 func (a *AccountData) log() *slog.Logger {
@@ -88,6 +92,29 @@ func isoMillis(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.
 // Exporter builds the account export: everything stored for this person,
 // without passwords, keys or other secrets, in the order of format 1.
 func (a *AccountData) Exporter() *account.Exporter {
+	sections := []account.Section{
+		section("profile", a.profile),
+		section("twoFactor", func(ctx context.Context, userID string) (ExportTwoFactor, error) {
+			enabled, err := a.twoFactorEnabled(ctx, userID)
+			return ExportTwoFactor{Enabled: enabled}, err
+		}),
+		section("settings", a.listSettings),
+		section("connections", a.listConnections),
+		section("routingGroups", a.routingGroups),
+		section("routingProfiles", a.listRoutingProfiles),
+		section("routerKeys", a.listRouterKeys),
+	}
+	if a.ExtensionExports != nil {
+		for _, export := range a.ExtensionExports() {
+			sections = append(sections, section(export.Key, export.Read))
+		}
+	}
+	sections = append(sections,
+		section("team", a.team),
+		section("pools", a.listPools),
+		section("requests", a.listRequests),
+		section("mediaJobs", a.listMediaJobs),
+	)
 	return &account.Exporter{
 		Format: account.JSON,
 		Filename: func(acc account.Account, now time.Time) string {
@@ -97,24 +124,8 @@ func (a *AccountData) Exporter() *account.Exporter {
 			return []account.Field{{Key: "format", Value: Format}, {Key: "kind", Value: exportKindAccount},
 				{Key: "exportedAt", Value: isoMillis(now)}}, nil
 		},
-		Sections: []account.Section{
-			section("profile", a.profile),
-			section("twoFactor", func(ctx context.Context, userID string) (ExportTwoFactor, error) {
-				enabled, err := a.twoFactorEnabled(ctx, userID)
-				return ExportTwoFactor{Enabled: enabled}, err
-			}),
-			section("settings", a.listSettings),
-			section("connections", a.listConnections),
-			section("routingGroups", a.routingGroups),
-			section("routingProfiles", a.listRoutingProfiles),
-			section("routerKeys", a.listRouterKeys),
-			section("mailboxes", a.listMailboxes),
-			section("team", a.team),
-			section("pools", a.listPools),
-			section("requests", a.listRequests),
-			section("mediaJobs", a.listMediaJobs),
-		},
-		Now: a.Now,
+		Sections: sections,
+		Now:      a.Now,
 	}
 }
 
