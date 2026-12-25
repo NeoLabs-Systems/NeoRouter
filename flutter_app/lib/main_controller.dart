@@ -13,7 +13,7 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 import 'src/router_api.dart';
 
-enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, team, settings, admin, benchmarks }
+enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, team, settings, admin, benchmarks, services, search, weather }
 
 /// Former pages that are extensions now, by their old name, so bookmarks and
 /// assistant links still land in the right panel.
@@ -37,7 +37,13 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
   AppPage.keys: 'keys.view',
   AppPage.routing: 'routing.view',
   AppPage.groups: 'routing.view',
+  AppPage.services: 'providers.view',
+  AppPage.search: 'providers.view',
+  AppPage.weather: 'providers.view',
 };
+
+/// Pages that exist only while an extension is on, by the extension's id.
+const Map<AppPage, String> extensionPages = <AppPage, String>{AppPage.benchmarks: 'benchmarks', AppPage.weather: 'weather'};
 
 /// Single root state object. Pages own their page-local data and talk to the
 /// API through [api]; the controller holds session, navigation and prefs.
@@ -143,8 +149,8 @@ class NeoRouterController extends ChangeNotifier {
   bool can(String permission) => !inSharedSpace || (team?.grantedToMe.contains(permission) ?? false);
 
   bool canOpen(AppPage target) {
-    // Benchmarks is a page only while its extension is on.
-    if (target == AppPage.benchmarks && extensions.loaded && !extensionActive('benchmarks')) return false;
+    final extension = extensionPages[target];
+    if (extension != null && extensions.loaded && !extensionActive(extension)) return false;
     if (!inSharedSpace) return true;
     if (target == AppPage.settings) return true;
     // The server lists only the extensions a member was given the rights to.

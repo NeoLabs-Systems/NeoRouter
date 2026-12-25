@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_models.dart';
+import 'main_services.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -146,8 +147,9 @@ class _RoutingScreenState extends State<RoutingScreen> {
     final custom = _profiles.where((item) => !item.preset).toList();
     final current = _profiles.where((item) => item.id == _selected).firstOrNull;
     return PageScaffold(
-      header: ScreenHeader(title: t.routingTitle, description: t.routingDescription),
+      header: ScreenHeader(title: t.navModels, description: t.routingDescription),
       children: <Widget>[
+        ?modelPageTabs(context, widget.controller, AppPage.routing),
         AsyncBody(
           loading: _loading,
           error: _error,

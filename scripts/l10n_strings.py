@@ -12,7 +12,7 @@ import sys
 S = {
   # common
   'appName': ('NeoRouter', 'NeoRouter'),
-  'brandTagline': ('INFERENCE ROUTER', 'INFERENZ-ROUTER'),
+  'brandTagline': ('AI ROUTER', 'KI-ROUTER'),
   'cancel': ('Cancel', 'Abbrechen'),
   'save': ('Save', 'Speichern'),
   'delete': ('Delete', 'Löschen'),
@@ -149,7 +149,7 @@ S = {
   # providers
   'providersEyebrow': ('Setup', 'Einrichtung'),
   'providersTitle': ('Connections', 'Verbindungen'),
-  'providersDescription': ('The AI providers NeoRouter can use. Keys are checked when you add them and stored encrypted.', 'Die KI-Anbieter, die NeoRouter nutzen darf. Keys werden beim Hinzufügen geprüft und verschlüsselt gespeichert.'),
+  'providersDescription': ('Connect a provider once. NeoRouter checks the key, stores it encrypted and uses it for everything the provider offers.', 'Verbinden Sie einen Anbieter einmal. NeoRouter prüft den Key, speichert ihn verschlüsselt und nutzt ihn für alles, was der Anbieter bietet.'),
   'addProvider': ('Add connection', 'Verbindung hinzufügen'),
   'chooseProvider': ('Add a connection', 'Verbindung hinzufügen'),
   'searchProviders': ('Search providers…', 'Provider suchen…'),
@@ -327,7 +327,6 @@ S = {
 
   # routing
   'routingEyebrow': ('Auto router', 'Auto-Router'),
-  'routingTitle': ('Smart routing', 'Smart Routing'),
   'routingDescription': ('When an app asks for "auto", NeoRouter picks the model for each request. Choose what matters most to you.', 'Fragt eine App nach „auto“, wählt NeoRouter für jede Anfrage das Modell. Bestimmen Sie, was Ihnen am wichtigsten ist.'),
   'presetBalanced': ('Balanced', 'Ausgewogen'),
   'presetFast': ('Fastest', 'Am schnellsten'),
@@ -918,7 +917,6 @@ S = {
   'chartTypical': ('Typical', 'Typisch'),
   'chartSlowest': ('Slowest 5 %', 'Langsamste 5 %'),
   'topModelsTitle': ('Most used models', 'Meistgenutzte Modelle'),
-  'keySectionModels': ('Models', 'Modelle'),
   'keySectionRouting': ('Routing', 'Routing'),
   'proxyCheckNow': ('Check all now', 'Jetzt alle prüfen'),
   'proxyLastCheck': ('Checked {ago} · {ok} of {count} working · every hour', 'Geprüft {ago} · {ok} von {count} funktionieren · stündlich'),
@@ -1097,7 +1095,6 @@ S = {
   'systemPromptHint': ('Optional: how the assistant should behave, e.g. "Answer briefly and in German."', 'Optional: wie sich der Assistent verhalten soll, z. B. „Antworten Sie kurz und auf Deutsch.“'),
   'thinking': ('Thinking…', 'Denkt nach…'),
   'enterToSend': ('Enter to send · Shift+Enter for a new line', 'Enter zum Senden · Shift+Enter für neue Zeile'),
-  'groupModels': ('Models', 'Modelle'),
   'groupAccess': ('Access', 'Zugang'),
   'capComingSoonTitle': ('{kind} – coming soon', '{kind} – kommt bald'),
   'capRouter': ('Other routers', 'Andere Router'),
@@ -1643,7 +1640,6 @@ S = {
   'connectedAppsHint': ('Apps that signed in with NeoRouter. Revoke one to disconnect it.', 'Apps, die sich mit NeoRouter angemeldet haben. Widerrufen Sie eine, um sie zu trennen.'),
   'connectedVia': ('Connected · {host}', 'Verbunden · {host}'),
   'connectedApp': ('Connected app', 'Verbundene App'),
-  'keyKindsTitle': ('Kinds of models', 'Arten von Modellen'),
   'keyKindsHint': ('Switch off what this key should never use, e.g. text models for a voice app.', 'Schalten Sie aus, was dieser Key nie nutzen soll, z. B. Textmodelle für eine Sprach-App.'),
   'keyKindsNone': ('Pick at least one kind.', 'Wählen Sie mindestens eine Art.'),
   'pickModelAllKinds': ('All kinds', 'Alle Arten'),
@@ -1981,7 +1977,7 @@ S = {
   'extensionsEmptyTitle': ('No extensions here', 'Keine Erweiterungen'),
   'extensionsEmptyMessage': ('This server offers no extensions right now. Ask your admin if you are missing one.', 'Dieser Server bietet gerade keine Erweiterungen an. Fragen Sie Ihren Admin, wenn Ihnen eine fehlt.'),
   'extensionCategoryRequests': ('Your requests', 'Ihre Anfragen'),
-  'extensionCategoryServices': ('Services', 'Dienste'),
+  'extensionCategoryServices': ('Features', 'Funktionen'),
   'extensionCategoryLocalModels': ('Local models', 'Lokale Modelle'),
   'extensionOn': ('On', 'An'),
   'extensionTurnOn': ('Turn on', 'Einschalten'),
@@ -2188,6 +2184,29 @@ S = {
   # seasonal themes
   'festiveThemesTitle': ('Festive themes', 'Festliche Themen'),
   'festiveThemesHint': ('Show subtle seasonal effects during holidays and winter.', 'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.'),
+
+  # services: what NeoRouter routes, as the menu groups it
+  'navServices': ('Services', 'Dienste'),
+  'navAllServices': ('All services', 'Alle Dienste'),
+  'servicesDescription': ('Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.', 'Alles, was NeoRouter für Sie weiterleiten kann. Es wählt für jede Anfrage den besten Anbieter und wechselt, wenn einer ausfällt.'),
+  'serviceModelsHint': ('Chat, images, speech, video and embeddings', 'Chat, Bilder, Sprache, Video und Embeddings'),
+  'serviceSearchHint': ('Finds current pages for you and your models', 'Findet aktuelle Seiten für Sie und Ihre Modelle'),
+  'serviceWeatherHint': ('Current weather and forecasts for any place', 'Aktuelles Wetter und Vorhersagen für jeden Ort'),
+  'serviceTwoProviders': ('{first} and {second}', '{first} und {second}'),
+  'serviceMoreProviders': ('{first}, {second} and {count} more', '{first}, {second} und {count} weitere'),
+  'serviceNoProvider': ('Nothing connected yet', 'Noch nichts verbunden'),
+  'serviceReady': ('Ready', 'Bereit'),
+  'serviceModelsCount': ('{total} models, {free} free', '{total} Modelle, {free} gratis'),
+  'serviceProblems': ('Connections to check: {count}', 'Zu prüfende Verbindungen: {count}'),
+  'serviceFilterHint': ('Search…', 'Suchen…'),
+  'modelsTabAll': ('All models', 'Alle Modelle'),
+  'connectionsAddAnother': ('Add another', 'Weitere hinzufügen'),
+  'connectionsSeeAll': ('See all providers', 'Alle Anbieter ansehen'),
+  'connectionsConnectNamed': ('Connect {name}', '{name} verbinden'),
+  'connectionsNoneHere': ('Nothing connected here yet.', 'Hier ist noch nichts verbunden.'),
+  'keyUseTitle': ('What this key may use', 'Was dieser Key nutzen darf'),
+  'keyCostTitle': ('What it may cost', 'Was er kosten darf'),
+  'keyCostHint': ('Counts for everything this key uses, not only models.', 'Gilt für alles, was dieser Key nutzt, nicht nur für Modelle.'),
 
   # extensions: shield, compression, weather, benchmarks, privacy filter
   'extShieldSummary': ('Hides private data such as email addresses, card numbers and passwords before a request leaves your server.', 'Verbirgt private Daten wie E-Mail-Adressen, Kartennummern und Passwörter, bevor eine Anfrage Ihren Server verlässt.'),

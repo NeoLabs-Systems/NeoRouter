@@ -11,6 +11,7 @@ import 'main_controller.dart';
 import 'main_dashboard.dart';
 import 'main_pool.dart';
 import 'main_privacy.dart';
+import 'main_services.dart';
 import 'main_shared.dart';
 import 'main_slot_plans.dart';
 import 'provider_traffic_limits.dart';
@@ -50,6 +51,8 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   List<ProviderDefinition> _definitions = <ProviderDefinition>[];
   final Set<String> _busy = <String>{};
   bool _loading = true;
+  // Only the connections of one service; null shows all.
+  ServiceInfo? _service;
   int _loadSequence = 0;
   String? _error;
   late _ProvidersTab _tab = widget.controller.savedTab('providers', _ProvidersTab.values, _ProvidersTab.connected);
@@ -79,16 +82,7 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
     _pendingAddProvider = null;
     if (!widget.controller.can('providers.manage')) return;
     final definition = _definitions.where((item) => item.id == definitionId).firstOrNull;
-    if (definition == null) return;
-    final added = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _ProviderForm(controller: widget.controller, definition: definition),
-    );
-    if (added != null && mounted) {
-      showSnack(context, added);
-      await _load();
-    }
+    if (definition != null) await _connect(definition);
   }
 
   // Scrolls to the connection, marks it for a moment and, when its key was
@@ -159,6 +153,7 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   List<List<ProviderAccount>> _groups() {
     final groups = <String, List<ProviderAccount>>{};
     for (final account in _accounts) {
+      if (_service != null && serviceOf(account.category) != _service) continue;
       groups.putIfAbsent(account.providerKey, () => <ProviderAccount>[]).add(account);
     }
     return groups.values.toList();
@@ -185,16 +180,26 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
     onAction: (action) => _action(account, action),
   );
 
+  // Weather services are offered while the Weather extension is on.
+  List<ProviderDefinition> get _offered => _definitions.where((item) => item.category != 'weather' || widget.controller.extensionActive('weather')).toList();
+
+  /// A few providers that are not connected yet, the free ones first.
+  List<ProviderDefinition> _suggestions() {
+    final connected = <String>{for (final account in _accounts) account.definitionId};
+    final open = _offered.where((item) => !connected.contains(item.id) && !const <String>['local', 'custom', 'pool'].contains(item.category) && (_service == null || serviceOf(item.category) == _service));
+    return _galleryOrder(open).take(5).toList();
+  }
+
   Future<void> _add() async {
     final definition = await showDialog<ProviderDefinition>(
       context: context,
-      builder: (_) => _ProviderGallery(
-        // Weather services are offered while the Weather extension is on.
-        definitions: _definitions.where((item) => item.category != 'weather' || widget.controller.extensionActive('weather')).toList(),
-        connected: <String>{for (final account in _accounts) account.definitionId},
-      ),
+      builder: (_) => _ProviderGallery(definitions: _offered, connected: <String>{for (final account in _accounts) account.definitionId}),
     );
-    if (definition == null || !mounted) return;
+    if (definition != null) await _connect(definition);
+  }
+
+  Future<void> _connect(ProviderDefinition definition) async {
+    if (!mounted) return;
     final added = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -209,16 +214,7 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   // A second key for the same provider: NeoRouter spreads requests over both.
   Future<void> _addAnother(ProviderAccount account) async {
     final definition = _definitions.where((item) => item.id == account.definitionId).firstOrNull;
-    if (definition == null) return;
-    final added = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _ProviderForm(controller: widget.controller, definition: definition),
-    );
-    if (added != null && mounted) {
-      showSnack(context, added);
-      await _load();
-    }
+    if (definition != null) await _connect(definition);
   }
 
   Future<void> _edit(ProviderAccount account) async {
@@ -303,6 +299,10 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
     final canManage = controller.can('providers.manage');
     // The limits tab reads usage, which a team member may not be allowed to see.
     final showLimits = controller.can('activity.view');
+    final onLimits = _tab == _ProvidersTab.limits && _accounts.isNotEmpty && showLimits;
+    final services = kServices.where((item) => controller.canOpen(item.page)).toList();
+    final groups = _groups();
+    final suggestions = canManage && !_loading ? _suggestions() : const <ProviderDefinition>[];
     return PageScaffold(
       header: ScreenHeader(
         title: t.providersTitle,
@@ -322,9 +322,23 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
               setState(() => _tab = value);
             },
           ),
-        if (_tab == _ProvidersTab.limits && _accounts.isNotEmpty && showLimits)
+        if (onLimits)
           _LimitsView(controller: widget.controller)
-        else
+        else ...<Widget>[
+          if (_accounts.isNotEmpty && services.length > 1)
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                for (final service in <ServiceInfo?>[null, ...services])
+                  ChoiceChip(
+                    label: Text(service?.label(t) ?? t.galleryFilterAll),
+                    selected: _service == service,
+                    side: BorderSide(color: _service == service ? neoRouterPaletteOf(context).textMuted : neoRouterPaletteOf(context).borderStrong),
+                    onSelected: (_) => setState(() => _service = service),
+                  ),
+              ],
+            ),
           AsyncBody(
             loading: _loading,
             error: _error,
@@ -338,10 +352,12 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
                       action: canManage ? FilledButton.icon(onPressed: _definitions.isEmpty ? null : _add, icon: const Icon(Icons.add_rounded, size: 18), label: Text(t.addProvider)) : null,
                     ),
                   )
+                : groups.isEmpty
+                ? InlineHint(message: t.connectionsNoneHere)
                 : SettingsCardList(
                     children: <Widget>[
                       // Several accounts with one provider show as that one provider.
-                      for (final group in _groups())
+                      for (final group in groups)
                         if (group.length == 1)
                           _row(group.first, canManage)
                         else
@@ -368,7 +384,53 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
                     ],
                   ),
           ),
+          if (suggestions.isNotEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                SettingsHeading(
+                  title: t.connectionsAddAnother,
+                  trailing: TextButton(onPressed: _add, child: Text(t.connectionsSeeAll)),
+                ),
+                SettingsCardList(children: <Widget>[for (final definition in suggestions) _SuggestionRow(definition: definition, onConnect: () => _connect(definition))]),
+              ],
+            ),
+        ],
       ],
+    );
+  }
+}
+
+/// A provider that is not connected yet: what it is, what it costs, one button.
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.definition, required this.onConnect});
+
+  final ProviderDefinition definition;
+  final VoidCallback onConnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
+    final (cost, _, _) = providerCostTag(t, definition);
+    return ListRow(
+      leading: ProviderAvatar(label: definition.label, size: 38),
+      title: definition.label,
+      subtitle: definition.description,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (MediaQuery.sizeOf(context).width >= 700) ...<Widget>[Text(cost, style: TextStyle(fontSize: 13, color: palette.textSoft)), const SizedBox(width: 16)],
+          Semantics(
+            label: t.connectionsConnectNamed(definition.label),
+            excludeSemantics: true,
+            button: true,
+            onTap: onConnect,
+            child: OutlinedButton(onPressed: onConnect, child: Text(t.checkAndAdd)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -490,7 +552,7 @@ class _ProviderGroupState extends State<_ProviderGroup> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      '· ${t.homeModelsLine('$models', '$free')}',
+                                      '· ${_offers(t, first, models, free)}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(fontSize: 13, color: palette.textMuted),
@@ -556,7 +618,13 @@ class _ProviderGroupState extends State<_ProviderGroup> {
   }
 }
 
-/// One connection: who, how many models, whether it is free and working.
+/// What a connection serves: its models, or the one service it is there for.
+String _offers(AppL10n t, ProviderAccount account, int models, int free) {
+  final service = serviceOf(account.category);
+  return service == kModelsService ? t.homeModelsLine('$models', '$free') : service.label(t);
+}
+
+/// One connection: who, what it serves, whether it is free and working.
 class _AccountRow extends StatelessWidget {
   const _AccountRow({
     required this.account,
@@ -620,7 +688,7 @@ class _AccountRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     <String>[
-                      t.homeModelsLine('${account.modelCount}', '${account.freeModelCount}'),
+                      _offers(t, account, account.modelCount, account.freeModelCount),
                       billing,
                       if (showCreator) createdByLabel(t, account.createdBy),
                     ].join(' · '),
@@ -745,6 +813,12 @@ PopupMenuItem<T> _menuItem<T>(T value, IconData icon, String label, {Color? dest
   _ => (t.costTagPayg, PillTone.neutral, Icons.payments_outlined),
 };
 
+/// Providers by category, the free ones first, then by name.
+List<ProviderDefinition> _galleryOrder(Iterable<ProviderDefinition> definitions) {
+  int rank(ProviderDefinition item) => _categoryOrder.contains(item.category) ? _categoryOrder.indexOf(item.category) : _categoryOrder.length;
+  return definitions.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+}
+
 enum _GalleryFilter { all, free, plans, payg, tools, own }
 
 /// Picking a provider: a search, a few filters and tiles that say at a glance
@@ -786,14 +860,10 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
     final query = _query.toLowerCase();
-    final matches = widget.definitions
-        .where((item) => query.isEmpty || item.label.toLowerCase().contains(query) || item.id.contains(query) || item.description.toLowerCase().contains(query))
-        .where(_passes)
-        .toList();
-    final order = <String, int>{for (var i = 0; i < _categoryOrder.length; i++) _categoryOrder[i]: i};
-    matches.sort(
-      (a, b) =>
-          (order[a.category] ?? 99).compareTo(order[b.category] ?? 99) != 0 ? (order[a.category] ?? 99).compareTo(order[b.category] ?? 99) : a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+    final matches = _galleryOrder(
+      widget.definitions
+          .where((item) => query.isEmpty || item.label.toLowerCase().contains(query) || item.id.contains(query) || item.description.toLowerCase().contains(query))
+          .where(_passes),
     );
     return DialogFrame(
       title: t.chooseProvider,

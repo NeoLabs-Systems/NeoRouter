@@ -10,6 +10,7 @@ import 'extensions/app_extension.dart';
 import 'main_model_selection.dart';
 import 'main_key_expiry.dart';
 import 'main_routing.dart';
+import 'main_services.dart';
 import 'main_shared.dart';
 import 'main_pool.dart';
 import 'main_privacy.dart';
@@ -46,6 +47,9 @@ class _KeysScreenState extends State<KeysScreen> {
   bool _loading = true;
   String? _error;
   bool _showRevoked = false;
+  // The key form takes the page's place while a key is created or edited.
+  bool _editing = false;
+  RouterKey? _editedKey;
   bool _showExpired = false;
   Timer? _expiryRefresh;
 
@@ -79,12 +83,13 @@ class _KeysScreenState extends State<KeysScreen> {
     }
   }
 
-  Future<void> _open([RouterKey? key]) async {
-    final created = await showDialog<({RouterKey key, String secret})>(
-      context: context,
-      builder: (_) => _KeyForm(controller: widget.controller, profiles: _profiles, existing: key),
-    );
-    if (!mounted) return;
+  void _open([RouterKey? key]) => setState(() {
+    _editing = true;
+    _editedKey = key;
+  });
+
+  Future<void> _closeForm([({RouterKey key, String secret})? created]) async {
+    setState(() => _editing = false);
     await _load();
     if (created != null && mounted) await _showSecret(created.secret, created.key.expiresAt);
   }
@@ -161,6 +166,7 @@ class _KeysScreenState extends State<KeysScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_editing) return _KeyForm(controller: widget.controller, profiles: _profiles, existing: _editedKey, onClose: _closeForm);
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
     final active = _keys.where((key) => !key.revoked && !key.expired && !key.isConnectedApp).toList();
@@ -486,12 +492,17 @@ class _PriorityPicker extends StatelessWidget {
   }
 }
 
+/// Everything about one key on its own page: what it may use, what it may
+/// cost, and how its requests are routed.
 class _KeyForm extends StatefulWidget {
-  const _KeyForm({required this.controller, required this.profiles, this.existing});
+  const _KeyForm({required this.controller, required this.profiles, required this.onClose, this.existing});
 
   final NeoRouterController controller;
   final List<RoutingProfile> profiles;
   final RouterKey? existing;
+
+  /// Back to the list, with the new key and its secret after creating one.
+  final void Function([({RouterKey key, String secret})? created]) onClose;
 
   @override
   State<_KeyForm> createState() => _KeyFormState();
@@ -559,6 +570,17 @@ class _KeyFormState extends State<_KeyForm> {
     _kinds = next;
   });
 
+  List<String> _kindsOf(ServiceInfo service) => _available.where((kind) => serviceOf(kind) == service).toList();
+
+  // Until the kinds are known (or when none is connected) nothing is narrowed.
+  bool _serviceOn(ServiceInfo service) => _available.isEmpty || _kindsOf(service).any(_kindOn);
+
+  void _toggleService(ServiceInfo service, bool on) => setState(() {
+    final next = <String>{...(_kinds ?? _available.toSet())}..removeWhere((kind) => serviceOf(kind) == service);
+    if (on) next.addAll(_kindsOf(service));
+    _kinds = next;
+  });
+
   // What gets saved: kind entries when kinds are narrowed or models chosen
   // (so a chosen chat model leaves other kinds open), then models and routings.
   List<String> _allowedList() {
@@ -596,10 +618,7 @@ class _KeyFormState extends State<_KeyForm> {
         controller: widget.controller,
         initial: widget.existing?.access[extension.id],
         onChanged: (value) => _access[extension.id] = value,
-        openSetup: () {
-          Navigator.of(context).pop();
-          widget.controller.openExtension(extension.id);
-        },
+        openSetup: () => widget.controller.openExtension(extension.id),
       );
 
   Future<void> _submit() async {
@@ -664,252 +683,256 @@ class _KeyFormState extends State<_KeyForm> {
     try {
       if (widget.existing != null) {
         await widget.controller.api.updateKey(widget.existing!.id, body);
-        if (mounted) Navigator.of(context).pop();
+        if (mounted) widget.onClose();
       } else {
         final created = await widget.controller.api.createKey(body);
-        if (mounted) Navigator.of(context).pop(created);
+        if (mounted) widget.onClose(created);
       }
     } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Which models, search engines and routings the key is limited to.
+  Widget _entriesField(AppL10n t) => ModelSelectionField(
+    controller: widget.controller,
+    value: _allowed,
+    onChanged: (value) => setState(() => _allowed = value),
+    routes: _routes(t),
+    capabilities: _available.where(_kindOn).toList(),
+  );
+
+  /// One service: a switch when there is more than one to choose from and,
+  /// under Models, which kinds and which models.
+  Widget _serviceRow(BuildContext context, ServiceInfo service, {required bool canSwitch}) {
     final t = AppL10n.of(context);
-    final palette = neoRouterPaletteOf(context);
-    final kinds = _available.length > 1
-        ? Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final kind in _available)
-                FilterChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(capabilityInfo(kind).icon, size: 15, color: _kindOn(kind) ? palette.accent : palette.textMuted),
-                  label: Text(capabilityInfo(kind).label(t), style: TextStyle(color: _kindOn(kind) ? palette.text : palette.textMuted)),
-                  selected: _kindOn(kind),
-                  showCheckmark: false,
-                  selectedColor: palette.accentSoft,
-                  side: BorderSide(color: _kindOn(kind) ? palette.accent.withValues(alpha: 0.6) : palette.border),
-                  onSelected: (value) => _toggleKind(kind, value),
-                ),
-            ],
-          )
-        : null;
-    return Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 760),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 12, 8),
-              child: Row(
-                children: <Widget>[
-                  Expanded(child: Text(widget.existing == null ? t.createKey : t.editKey, style: sectionTitleStyle(palette).copyWith(fontSize: 18))),
-                  IconButton(tooltip: t.cancel, onPressed: _saving ? null : () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded)),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    TextField(
-                      controller: _name,
-                      autofocus: widget.existing == null,
-                      decoration: InputDecoration(labelText: t.keyName, hintText: t.keyNameHint),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    KeyExpiryField(
-                      value: _expiresAt,
-                      wasExpired: widget.existing?.expired ?? false,
-                      enabled: !_saving,
-                      onChanged: (value) => setState(() {
-                        _expiresAt = value;
-                        _expiryChanged = true;
-                        _error = null;
-                      }),
-                    ),
-                    _FormSection(
-                      title: t.keySectionModels,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          KeyAccessFields(
-                            free: _free,
-                            plan: _plan,
-                            paid: _paid,
-                            budget: _budget,
-                            period: _period,
-                            tokens: _tokens,
-                            maxPrice: _maxPrice,
-                            tokenPeriod: _tokenPeriod,
-                            minPrivacy: _minPrivacy,
-                            onMinPrivacy: (value) => setState(() => _minPrivacy = value),
-                            censorship: CensorshipRangeFields(
-                              min: _minCensorship,
-                              max: _maxCensorship,
-                              onMin: (value) => setState(() => _minCensorship = value),
-                              onMax: (value) => setState(() => _maxCensorship = value),
-                            ),
-                            onFree: (value) => setState(() => _free = value),
-                            onPlan: (value) => setState(() => _plan = value),
-                            onPaid: (value) => setState(() => _paid = value),
-                            onPeriod: (value) => setState(() => _period = value),
-                            onTokenPeriod: (value) => setState(() => _tokenPeriod = value),
-                            pool: _pool,
-                            onPool: widget.controller.inPool ? (value) => setState(() => _pool = value) : null,
-                            kinds: kinds,
-                          ),
-                          if (_kinds != null && _kinds!.isEmpty) ...<Widget>[const SizedBox(height: AppSpacing.xs), InlineError(message: t.keyKindsNone)],
-                          const SizedBox(height: AppSpacing.md),
-                          ModelSelectionField(
-                            controller: widget.controller,
-                            value: _allowed,
-                            onChanged: (value) => setState(() => _allowed = value),
-                            routes: _routes(t),
-                            capabilities: _available.where(_kindOn).toList(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _FormSection(
-                      title: t.keySectionRouting,
-                      trailing: TextButton.icon(
-                        onPressed: () => setState(() => _advanced = !_advanced),
-                        icon: Icon(_advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18),
-                        label: Text(t.advancedOptions),
-                      ),
-                      child: !_advanced
-                          ? const SizedBox.shrink()
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: <Widget>[
-                                _FormSection(
-                                  title: t.trafficLimitsTitle,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(t.keyTrafficLimitsHint),
-                                      const SizedBox(height: AppSpacing.sm),
-                                      _LimitRow(label: t.keyRateLimit, controller: _rpm, unit: t.keyRequestsPerMinute),
-                                      _LimitRow(label: t.limitConcurrent, controller: _concurrent, unit: ''),
-                                    ],
-                                  ),
-                                ),
-                                Row(
-                                  children: <Widget>[
-                                    Expanded(
-                                      child: DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        initialValue: widget.profiles.any((item) => item.id == _profile) ? _profile : 'balanced',
-                                        decoration: InputDecoration(labelText: t.defaultProfile),
-                                        items: <DropdownMenuItem<String>>[
-                                          for (final profile in widget.profiles)
-                                            DropdownMenuItem<String>(
-                                              value: profile.id,
-                                              child: Text(profile.id == 'balanced' ? t.presetBalancedDefault : profileLabel(t, profile), overflow: TextOverflow.ellipsis),
-                                            ),
-                                        ],
-                                        onChanged: (value) => setState(() => _profile = value ?? _profile),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    Expanded(
-                                      child: DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        initialValue: _routingGroup,
-                                        decoration: InputDecoration(labelText: t.routingGroupDefault),
-                                        items: <DropdownMenuItem<String>>[
-                                          DropdownMenuItem(
-                                            value: '',
-                                            child: Text(t.routingGroupNoKeyDefault, overflow: TextOverflow.ellipsis),
-                                          ),
-                                          if (_routingGroup.isNotEmpty && !_groups.any((group) => group['name'] == _routingGroup)) DropdownMenuItem(value: _routingGroup, child: Text(_routingGroup)),
-                                          for (final group in _groups)
-                                            DropdownMenuItem(
-                                              value: group['name'] as String,
-                                              child: Text('${group['name']}', overflow: TextOverflow.ellipsis),
-                                            ),
-                                        ],
-                                        onChanged: (value) => setState(() => _routingGroup = value ?? ''),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                    ),
-                    // Extensions that are on and let keys hold rights bring their own section.
-                    for (final (extension, info) in activeExtensions(widget.controller))
-                      if (extension.keyAccess(_accessScope(extension)) case final section? when info.keyAccess)
-                        _FormSection(title: extension.keySectionTitle(t) ?? extension.title(t), child: section),
-                    if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.md), InlineError(message: _error!)],
-                  ],
-                ),
-              ),
-            ),
-            Divider(height: 1, color: palette.border),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(t.cancel)),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilledButton(onPressed: _saving ? null : _submit, child: Text(widget.existing == null ? t.createKey : t.save)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A titled block of the key form, separated by space and a thin rule.
-class _FormSection extends StatelessWidget {
-  const _FormSection({required this.title, required this.child, this.trailing});
-  final String title;
-  final Widget child;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRouterPaletteOf(context);
+    final kinds = _kindsOf(service);
+    final on = _serviceOn(service);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Divider(height: 1, color: palette.border),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  title.toUpperCase(),
-                  style: TextStyle(fontSize: 11.5, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: palette.textMuted),
-                ),
-              ),
-              ?trailing,
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          child,
+          if (canSwitch) _ToggleRow(title: service.label(t), hint: service.hint(t), value: on, onChanged: (value) => _toggleService(service, value)),
+          if (service == kModelsService && on) ...<Widget>[
+            if (kinds.length > 1) ...<Widget>[const SizedBox(height: AppSpacing.xs), _kindChips(context, kinds), const SizedBox(height: AppSpacing.md)],
+            const SizedBox(height: AppSpacing.xs),
+            _entriesField(t),
+            const SizedBox(height: AppSpacing.xs),
+          ],
         ],
       ),
     );
   }
+
+  Widget _kindChips(BuildContext context, List<String> kinds) {
+    final t = AppL10n.of(context);
+    final palette = neoRouterPaletteOf(context);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: <Widget>[
+        for (final kind in kinds)
+          FilterChip(
+            visualDensity: VisualDensity.compact,
+            avatar: Icon(capabilityInfo(kind).icon, size: 15, color: _kindOn(kind) ? palette.accent : palette.textMuted),
+            label: Text(capabilityInfo(kind).label(t), style: TextStyle(color: _kindOn(kind) ? palette.text : palette.textMuted)),
+            selected: _kindOn(kind),
+            showCheckmark: false,
+            selectedColor: palette.accentSoft,
+            side: BorderSide(color: _kindOn(kind) ? palette.accent.withValues(alpha: 0.6) : palette.border),
+            onSelected: (value) => _toggleKind(kind, value),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppL10n.of(context);
+    final services = _available.isEmpty ? const <ServiceInfo>[kModelsService] : kServices.where((service) => _kindsOf(service).isNotEmpty).toList();
+    return PageScaffold(
+      maxWidth: 760,
+      gap: AppSpacing.md,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          TextButton.icon(
+            onPressed: _saving ? null : widget.onClose,
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+            label: Text(t.keysTitle),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          ScreenHeader(title: widget.existing?.name ?? t.createKey, description: ''),
+        ],
+      ),
+      children: <Widget>[
+        TextField(
+          controller: _name,
+          autofocus: widget.existing == null,
+          decoration: InputDecoration(labelText: t.keyName, hintText: t.keyNameHint),
+        ),
+        KeyExpiryField(
+          value: _expiresAt,
+          wasExpired: widget.existing?.expired ?? false,
+          enabled: !_saving,
+          onChanged: (value) => setState(() {
+            _expiresAt = value;
+            _expiryChanged = true;
+            _error = null;
+          }),
+        ),
+        _FormSection(
+          title: t.keyUseTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SettingsCardList(
+                children: <Widget>[
+                  for (final service in services) _serviceRow(context, service, canSwitch: services.length > 1),
+                  // Without models the choice still narrows the services that are on.
+                  if (!_serviceOn(kModelsService)) Padding(padding: const EdgeInsets.fromLTRB(20, AppSpacing.md, 20, AppSpacing.md), child: _entriesField(t)),
+                ],
+              ),
+              if (_kinds != null && _kinds!.isEmpty) ...<Widget>[const SizedBox(height: AppSpacing.xs), InlineError(message: t.keyKindsNone)],
+            ],
+          ),
+        ),
+        // Extensions that are on and let keys hold rights bring their own section.
+        for (final (extension, info) in activeExtensions(widget.controller))
+          if (extension.keyAccess(_accessScope(extension)) case final section? when info.keyAccess)
+            _FormSection(title: extension.keySectionTitle(t) ?? extension.title(t), child: AppCard(child: section)),
+        _FormSection(
+          title: t.keyCostTitle,
+          description: t.keyCostHint,
+          child: AppCard(
+            child: KeyAccessFields(
+              free: _free,
+              plan: _plan,
+              paid: _paid,
+              budget: _budget,
+              period: _period,
+              tokens: _tokens,
+              maxPrice: _maxPrice,
+              tokenPeriod: _tokenPeriod,
+              minPrivacy: _minPrivacy,
+              onMinPrivacy: (value) => setState(() => _minPrivacy = value),
+              censorship: CensorshipRangeFields(
+                min: _minCensorship,
+                max: _maxCensorship,
+                onMin: (value) => setState(() => _minCensorship = value),
+                onMax: (value) => setState(() => _maxCensorship = value),
+              ),
+              onFree: (value) => setState(() => _free = value),
+              onPlan: (value) => setState(() => _plan = value),
+              onPaid: (value) => setState(() => _paid = value),
+              onPeriod: (value) => setState(() => _period = value),
+              onTokenPeriod: (value) => setState(() => _tokenPeriod = value),
+              pool: _pool,
+              onPool: widget.controller.inPool ? (value) => setState(() => _pool = value) : null,
+            ),
+          ),
+        ),
+        _FormSection(
+          title: t.keySectionRouting,
+          trailing: TextButton.icon(
+            onPressed: () => setState(() => _advanced = !_advanced),
+            icon: Icon(_advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18),
+            label: Text(t.advancedOptions),
+          ),
+          child: !_advanced
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _FormSection(
+                      title: t.trafficLimitsTitle,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(t.keyTrafficLimitsHint),
+                          const SizedBox(height: AppSpacing.sm),
+                          _LimitRow(label: t.keyRateLimit, controller: _rpm, unit: t.keyRequestsPerMinute),
+                          _LimitRow(label: t.limitConcurrent, controller: _concurrent, unit: ''),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: widget.profiles.any((item) => item.id == _profile) ? _profile : 'balanced',
+                            decoration: InputDecoration(labelText: t.defaultProfile),
+                            items: <DropdownMenuItem<String>>[
+                              for (final profile in widget.profiles)
+                                DropdownMenuItem<String>(
+                                  value: profile.id,
+                                  child: Text(profile.id == 'balanced' ? t.presetBalancedDefault : profileLabel(t, profile), overflow: TextOverflow.ellipsis),
+                                ),
+                            ],
+                            onChanged: (value) => setState(() => _profile = value ?? _profile),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: _routingGroup,
+                            decoration: InputDecoration(labelText: t.routingGroupDefault),
+                            items: <DropdownMenuItem<String>>[
+                              DropdownMenuItem(
+                                value: '',
+                                child: Text(t.routingGroupNoKeyDefault, overflow: TextOverflow.ellipsis),
+                              ),
+                              if (_routingGroup.isNotEmpty && !_groups.any((group) => group['name'] == _routingGroup)) DropdownMenuItem(value: _routingGroup, child: Text(_routingGroup)),
+                              for (final group in _groups)
+                                DropdownMenuItem(
+                                  value: group['name'] as String,
+                                  child: Text('${group['name']}', overflow: TextOverflow.ellipsis),
+                                ),
+                            ],
+                            onChanged: (value) => setState(() => _routingGroup = value ?? ''),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+        if (_error != null) InlineError(message: _error!),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            TextButton(onPressed: _saving ? null : widget.onClose, child: Text(t.cancel)),
+            const SizedBox(width: AppSpacing.sm),
+            FilledButton(onPressed: _saving ? null : _submit, child: Text(widget.existing == null ? t.createKey : t.save)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A titled block of the key form.
+class _FormSection extends StatelessWidget {
+  const _FormSection({required this.title, required this.child, this.description, this.trailing});
+  final String title;
+  final String? description;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.xs),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[SettingsHeading(title: title, description: description, trailing: trailing), child],
+    ),
+  );
 }
 
 /// Title, one muted line of help, and a switch on the right.
@@ -988,11 +1011,7 @@ class KeyAccessFields extends StatelessWidget {
     required this.onTokenPeriod,
     this.pool = false,
     this.onPool,
-    this.kinds,
   });
-
-  /// Optional chips narrowing which kinds of model (chat, images, …) the key may use.
-  final Widget? kinds;
 
   final bool free;
   final bool plan;
@@ -1038,7 +1057,6 @@ class KeyAccessFields extends StatelessWidget {
             onChanged: free ? onPool : null,
             trailing: IconButton(tooltip: t.poolInfoTooltip, icon: const Icon(Icons.info_outline_rounded, size: 18), onPressed: () => showPoolTrustInfo(context)),
           ),
-        if (kinds != null) ...<Widget>[const SizedBox(height: AppSpacing.md), Text(t.keyKindsTitle, style: label), const SizedBox(height: AppSpacing.xs), kinds!],
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: <Widget>[

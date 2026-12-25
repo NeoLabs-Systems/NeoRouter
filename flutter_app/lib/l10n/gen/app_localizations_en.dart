@@ -12,7 +12,7 @@ class AppL10nEn extends AppL10n {
   String get appName => 'NeoRouter';
 
   @override
-  String get brandTagline => 'INFERENCE ROUTER';
+  String get brandTagline => 'AI ROUTER';
 
   @override
   String get cancel => 'Cancel';
@@ -439,7 +439,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get providersDescription =>
-      'The AI providers NeoRouter can use. Keys are checked when you add them and stored encrypted.';
+      'Connect a provider once. NeoRouter checks the key, stores it encrypted and uses it for everything the provider offers.';
 
   @override
   String get addProvider => 'Add connection';
@@ -1020,9 +1020,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get routingEyebrow => 'Auto router';
-
-  @override
-  String get routingTitle => 'Smart routing';
 
   @override
   String get routingDescription =>
@@ -3038,9 +3035,6 @@ class AppL10nEn extends AppL10n {
   String get topModelsTitle => 'Most used models';
 
   @override
-  String get keySectionModels => 'Models';
-
-  @override
   String get keySectionRouting => 'Routing';
 
   @override
@@ -3672,9 +3666,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get enterToSend => 'Enter to send · Shift+Enter for a new line';
-
-  @override
-  String get groupModels => 'Models';
 
   @override
   String get groupAccess => 'Access';
@@ -5524,9 +5515,6 @@ class AppL10nEn extends AppL10n {
   String get connectedApp => 'Connected app';
 
   @override
-  String get keyKindsTitle => 'Kinds of models';
-
-  @override
   String get keyKindsHint =>
       'Switch off what this key should never use, e.g. text models for a voice app.';
 
@@ -6646,7 +6634,7 @@ class AppL10nEn extends AppL10n {
   String get extensionCategoryRequests => 'Your requests';
 
   @override
-  String get extensionCategoryServices => 'Services';
+  String get extensionCategoryServices => 'Features';
 
   @override
   String get extensionCategoryLocalModels => 'Local models';
@@ -7307,6 +7295,82 @@ class AppL10nEn extends AppL10n {
   @override
   String get festiveThemesHint =>
       'Show subtle seasonal effects during holidays and winter.';
+
+  @override
+  String get navServices => 'Services';
+
+  @override
+  String get navAllServices => 'All services';
+
+  @override
+  String get servicesDescription =>
+      'Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.';
+
+  @override
+  String get serviceModelsHint => 'Chat, images, speech, video and embeddings';
+
+  @override
+  String get serviceSearchHint => 'Finds current pages for you and your models';
+
+  @override
+  String get serviceWeatherHint =>
+      'Current weather and forecasts for any place';
+
+  @override
+  String serviceTwoProviders(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String serviceMoreProviders(String first, String second, String count) {
+    return '$first, $second and $count more';
+  }
+
+  @override
+  String get serviceNoProvider => 'Nothing connected yet';
+
+  @override
+  String get serviceReady => 'Ready';
+
+  @override
+  String serviceModelsCount(String total, String free) {
+    return '$total models, $free free';
+  }
+
+  @override
+  String serviceProblems(String count) {
+    return 'Connections to check: $count';
+  }
+
+  @override
+  String get serviceFilterHint => 'Search…';
+
+  @override
+  String get modelsTabAll => 'All models';
+
+  @override
+  String get connectionsAddAnother => 'Add another';
+
+  @override
+  String get connectionsSeeAll => 'See all providers';
+
+  @override
+  String connectionsConnectNamed(String name) {
+    return 'Connect $name';
+  }
+
+  @override
+  String get connectionsNoneHere => 'Nothing connected here yet.';
+
+  @override
+  String get keyUseTitle => 'What this key may use';
+
+  @override
+  String get keyCostTitle => 'What it may cost';
+
+  @override
+  String get keyCostHint =>
+      'Counts for everything this key uses, not only models.';
 
   @override
   String get extShieldSummary =>

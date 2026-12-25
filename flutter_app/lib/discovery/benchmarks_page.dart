@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../main_controller.dart';
+import '../main_services.dart';
 import '../main_shared.dart';
 import '../main_theme.dart';
 import '../src/capabilities.dart';
@@ -125,8 +126,8 @@ class _BenchmarksScreenState extends State<BenchmarksScreen> {
                 _selected.first.capability == model.capability));
     return PageScaffold(
       header: ScreenHeader(
-        title: t.discoveryBenchmarks,
-        description: '',
+        title: t.navModels,
+        description: t.extBenchmarksSummary,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -147,6 +148,7 @@ class _BenchmarksScreenState extends State<BenchmarksScreen> {
         ),
       ),
       children: [
+        ?modelPageTabs(context, widget.controller, AppPage.benchmarks),
         Wrap(
           spacing: 10,
           runSpacing: 10,

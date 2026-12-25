@@ -774,11 +774,12 @@ class AsyncBody extends StatelessWidget {
 
 /// Scrollable page frame: header plus content, centered at a readable width.
 class PageScaffold extends StatelessWidget {
-  const PageScaffold({super.key, required this.header, required this.children, this.gap = 20});
+  const PageScaffold({super.key, required this.header, required this.children, this.gap = 20, this.maxWidth = kContentMaxWidth});
 
   final Widget header;
   final List<Widget> children;
   final double gap;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -787,7 +788,7 @@ class PageScaffold extends StatelessWidget {
       children: <Widget>[
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[

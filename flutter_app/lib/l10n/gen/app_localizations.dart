@@ -106,7 +106,7 @@ abstract class AppL10n {
   /// No description provided for @brandTagline.
   ///
   /// In en, this message translates to:
-  /// **'INFERENCE ROUTER'**
+  /// **'AI ROUTER'**
   String get brandTagline;
 
   /// No description provided for @cancel.
@@ -880,7 +880,7 @@ abstract class AppL10n {
   /// No description provided for @providersDescription.
   ///
   /// In en, this message translates to:
-  /// **'The AI providers NeoRouter can use. Keys are checked when you add them and stored encrypted.'**
+  /// **'Connect a provider once. NeoRouter checks the key, stores it encrypted and uses it for everything the provider offers.'**
   String get providersDescription;
 
   /// No description provided for @addProvider.
@@ -1908,12 +1908,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Auto router'**
   String get routingEyebrow;
-
-  /// No description provided for @routingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart routing'**
-  String get routingTitle;
 
   /// No description provided for @routingDescription.
   ///
@@ -5347,12 +5341,6 @@ abstract class AppL10n {
   /// **'Most used models'**
   String get topModelsTitle;
 
-  /// No description provided for @keySectionModels.
-  ///
-  /// In en, this message translates to:
-  /// **'Models'**
-  String get keySectionModels;
-
   /// No description provided for @keySectionRouting.
   ///
   /// In en, this message translates to:
@@ -6420,12 +6408,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Enter to send · Shift+Enter for a new line'**
   String get enterToSend;
-
-  /// No description provided for @groupModels.
-  ///
-  /// In en, this message translates to:
-  /// **'Models'**
-  String get groupModels;
 
   /// No description provided for @groupAccess.
   ///
@@ -9613,12 +9595,6 @@ abstract class AppL10n {
   /// **'Connected app'**
   String get connectedApp;
 
-  /// No description provided for @keyKindsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Kinds of models'**
-  String get keyKindsTitle;
-
   /// No description provided for @keyKindsHint.
   ///
   /// In en, this message translates to:
@@ -11566,7 +11542,7 @@ abstract class AppL10n {
   /// No description provided for @extensionCategoryServices.
   ///
   /// In en, this message translates to:
-  /// **'Services'**
+  /// **'Features'**
   String get extensionCategoryServices;
 
   /// No description provided for @extensionCategoryLocalModels.
@@ -12762,6 +12738,132 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Show subtle seasonal effects during holidays and winter.'**
   String get festiveThemesHint;
+
+  /// No description provided for @navServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get navServices;
+
+  /// No description provided for @navAllServices.
+  ///
+  /// In en, this message translates to:
+  /// **'All services'**
+  String get navAllServices;
+
+  /// No description provided for @servicesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.'**
+  String get servicesDescription;
+
+  /// No description provided for @serviceModelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat, images, speech, video and embeddings'**
+  String get serviceModelsHint;
+
+  /// No description provided for @serviceSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds current pages for you and your models'**
+  String get serviceSearchHint;
+
+  /// No description provided for @serviceWeatherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Current weather and forecasts for any place'**
+  String get serviceWeatherHint;
+
+  /// No description provided for @serviceTwoProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String serviceTwoProviders(String first, String second);
+
+  /// No description provided for @serviceMoreProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {count} more'**
+  String serviceMoreProviders(String first, String second, String count);
+
+  /// No description provided for @serviceNoProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing connected yet'**
+  String get serviceNoProvider;
+
+  /// No description provided for @serviceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get serviceReady;
+
+  /// No description provided for @serviceModelsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} models, {free} free'**
+  String serviceModelsCount(String total, String free);
+
+  /// No description provided for @serviceProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections to check: {count}'**
+  String serviceProblems(String count);
+
+  /// No description provided for @serviceFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search…'**
+  String get serviceFilterHint;
+
+  /// No description provided for @modelsTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All models'**
+  String get modelsTabAll;
+
+  /// No description provided for @connectionsAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another'**
+  String get connectionsAddAnother;
+
+  /// No description provided for @connectionsSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all providers'**
+  String get connectionsSeeAll;
+
+  /// No description provided for @connectionsConnectNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectionsConnectNamed(String name);
+
+  /// No description provided for @connectionsNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing connected here yet.'**
+  String get connectionsNoneHere;
+
+  /// No description provided for @keyUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What this key may use'**
+  String get keyUseTitle;
+
+  /// No description provided for @keyCostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What it may cost'**
+  String get keyCostTitle;
+
+  /// No description provided for @keyCostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts for everything this key uses, not only models.'**
+  String get keyCostHint;
 
   /// No description provided for @extShieldSummary.
   ///

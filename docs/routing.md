@@ -10,7 +10,7 @@
 
 ## Routing groups
 
-Create a named group on **Routing → Routing groups**. Select accounts (all their
+Create a named group on **Models → Routing groups**. Select accounts (all their
 models) and/or model patterns (matched against `provider-slug/model-id`). Members
 are combined as a union. A group can set a routing style, minimum intelligence and
 a fallback group. Names are stable routing identifiers; fallback cycles are rejected.

@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "appName": "NeoRouter",
-  "brandTagline": "INFERENCE ROUTER",
+  "brandTagline": "AI ROUTER",
   "cancel": "Cancel",
   "save": "Save",
   "delete": "Delete",
@@ -206,7 +206,7 @@
   "homeRetried": "Retried",
   "providersEyebrow": "Setup",
   "providersTitle": "Connections",
-  "providersDescription": "The AI providers NeoRouter can use. Keys are checked when you add them and stored encrypted.",
+  "providersDescription": "Connect a provider once. NeoRouter checks the key, stores it encrypted and uses it for everything the provider offers.",
   "addProvider": "Add connection",
   "chooseProvider": "Add a connection",
   "searchProviders": "Search providers…",
@@ -564,7 +564,6 @@
     }
   },
   "routingEyebrow": "Auto router",
-  "routingTitle": "Smart routing",
   "routingDescription": "When an app asks for \"auto\", NeoRouter picks the model for each request. Choose what matters most to you.",
   "presetBalanced": "Balanced",
   "presetFast": "Fastest",
@@ -1940,7 +1939,6 @@
   "chartTypical": "Typical",
   "chartSlowest": "Slowest 5 %",
   "topModelsTitle": "Most used models",
-  "keySectionModels": "Models",
   "keySectionRouting": "Routing",
   "proxyCheckNow": "Check all now",
   "proxyLastCheck": "Checked {ago} · {ok} of {count} working · every hour",
@@ -2374,7 +2372,6 @@
   "systemPromptHint": "Optional: how the assistant should behave, e.g. \"Answer briefly and in German.\"",
   "thinking": "Thinking…",
   "enterToSend": "Enter to send · Shift+Enter for a new line",
-  "groupModels": "Models",
   "groupAccess": "Access",
   "capComingSoonTitle": "{kind} – coming soon",
   "@capComingSoonTitle": {
@@ -3540,7 +3537,6 @@
     }
   },
   "connectedApp": "Connected app",
-  "keyKindsTitle": "Kinds of models",
   "keyKindsHint": "Switch off what this key should never use, e.g. text models for a voice app.",
   "keyKindsNone": "Pick at least one kind.",
   "pickModelAllKinds": "All kinds",
@@ -4196,7 +4192,7 @@
   "extensionsEmptyTitle": "No extensions here",
   "extensionsEmptyMessage": "This server offers no extensions right now. Ask your admin if you are missing one.",
   "extensionCategoryRequests": "Your requests",
-  "extensionCategoryServices": "Services",
+  "extensionCategoryServices": "Features",
   "extensionCategoryLocalModels": "Local models",
   "extensionOn": "On",
   "extensionTurnOn": "Turn on",
@@ -4518,6 +4514,74 @@
   "assistStartFailedHint": "Errors grouped by cause",
   "festiveThemesTitle": "Festive themes",
   "festiveThemesHint": "Show subtle seasonal effects during holidays and winter.",
+  "navServices": "Services",
+  "navAllServices": "All services",
+  "servicesDescription": "Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.",
+  "serviceModelsHint": "Chat, images, speech, video and embeddings",
+  "serviceSearchHint": "Finds current pages for you and your models",
+  "serviceWeatherHint": "Current weather and forecasts for any place",
+  "serviceTwoProviders": "{first} and {second}",
+  "@serviceTwoProviders": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceMoreProviders": "{first}, {second} and {count} more",
+  "@serviceMoreProviders": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceNoProvider": "Nothing connected yet",
+  "serviceReady": "Ready",
+  "serviceModelsCount": "{total} models, {free} free",
+  "@serviceModelsCount": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceProblems": "Connections to check: {count}",
+  "@serviceProblems": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceFilterHint": "Search…",
+  "modelsTabAll": "All models",
+  "connectionsAddAnother": "Add another",
+  "connectionsSeeAll": "See all providers",
+  "connectionsConnectNamed": "Connect {name}",
+  "@connectionsConnectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionsNoneHere": "Nothing connected here yet.",
+  "keyUseTitle": "What this key may use",
+  "keyCostTitle": "What it may cost",
+  "keyCostHint": "Counts for everything this key uses, not only models.",
   "extShieldSummary": "Hides private data such as email addresses, card numbers and passwords before a request leaves your server.",
   "extCompressionSummary": "Makes prompts smaller before they are sent, so requests use fewer tokens.",
   "extWeatherSummary": "Current weather and forecasts for your API keys and the Playground.",

@@ -12,7 +12,7 @@ class AppL10nDe extends AppL10n {
   String get appName => 'NeoRouter';
 
   @override
-  String get brandTagline => 'INFERENZ-ROUTER';
+  String get brandTagline => 'KI-ROUTER';
 
   @override
   String get cancel => 'Abbrechen';
@@ -441,7 +441,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get providersDescription =>
-      'Die KI-Anbieter, die NeoRouter nutzen darf. Keys werden beim Hinzufügen geprüft und verschlüsselt gespeichert.';
+      'Verbinden Sie einen Anbieter einmal. NeoRouter prüft den Key, speichert ihn verschlüsselt und nutzt ihn für alles, was der Anbieter bietet.';
 
   @override
   String get addProvider => 'Verbindung hinzufügen';
@@ -1028,9 +1028,6 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get routingEyebrow => 'Auto-Router';
-
-  @override
-  String get routingTitle => 'Smart Routing';
 
   @override
   String get routingDescription =>
@@ -3067,9 +3064,6 @@ class AppL10nDe extends AppL10n {
   String get topModelsTitle => 'Meistgenutzte Modelle';
 
   @override
-  String get keySectionModels => 'Modelle';
-
-  @override
   String get keySectionRouting => 'Routing';
 
   @override
@@ -3705,9 +3699,6 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get enterToSend => 'Enter zum Senden · Shift+Enter für neue Zeile';
-
-  @override
-  String get groupModels => 'Modelle';
 
   @override
   String get groupAccess => 'Zugang';
@@ -5562,9 +5553,6 @@ class AppL10nDe extends AppL10n {
   String get connectedApp => 'Verbundene App';
 
   @override
-  String get keyKindsTitle => 'Arten von Modellen';
-
-  @override
   String get keyKindsHint =>
       'Schalten Sie aus, was dieser Key nie nutzen soll, z. B. Textmodelle für eine Sprach-App.';
 
@@ -6701,7 +6689,7 @@ class AppL10nDe extends AppL10n {
   String get extensionCategoryRequests => 'Ihre Anfragen';
 
   @override
-  String get extensionCategoryServices => 'Dienste';
+  String get extensionCategoryServices => 'Funktionen';
 
   @override
   String get extensionCategoryLocalModels => 'Lokale Modelle';
@@ -7370,6 +7358,83 @@ class AppL10nDe extends AppL10n {
   @override
   String get festiveThemesHint =>
       'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.';
+
+  @override
+  String get navServices => 'Dienste';
+
+  @override
+  String get navAllServices => 'Alle Dienste';
+
+  @override
+  String get servicesDescription =>
+      'Alles, was NeoRouter für Sie weiterleiten kann. Es wählt für jede Anfrage den besten Anbieter und wechselt, wenn einer ausfällt.';
+
+  @override
+  String get serviceModelsHint => 'Chat, Bilder, Sprache, Video und Embeddings';
+
+  @override
+  String get serviceSearchHint =>
+      'Findet aktuelle Seiten für Sie und Ihre Modelle';
+
+  @override
+  String get serviceWeatherHint =>
+      'Aktuelles Wetter und Vorhersagen für jeden Ort';
+
+  @override
+  String serviceTwoProviders(String first, String second) {
+    return '$first und $second';
+  }
+
+  @override
+  String serviceMoreProviders(String first, String second, String count) {
+    return '$first, $second und $count weitere';
+  }
+
+  @override
+  String get serviceNoProvider => 'Noch nichts verbunden';
+
+  @override
+  String get serviceReady => 'Bereit';
+
+  @override
+  String serviceModelsCount(String total, String free) {
+    return '$total Modelle, $free gratis';
+  }
+
+  @override
+  String serviceProblems(String count) {
+    return 'Zu prüfende Verbindungen: $count';
+  }
+
+  @override
+  String get serviceFilterHint => 'Suchen…';
+
+  @override
+  String get modelsTabAll => 'Alle Modelle';
+
+  @override
+  String get connectionsAddAnother => 'Weitere hinzufügen';
+
+  @override
+  String get connectionsSeeAll => 'Alle Anbieter ansehen';
+
+  @override
+  String connectionsConnectNamed(String name) {
+    return '$name verbinden';
+  }
+
+  @override
+  String get connectionsNoneHere => 'Hier ist noch nichts verbunden.';
+
+  @override
+  String get keyUseTitle => 'Was dieser Key nutzen darf';
+
+  @override
+  String get keyCostTitle => 'Was er kosten darf';
+
+  @override
+  String get keyCostHint =>
+      'Gilt für alles, was dieser Key nutzt, nicht nur für Modelle.';
 
   @override
   String get extShieldSummary =>

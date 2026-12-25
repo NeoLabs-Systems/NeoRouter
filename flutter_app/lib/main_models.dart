@@ -7,6 +7,7 @@ import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_privacy.dart';
 import 'main_censorship.dart';
+import 'main_services.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -90,10 +91,13 @@ String modelPriceLabel(AppL10n t, CatalogModel model) {
   return t.pricePerMillion(formatPricePerMillion(model.priceIn), formatPricePerMillion(model.priceOut));
 }
 
+/// What the connections offer for one service: all kinds of models, or the
+/// search engines or weather services on their own page.
 class ModelsScreen extends StatefulWidget {
-  const ModelsScreen({super.key, required this.controller});
+  const ModelsScreen({super.key, required this.controller, this.service = kModelsService});
 
   final NeoRouterController controller;
+  final ServiceInfo service;
 
   @override
   State<ModelsScreen> createState() => _ModelsScreenState();
@@ -101,7 +105,7 @@ class ModelsScreen extends StatefulWidget {
 
 class _ModelsScreenState extends State<ModelsScreen> {
   List<CapabilitySummary> _capabilities = <CapabilitySummary>[];
-  String _capability = 'chat';
+  late String _capability = widget.service == kModelsService ? 'chat' : widget.service.id;
   List<CatalogModel> _models = <CatalogModel>[];
   int _loadGeneration = 0;
   bool _loading = true;
@@ -215,11 +219,15 @@ class _ModelsScreenState extends State<ModelsScreen> {
     final providers = providerNames.keys.toList()..sort((a, b) => providerNames[a]!.toLowerCase().compareTo(providerNames[b]!.toLowerCase()));
     final visible = _rows(_visible.toList());
     final current = _capabilities.where((item) => item.id == _capability).firstOrNull;
+    final service = widget.service;
+    final onModels = service == kModelsService;
+    final kinds = _capabilities.where((item) => serviceOf(item.id) == service).toList();
     return PageScaffold(
       header: ScreenHeader(
-        title: t.modelsTitle,
-        description: t.modelsDescription,
-        trailing: PopupMenuButton<String>(
+        title: service.label(t),
+        description: onModels ? t.modelsDescription : capabilityInfo(service.id).description(t),
+        // These switch every model of a connection, so they stay with Models.
+        trailing: !onModels ? null : PopupMenuButton<String>(
           tooltip: t.moreActions,
           icon: const Icon(Icons.more_horiz_rounded),
           onSelected: (value) => switch (value) {
@@ -235,21 +243,43 @@ class _ModelsScreenState extends State<ModelsScreen> {
         ),
       ),
       children: <Widget>[
-        if (_capabilities.length > 1)
-          PageTabs<String>(
-            tabs: <({String value, String label, int? count})>[
-              for (final item in _capabilities)
-                (
-                  value: item.id,
-                  label: item.routable || item.id == 'router' ? item.info.label(t) : '${item.info.label(t)} · ${t.capSoon}',
-                  count: item.routable ? item.total : null,
+        if (onModels) ?modelPageTabs(context, widget.controller, AppPage.models),
+        if (kinds.length > 1)
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: <Widget>[
+              for (final item in kinds)
+                ChoiceChip(
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(item.info.label(t)),
+                      if (item.routable || item.id != 'router') ...<Widget>[
+                        const SizedBox(width: 6),
+                        Text(item.routable ? '${item.total}' : t.capSoon, style: TextStyle(color: palette.textMuted, fontSize: 12.5)),
+                      ],
+                    ],
+                  ),
+                  selected: _capability == item.id,
+                  side: BorderSide(color: _capability == item.id ? palette.textMuted : palette.borderStrong),
+                  onSelected: (_) => _selectCapability(item.id),
                 ),
             ],
-            selected: _capability,
-            onChanged: _selectCapability,
           ),
         if (current != null && !current.routable)
           _ComingSoon(capability: current, models: _models, loading: _loading)
+        else if (!onModels && !_loading && _error == null && _models.isEmpty)
+          AppCard(
+            child: EmptyState(
+              icon: service.icon,
+              title: t.pgNotSetUpTitle(service.label(t)),
+              message: service.hint(t),
+              action: widget.controller.can('providers.manage')
+                  ? FilledButton(onPressed: () => widget.controller.go(AppPage.providers), child: Text(t.pgAddProvider))
+                  : null,
+            ),
+          )
         else ...<Widget>[
           Wrap(
             spacing: AppSpacing.sm,
@@ -259,7 +289,7 @@ class _ModelsScreenState extends State<ModelsScreen> {
               SizedBox(
                 width: 300,
                 child: TextField(
-                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded, size: 20), hintText: t.searchModels),
+                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded, size: 20), hintText: onModels ? t.searchModels : t.serviceFilterHint),
                   onChanged: (value) => setState(() {
                     _query = value;
                     _shown = _pageSize;
@@ -325,7 +355,7 @@ class _ModelsScreenState extends State<ModelsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       if (pooled) ...<Widget>[InlineHint(message: t.modelsPoolHint), const SizedBox(height: AppSpacing.md)],
-                      Padding(
+                      if (onModels) Padding(
                         padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
                         child: Text(t.modelsShown('${visible.length}'), style: TextStyle(color: palette.textMuted, fontSize: 12.5)),
                       ),

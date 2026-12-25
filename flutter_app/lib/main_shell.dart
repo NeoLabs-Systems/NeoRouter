@@ -12,10 +12,12 @@ import 'main_dashboard.dart';
 import 'main_keys.dart';
 import 'main_extensions.dart';
 import 'main_models.dart';
+import 'main_navigation.dart';
 import 'main_playground.dart';
 import 'main_providers.dart';
 import 'main_routing.dart';
 import 'main_routing_groups.dart';
+import 'main_services.dart';
 import 'main_connect_apps.dart';
 import 'main_settings.dart';
 import 'main_team.dart';
@@ -24,61 +26,6 @@ import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/models.dart';
-
-class NavItem {
-  const NavItem(this.page, this.label, this.icon);
-
-  final AppPage page;
-  final String label;
-  final IconData icon;
-}
-
-/// A sidebar group as in NeoAgent and NeoRecall: one button with an icon;
-/// groups with several pages expand into a sub-navigation.
-class NavGroup {
-  const NavGroup(this.label, this.icon, this.items);
-
-  final String label;
-  final IconData icon;
-  final List<NavItem> items;
-
-  bool contains(AppPage page) => items.any((item) => item.page == page);
-}
-
-List<NavGroup> navigationGroups(BuildContext context, NeoRouterController controller) {
-  final t = AppL10n.of(context);
-  final groups = <NavGroup>[
-    NavGroup(t.groupOverview, Icons.space_dashboard_outlined, <NavItem>[
-      NavItem(AppPage.home, t.navHome, Icons.space_dashboard_outlined),
-      NavItem(AppPage.activity, t.navActivity, Icons.insights_outlined),
-      NavItem(AppPage.benchmarks, t.discoveryBenchmarks, Icons.query_stats_outlined),
-      NavItem(AppPage.playground, t.navPlayground, Icons.forum_outlined),
-    ]),
-    NavGroup(t.groupModels, Icons.hub_outlined, <NavItem>[
-      NavItem(AppPage.models, t.navModels, Icons.view_list_outlined),
-      NavItem(AppPage.providers, t.navProviders, Icons.hub_outlined),
-    ]),
-    NavGroup(t.groupAccess, Icons.alt_route_outlined, <NavItem>[
-      NavItem(AppPage.routing, t.navRouting, Icons.alt_route_outlined),
-      NavItem(AppPage.groups, t.navGroups, Icons.workspaces_outline),
-      NavItem(AppPage.keys, t.navKeys, Icons.key_outlined),
-      NavItem(AppPage.team, t.navTeam, Icons.hub_outlined),
-    ]),
-    NavGroup(t.navExtensions, Icons.extension_outlined, <NavItem>[
-      NavItem(AppPage.extensions, t.navExtensions, Icons.extension_outlined),
-    ]),
-    if (controller.user?.isAdmin == true)
-      NavGroup(t.navAdmin, Icons.admin_panel_settings_outlined, <NavItem>[
-        NavItem(AppPage.admin, t.navAdmin, Icons.admin_panel_settings_outlined),
-      ]),
-  ];
-  // In someone else's space only the pages the owner shared stay visible.
-  return <NavGroup>[
-    for (final group in groups)
-      if (group.items.any((item) => controller.canOpen(item.page)))
-        NavGroup(group.label, group.icon, group.items.where((item) => controller.canOpen(item.page)).toList()),
-  ];
-}
 
 class NeoRouterShell extends StatefulWidget {
   const NeoRouterShell({super.key, required this.controller});
@@ -163,7 +110,9 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
         AppPage.playground => PlaygroundScreen(controller: controller),
         AppPage.activity => ActivityScreen(controller: controller),
         AppPage.benchmarks => BenchmarksScreen(controller: controller),
+        AppPage.services => ServicesScreen(controller: controller),
         AppPage.models => ModelsScreen(controller: controller),
+        AppPage.search || AppPage.weather => ModelsScreen(controller: controller, service: servicePage(page)),
         AppPage.providers => ProvidersScreen(controller: controller),
         AppPage.keys => KeysScreen(controller: controller),
         AppPage.extensions => ExtensionsScreen(controller: controller),
@@ -198,33 +147,23 @@ class _Sidebar extends StatelessWidget {
     final items = <Widget>[];
     final libraryPalette = neoLabsPaletteOf(context);
     for (final group in groups) {
-      final parent = group.items.first;
       final hasChildren = group.items.length > 1;
-      final open = expanded == group.label;
+      final open = hasChildren && expanded == group.label;
+      // A closed group stands in for the page that is open inside it.
+      final active = !open && group.contains(controller.page);
       items.add(NeoSidebarButton(
         label: group.label,
         icon: group.icon,
         iconSize: 18,
-        active: controller.page == parent.page,
-        trailing: hasChildren
-            ? Icon(open ? Icons.expand_less : Icons.expand_more, size: 16, color: controller.page == parent.page ? palette.textSoft : palette.textMuted)
-            : null,
-        onTap: hasChildren ? () => onToggle(group.label) : () => go(parent.page),
+        active: active,
+        trailing: hasChildren ? Icon(open ? Icons.expand_less : Icons.expand_more, size: 16, color: active ? palette.textSoft : palette.textMuted) : null,
+        onTap: hasChildren ? () => onToggle(group.label) : () => go(group.items.first.page),
         palette: libraryPalette,
       ));
-      if (hasChildren && open) {
+      if (open) {
         items.add(_SidebarSubnav(
           children: <Widget>[
-            for (final item in group.items)
-              NeoSidebarButton(
-                label: item.label,
-                icon: item.icon,
-                compact: true,
-                iconSize: 16,
-                active: controller.page == item.page,
-                onTap: () => go(item.page),
-                palette: libraryPalette,
-              ),
+            for (final item in group.items) _SidebarSubItem(label: item.label, active: item.contains(controller.page), onTap: () => go(item.page)),
           ],
         ));
       }
@@ -418,12 +357,52 @@ class _SidebarSubnav extends StatelessWidget {
   final List<Widget> children;
 
   @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(20, 0, 0, 6),
+    padding: const EdgeInsets.only(left: 10),
+    decoration: BoxDecoration(border: Border(left: BorderSide(color: neoRouterPaletteOf(context).borderStrong))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
+}
+
+/// One page of an expanded group: its name alone, washed in gold while open.
+class _SidebarSubItem extends StatelessWidget {
+  const _SidebarSubItem({required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 2, 0, 2),
-      padding: const EdgeInsets.only(left: 12),
-      decoration: BoxDecoration(border: Border(left: BorderSide(color: neoRouterPaletteOf(context).border))),
-      child: Column(children: children),
+    final palette = neoRouterPaletteOf(context);
+    final radius = BorderRadius.circular(12);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Semantics(
+        button: true,
+        selected: active,
+        child: Material(
+          color: active ? palette.accentSoft : Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            hoverColor: palette.surfaceRaised,
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.geist(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: -0.1, color: active ? palette.text : palette.textSoft),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

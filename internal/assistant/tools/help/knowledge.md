@@ -70,14 +70,14 @@ If a provider fails, times out, rate-limits or returns unusable output (includin
 The header X-NeoRouter-Trail lists every model tried; more than one means a fallback happened. Rate limits and errors earn cooldowns, and a failing connection rests for a while.
 
 ## Custom routing styles
-Routing → Styles: create your own style and set how much quality, speed, reliability and cost count, which kinds of models to prefer (free, plan, paid, with "if needed" kinds only stepping in when preferred ones cannot answer), and limits such as minimum intelligence, maximum output price, maximum time to first token, and included or excluded providers and models.
+Services → Models → Smart routing: create your own style and set how much quality, speed, reliability and cost count, which kinds of models to prefer (free, plan, paid, with "if needed" kinds only stepping in when preferred ones cannot answer), and limits such as minimum intelligence, maximum output price, maximum time to first token, and included or excluded providers and models.
 Use a style by asking for auto:<style name> or by choosing it as a key's routing style.
 
 ## Routing preview
-Routing has a preview: enter a sample prompt and see which models a style would choose right now. Nothing is sent to a provider.
+Smart routing has a preview: enter a sample prompt and see which models a style would choose right now. Nothing is sent to a provider.
 
 ## Routing groups
-A routing group is a named set of connections and/or model patterns (e.g. groq/*) that requests are routed within. A group can set a routing style, a minimum intelligence, a fallback group, a preferred connection ("Use first"), a separate group for subagent requests, whether per-use charges are allowed, and whether other connections may be tried as a last resort.
+A routing group (Services → Models → Routing groups) is a named set of connections and/or model patterns (e.g. groq/*) that requests are routed within. A group can set a routing style, a minimum intelligence, a fallback group, a preferred connection ("Use first"), a separate group for subagent requests, whether per-use charges are allowed, and whether other connections may be tried as a last resort.
 Use a group with the model name pool:<name>, the header X-NeoRouter-Group: <name>, or as a key's default routing group. Names use lowercase letters, digits, - and _ and cannot be changed later.
 Routing groups are different from pools (sharing with other people).
 
@@ -143,7 +143,7 @@ Either way, apps using it stop working; create a new key for them.
 The in-app assistant runs on its own key, "NeoRouter assistant", created automatically. By default it may use free and plan models only, so it never spends money unless you allow paid models on it. You can change its settings, but not revoke, delete or give it an expiry date.
 
 ## Providers and connections
-Providers page: add a provider by pasting its API key. NeoRouter checks the key, stores it encrypted, imports all models and keeps them in sync. You can connect the same provider several times (e.g. two Groq keys); requests are spread by allowance left and learned limits.
+Connections page: add a provider by pasting its API key. NeoRouter checks the key, stores it encrypted, imports all models and keeps them in sync. You can connect the same provider several times (e.g. two Groq keys); requests are spread by allowance left and learned limits.
 Some providers connect by signing in instead: OpenRouter (one click), ChatGPT plans and Nous Portal (enter a code shown by NeoRouter).
 Categories: free tiers, paid APIs, aggregators, prepaid plans, local runtimes, custom endpoints, search engines and weather services.
 
@@ -157,7 +157,7 @@ Each connection has a billing setting:
 NeoRouter treats a model as free only when that is proven (listing price 0, documented always-free, or a verified free tier). Unknown prices are never free. If a provider bills a "free" model, it is marked paid.
 
 ## Free providers worth adding
-Providers in the free category have free tiers, among them Groq, Google Gemini, Cloudflare Workers AI, Cohere, Hugging Face, NVIDIA NIM, SambaNova Cloud, OVHcloud AI Endpoints, Z.ai (GLM), Kilo Gateway and Pollinations; OpenRouter (an aggregator) also has free models. Each extra free provider gives auto more capacity and more fallbacks. The Providers page marks providers that have free models.
+Providers in the free category have free tiers, among them Groq, Google Gemini, Cloudflare Workers AI, Cohere, Hugging Face, NVIDIA NIM, SambaNova Cloud, OVHcloud AI Endpoints, Z.ai (GLM), Kilo Gateway and Pollinations; OpenRouter (an aggregator) also has free models. Each extra free provider gives auto more capacity and more fallbacks. The Connections page marks providers that have free models.
 Some free tiers end once billing is attached to the account (e.g. Groq, Google); NeoRouter checks this automatically and stops treating those models as free.
 
 ## Prepaid plans and subscriptions
@@ -251,7 +251,7 @@ NeoRouter learns per model: how smart it is for each kind of work (benchmarks, y
 Home and analytics show what free and plan models saved compared with paid prices, and how many tokens compression removed.
 
 ## Models page
-Models lists everything your connections offer, with price, context size, intelligence, speed and privacy. You can turn models off, mark a model free or paid when NeoRouter got it wrong, and override its intelligence or prices.
+Services in the sidebar shows what NeoRouter routes and who provides it: Models, Web search and Weather (while its extension is on). Models lists all models your connections offer, with price, context size, intelligence, speed and privacy. You can turn models off, mark a model free or paid when NeoRouter got it wrong, and override its intelligence or prices.
 
 ## Other API endpoints
 Besides chat (/v1/chat/completions, /v1/messages, /v1/responses) NeoRouter routes /v1/embeddings, /v1/images/generations, /v1/audio/speech, /v1/audio/transcriptions, /v1/moderations, /v1/systemone, /v1/videos, /v1/search (web search) and /v1/weather, with the same keys, budgets and fallback. GET /v1/models?type=embedding (or image, speech, …) lists a kind.

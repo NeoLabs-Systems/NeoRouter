@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
 import 'main_model_selection.dart';
+import 'main_services.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'routing_group_setup.dart';
@@ -108,7 +109,7 @@ class _RoutingGroupsScreenState extends State<RoutingGroupsScreen> {
     final t = AppL10n.of(context);
     return PageScaffold(
       header: ScreenHeader(
-        title: t.routingGroups,
+        title: t.navModels,
         description: t.routingGroupsDescription,
         trailing: _canEdit && _groups.isNotEmpty
             ? FilledButton.icon(
@@ -119,6 +120,7 @@ class _RoutingGroupsScreenState extends State<RoutingGroupsScreen> {
             : null,
       ),
       children: <Widget>[
+        ?modelPageTabs(context, widget.controller, AppPage.groups),
         AsyncBody(
           loading: _loading,
           error: _error,

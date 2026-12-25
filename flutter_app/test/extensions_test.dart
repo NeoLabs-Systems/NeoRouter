@@ -80,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Listed under its category; a category with nothing in it stays hidden.
-    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('Features'), findsOneWidget);
     expect(find.text('Local models'), findsNothing);
     expect(find.text('For you'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('extension-card-mail')));
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
 
-    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('Features'), findsOneWidget);
     expect(find.text('On · No mailbox yet'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('extension-card-mail')));
     await tester.pumpAndSettle();
