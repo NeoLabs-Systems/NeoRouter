@@ -176,6 +176,11 @@ type Service struct {
 	GetSetting func(ctx context.Context, userID, key string) (json.RawMessage, bool, error)
 	SetSetting func(ctx context.Context, userID, key string, value any) error
 
+	// AccountShareable reports whether accounts of definitionID may be shared
+	// in pools (sandbox providers are never shareable). Nil allows every own
+	// non-peer definition.
+	AccountShareable func(definitionID string) bool
+
 	// Loopback is the app relayed requests are answered by, exactly as if they
 	// had come in over the network. The wiring sets it to the same handler the
 	// HTTP server serves.

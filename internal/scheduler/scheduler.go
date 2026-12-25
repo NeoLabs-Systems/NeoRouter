@@ -18,12 +18,13 @@ import (
 )
 
 const (
-	quotaFlushInterval = 10 * time.Second
-	planProbeInterval  = 5 * time.Minute
-	billingInterval    = 6 * time.Hour
-	updateInterval     = 6 * time.Hour
-	pruneInterval      = 24 * time.Hour
-	poolSyncInterval   = 10 * time.Minute
+	quotaFlushInterval  = 10 * time.Second
+	sandboxReapInterval = 30 * time.Second
+	planProbeInterval   = 5 * time.Minute
+	billingInterval     = 6 * time.Hour
+	updateInterval      = 6 * time.Hour
+	pruneInterval       = 24 * time.Hour
+	poolSyncInterval    = 10 * time.Minute
 )
 
 // Service owns the timers. Every task is a func field the wiring satisfies by
@@ -33,6 +34,7 @@ type Service struct {
 	Log *slog.Logger
 
 	QuotaFlush      func()
+	ReapSandboxes   func(ctx context.Context) error
 	ValidateKeys    func(ctx context.Context) error
 	VerifyBilling   func(ctx context.Context) error
 	SyncModels      func(ctx context.Context) error
@@ -64,8 +66,8 @@ func jitter(interval time.Duration) time.Duration {
 	return time.Duration(float64(interval) * (0.8 + rand.Float64()*0.4))
 }
 
-// Start begins the workers. The quota flush always runs; the rest only when
-// workers are enabled (NEOROUTER_WORKERS_ENABLED).
+// Start begins the workers. The quota flush and sandbox idle reaper always run;
+// the rest only when workers are enabled (NEOROUTER_WORKERS_ENABLED).
 func (s *Service) Start(ctx context.Context) {
 	if !s.started.CompareAndSwap(false, true) {
 		return
@@ -90,6 +92,9 @@ func (s *Service) Start(ctx context.Context) {
 				}
 			}
 		}()
+	}
+	if s.ReapSandboxes != nil {
+		s.every(ctx, "reap-sandboxes", sandboxReapInterval, s.ReapSandboxes, true)
 	}
 	if !cfg.WorkersEnabled {
 		return

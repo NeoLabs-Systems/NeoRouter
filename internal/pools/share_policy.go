@@ -507,14 +507,17 @@ func (s *Service) SharingWith(ctx context.Context, key *routerkeys.Row) bool {
 // SetAccountShare shares one connection in one pool, reporting false for a
 // connection that is not one's own.
 func (s *Service) SetAccountShare(ctx context.Context, userID, poolID, accountID string, change shareChange) (bool, error) {
-	var one int
-	err := s.DB.R.QueryRowContext(ctx, `SELECT 1 FROM provider_accounts WHERE id = ? AND user_id = ?
-		AND definition_id != ?`, accountID, userID, PeerDefinition).Scan(&one)
+	var definitionID string
+	err := s.DB.R.QueryRowContext(ctx, `SELECT definition_id FROM provider_accounts WHERE id = ? AND user_id = ?
+		AND definition_id != ?`, accountID, userID, PeerDefinition).Scan(&definitionID)
 	if err != nil {
 		if isNoRows(err) {
 			return false, nil
 		}
 		return false, fmt.Errorf("pools: check the connection: %w", err)
+	}
+	if s.AccountShareable != nil && !s.AccountShareable(definitionID) {
+		return false, nil
 	}
 	if err := s.setShare(ctx, userID, poolID, accountID, change); err != nil {
 		return false, err

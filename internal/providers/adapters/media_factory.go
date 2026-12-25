@@ -23,6 +23,8 @@ func NewMediaAdapter(def providers.Definition, deps providers.AdapterDeps) (prov
 		return NewSearchAdapter(def, deps), true, nil
 	case providers.AdapterWeather:
 		return NewWeatherAdapter(def, deps), true, nil
+	case providers.AdapterSandbox:
+		return NewSandboxAdapter(def, deps), true, nil
 	}
 	return nil, false, nil
 }
@@ -75,4 +77,7 @@ var (
 
 	_ providers.Adapter   = (*WeatherAdapter)(nil)
 	_ providers.Weatherer = (*WeatherAdapter)(nil)
+
+	_ providers.Adapter   = (*SandboxAdapter)(nil)
+	_ providers.Sandboxer = (*SandboxAdapter)(nil)
 )

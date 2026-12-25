@@ -8,40 +8,42 @@ import (
 
 // PublicKey is a router key as the API shows it.
 type PublicKey struct {
-	ID              string      `json:"id"`
-	Name            string      `json:"name"`
-	Prefix          string      `json:"prefix"`
-	Mode            string      `json:"mode"`
-	AllowFree       bool        `json:"allowFree"`
-	AllowPlan       bool        `json:"allowPlan"`
-	AllowPaid       bool        `json:"allowPaid"`
-	BudgetUSD       *float64    `json:"budgetUsd"`
-	BudgetPeriod    string      `json:"budgetPeriod"`
-	SpentUSD        float64     `json:"spentUsd"`
-	RemainingUSD    *float64    `json:"remainingUsd"`
-	PeriodResetsAt  *string     `json:"periodResetsAt"`
-	Pacing          *PublicPace `json:"pacing"`
-	RPMLimit        *int64      `json:"rpmLimit"`
-	ConcurrentLimit *int64      `json:"concurrentLimit"`
-	Priority        string      `json:"priority"`
-	MaxPricePerMil  *float64    `json:"maxPricePerMillion"`
-	MinPrivacyScore *int64      `json:"minPrivacyScore"`
-	TokenLimit      *int64      `json:"tokenLimit"`
-	TokenPeriod     string      `json:"tokenPeriod"`
-	TokensUsed      *int64      `json:"tokensUsed"`
-	TokenResetsAt   *string     `json:"tokenResetsAt"`
-	AllowedModels   []string    `json:"allowedModels"`
-	PoolAccess      string      `json:"poolAccess"`
-	RoutingGroup    *string     `json:"routingGroup"`
-	Profile         string      `json:"profile"`
-	ExpiresAt       *string     `json:"expiresAt"`
-	Expired         bool        `json:"expired"`
-	Revoked         bool        `json:"revoked"`
-	LastUsedAt      *string     `json:"lastUsedAt"`
-	CreatedAt       string      `json:"createdAt"`
-	CreatedBy       any         `json:"createdBy"`
-	App             *PublicApp  `json:"app"`
-	MailAccess      *MailAccess `json:"mailAccess"`
+	ID              string           `json:"id"`
+	Name            string           `json:"name"`
+	Prefix          string           `json:"prefix"`
+	Mode            string           `json:"mode"`
+	AllowFree       bool             `json:"allowFree"`
+	AllowPlan       bool             `json:"allowPlan"`
+	AllowPaid       bool             `json:"allowPaid"`
+	BudgetUSD       *float64         `json:"budgetUsd"`
+	BudgetPeriod    string           `json:"budgetPeriod"`
+	SpentUSD        float64          `json:"spentUsd"`
+	RemainingUSD    *float64         `json:"remainingUsd"`
+	PeriodResetsAt  *string          `json:"periodResetsAt"`
+	Pacing          *PublicPace      `json:"pacing"`
+	RPMLimit        *int64           `json:"rpmLimit"`
+	ConcurrentLimit *int64           `json:"concurrentLimit"`
+	Priority        string           `json:"priority"`
+	MaxPricePerMil  *float64         `json:"maxPricePerMillion"`
+	MinPrivacyScore *int64           `json:"minPrivacyScore"`
+	TokenLimit      *int64           `json:"tokenLimit"`
+	TokenPeriod     string           `json:"tokenPeriod"`
+	TokensUsed      *int64           `json:"tokensUsed"`
+	TokenResetsAt   *string          `json:"tokenResetsAt"`
+	AllowedModels   []string         `json:"allowedModels"`
+	PoolAccess      string           `json:"poolAccess"`
+	RoutingGroup    *string          `json:"routingGroup"`
+	Profile         string           `json:"profile"`
+	ExpiresAt       *string          `json:"expiresAt"`
+	Expired         bool             `json:"expired"`
+	Revoked         bool             `json:"revoked"`
+	LastUsedAt      *string          `json:"lastUsedAt"`
+	CreatedAt       string           `json:"createdAt"`
+	CreatedBy       any              `json:"createdBy"`
+	App             *PublicApp       `json:"app"`
+	MailAccess      *MailAccess      `json:"mailAccess"`
+	AllowSandboxes  bool             `json:"allowSandboxes"`
+	ServiceAccess   ServiceAccessMap `json:"serviceAccess,omitempty"`
 }
 
 // PublicPace is how a key's budget is pacing, as the keys API shows it.
@@ -98,6 +100,8 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 		key.PoolAccess = PoolAlso
 	}
 	key.MailAccess = k.publicMailAccess(row)
+	key.AllowSandboxes = row.AllowSandboxes()
+	key.ServiceAccess = row.ServiceAccess()
 	if row.AllowedModels != "" {
 		if err := json.Unmarshal([]byte(row.AllowedModels), &key.AllowedModels); err != nil {
 			return nil, fmt.Errorf("routerkeys: read allowed models: %w", err)

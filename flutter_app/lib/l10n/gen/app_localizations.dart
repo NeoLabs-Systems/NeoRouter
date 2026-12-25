@@ -12072,6 +12072,414 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Privacy'**
   String get privacyLabelShort;
+
+  /// No description provided for @navSandboxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get navSandboxes;
+
+  /// No description provided for @categorySandbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get categorySandbox;
+
+  /// No description provided for @permSandboxesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sandboxes and edit rules'**
+  String get permSandboxesManage;
+
+  /// No description provided for @keySandboxesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get keySandboxesLabel;
+
+  /// No description provided for @keySandboxesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let this key start cloud sandboxes, run commands and read or write files over HTTP and MCP.'**
+  String get keySandboxesHint;
+
+  /// No description provided for @sandboxesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get sandboxesTitle;
+
+  /// No description provided for @sandboxesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Route isolated cloud sandboxes across your providers with one key and automatic idle cleanup.'**
+  String get sandboxesDescription;
+
+  /// No description provided for @sandboxesConnectProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect provider'**
+  String get sandboxesConnectProvider;
+
+  /// No description provided for @sandboxesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sandbox providers connected'**
+  String get sandboxesEmptyTitle;
+
+  /// No description provided for @sandboxesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Freestyle or Daytona under Providers to start routing cloud sandboxes across your allowances.'**
+  String get sandboxesEmptyMessage;
+
+  /// No description provided for @sandboxesNextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next sandbox runs on'**
+  String get sandboxesNextLabel;
+
+  /// No description provided for @sandboxesNoReadyProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider ready'**
+  String get sandboxesNoReadyProvider;
+
+  /// No description provided for @sandboxesNoReadyProviderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected providers are disabled or out of allowance.'**
+  String get sandboxesNoReadyProviderHint;
+
+  /// No description provided for @sandboxesActiveSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get sandboxesActiveSlots;
+
+  /// No description provided for @sandboxesProvidersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers & allowances'**
+  String get sandboxesProvidersTitle;
+
+  /// No description provided for @sandboxesRunningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Running sandboxes'**
+  String get sandboxesRunningTitle;
+
+  /// No description provided for @sandboxesNoneRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'No sandboxes are running right now.'**
+  String get sandboxesNoneRunning;
+
+  /// No description provided for @sandboxesRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety rules'**
+  String get sandboxesRulesTitle;
+
+  /// No description provided for @sandboxesPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets monthly'**
+  String get sandboxesPeriodMonthly;
+
+  /// No description provided for @sandboxesPeriodOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time credit'**
+  String get sandboxesPeriodOneTime;
+
+  /// No description provided for @sandboxesLeftVcpuHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} / {total} vCPU-h left'**
+  String sandboxesLeftVcpuHours(String remaining, String total);
+
+  /// No description provided for @sandboxesLeftCreditUsd.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} / {total} left'**
+  String sandboxesLeftCreditUsd(String remaining, String total);
+
+  /// No description provided for @sandboxesStopsInMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-stops in {minutes}m'**
+  String sandboxesStopsInMinutes(String minutes);
+
+  /// No description provided for @sandboxesStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get sandboxesStop;
+
+  /// No description provided for @sandboxesStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandbox stopped.'**
+  String get sandboxesStopped;
+
+  /// No description provided for @sandboxesStopConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sandbox?'**
+  String get sandboxesStopConfirmTitle;
+
+  /// No description provided for @sandboxesStopConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This stops and deletes the running sandbox on {provider}. Unsaved files inside it will be lost.'**
+  String sandboxesStopConfirmBody(String provider);
+
+  /// No description provided for @sandboxesIdleTimeoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic idle cleanup'**
+  String get sandboxesIdleTimeoutLabel;
+
+  /// No description provided for @sandboxesIdleTimeoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused sandboxes stop automatically after this much inactivity.'**
+  String get sandboxesIdleTimeoutHint;
+
+  /// No description provided for @sandboxesMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String sandboxesMinutesShort(String minutes);
+
+  /// No description provided for @sandboxesMaxConcurrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max running at once'**
+  String get sandboxesMaxConcurrentLabel;
+
+  /// No description provided for @sandboxesMaxConcurrentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total active sandboxes allowed across all router keys.'**
+  String get sandboxesMaxConcurrentHint;
+
+  /// No description provided for @sandboxesRulesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandbox rules saved.'**
+  String get sandboxesRulesSaved;
+
+  /// No description provided for @sandboxesIncreaseLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase limit'**
+  String get sandboxesIncreaseLimit;
+
+  /// No description provided for @sandboxesDecreaseLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease limit'**
+  String get sandboxesDecreaseLimit;
+
+  /// No description provided for @sandboxesSmartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart auto-stop'**
+  String get sandboxesSmartTitle;
+
+  /// No description provided for @sandboxesSmartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learns each key’s pause cadence to stop idle sandboxes early without cutting active agents short.'**
+  String get sandboxesSmartSubtitle;
+
+  /// No description provided for @sandboxesModeSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart (learning)'**
+  String get sandboxesModeSmart;
+
+  /// No description provided for @sandboxesModeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed timer'**
+  String get sandboxesModeFixed;
+
+  /// No description provided for @sandboxesCeilingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety ceiling'**
+  String get sandboxesCeilingLabel;
+
+  /// No description provided for @sandboxesCeilingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart auto-stop never waits longer than this.'**
+  String get sandboxesCeilingHint;
+
+  /// No description provided for @sandboxesLearnedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned · {duration}'**
+  String sandboxesLearnedBadge(String duration);
+
+  /// No description provided for @sandboxesWarmingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning cadence'**
+  String get sandboxesWarmingBadge;
+
+  /// No description provided for @sandboxesSavedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} vCPU-h saved'**
+  String sandboxesSavedHours(String hours);
+
+  /// No description provided for @sandboxesPausesObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pauses observed'**
+  String sandboxesPausesObserved(String count);
+
+  /// No description provided for @sandboxesCardRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Card required'**
+  String get sandboxesCardRequired;
+
+  /// No description provided for @sandboxesNoCard.
+  ///
+  /// In en, this message translates to:
+  /// **'No card'**
+  String get sandboxesNoCard;
+
+  /// No description provided for @galleryFilterSandboxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get galleryFilterSandboxes;
+
+  /// No description provided for @gallerySandboxAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All sandboxes'**
+  String get gallerySandboxAll;
+
+  /// No description provided for @gallerySandboxNoCard.
+  ///
+  /// In en, this message translates to:
+  /// **'No card'**
+  String get gallerySandboxNoCard;
+
+  /// No description provided for @gallerySandboxPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid / self-hosted'**
+  String get gallerySandboxPaid;
+
+  /// No description provided for @keyPresetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick presets'**
+  String get keyPresetsTitle;
+
+  /// No description provided for @keyPresetFreeChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Free chat'**
+  String get keyPresetFreeChat;
+
+  /// No description provided for @keyPresetCodingAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding agent'**
+  String get keyPresetCodingAgent;
+
+  /// No description provided for @keyPresetAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get keyPresetAssistant;
+
+  /// No description provided for @keyPresetFullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access'**
+  String get keyPresetFullAccess;
+
+  /// No description provided for @keySectionServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services & billing'**
+  String get keySectionServices;
+
+  /// No description provided for @keyServiceLlm.
+  ///
+  /// In en, this message translates to:
+  /// **'LLM models'**
+  String get keyServiceLlm;
+
+  /// No description provided for @keyServiceLlmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat completions and embeddings.'**
+  String get keyServiceLlmHint;
+
+  /// No description provided for @keyServiceMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get keyServiceMedia;
+
+  /// No description provided for @keyServiceMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Images, speech, transcription and video.'**
+  String get keyServiceMediaHint;
+
+  /// No description provided for @keyServiceSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get keyServiceSearch;
+
+  /// No description provided for @keyServiceSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Live web search results for models and agents.'**
+  String get keyServiceSearchHint;
+
+  /// No description provided for @keyServiceWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get keyServiceWeather;
+
+  /// No description provided for @keyServiceWeatherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Current weather and forecasts.'**
+  String get keyServiceWeatherHint;
+
+  /// No description provided for @keyServiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get keyServiceOff;
+
+  /// No description provided for @keyPickOneService.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on at least one service.'**
+  String get keyPickOneService;
+
+  /// No description provided for @keyServiceNeedsTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one tier (Free, Prepaid or Paid) for every enabled service.'**
+  String get keyServiceNeedsTier;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

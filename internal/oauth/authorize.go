@@ -14,6 +14,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/oauthclient"
 	"github.com/NeoLabs-Systems/neolabs-go/passhash"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
+	"github.com/NeoLabs-Systems/neorouter/internal/services"
 )
 
 // Lifetimes and pacing of the two provider flows.
@@ -26,9 +27,8 @@ const (
 	maxClientID = 200
 )
 
-// Scopes lists what an app may say it will use: the gateway's capabilities plus
-// live voice.
-var Scopes = []string{"chat", "embedding", "image", "speech", "transcription", "live", "moderation", "video", "search", "weather"}
+// Scopes lists what an app may say it will use, derived from internal/services.
+var Scopes = services.OAuthScopes()
 
 // codeChallenge is a PKCE S256 challenge: 43 to 128 base64url characters.
 var codeChallenge = regexp.MustCompile(`^[A-Za-z0-9_-]{43,128}$`)

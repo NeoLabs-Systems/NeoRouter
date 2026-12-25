@@ -16,6 +16,7 @@ import 'main_processing.dart';
 import 'main_providers.dart';
 import 'main_routing.dart';
 import 'main_routing_groups.dart';
+import 'main_sandboxes.dart';
 import 'main_connect_apps.dart';
 import 'main_settings.dart';
 import 'main_team.dart';
@@ -57,6 +58,7 @@ List<NavGroup> navigationGroups(BuildContext context, NeoRouterController contro
     NavGroup(t.groupModels, Icons.hub_outlined, <NavItem>[
       NavItem(AppPage.models, t.navModels, Icons.view_list_outlined),
       NavItem(AppPage.providers, t.navProviders, Icons.hub_outlined),
+      NavItem(AppPage.sandboxes, t.navSandboxes, Icons.terminal_rounded),
     ]),
     NavGroup(t.groupAccess, Icons.alt_route_outlined, <NavItem>[
       NavItem(AppPage.routing, t.navRouting, Icons.alt_route_outlined),
@@ -161,6 +163,7 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
         AppPage.benchmarks => BenchmarksScreen(controller: controller),
         AppPage.models => ModelsScreen(controller: controller),
         AppPage.providers => ProvidersScreen(controller: controller),
+        AppPage.sandboxes => SandboxesScreen(controller: controller),
         AppPage.keys => KeysScreen(controller: controller),
         AppPage.mail => MailScreen(controller: controller),
         AppPage.routing => RoutingScreen(controller: controller),

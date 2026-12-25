@@ -9,20 +9,21 @@ import (
 	"net/http"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
+	"github.com/NeoLabs-Systems/neorouter/internal/services"
 )
 
 // RouteSet is which routes serve a capability: the chat ones live in this
 // package, the media ones in internal/media, and live voice is a WebSocket the
 // server attaches itself.
-type RouteSet string
+type RouteSet = services.RouteSet
 
 const (
 	// RoutesChat is capabilities/chat/gateway_routes.
-	RoutesChat RouteSet = "chat"
+	RoutesChat RouteSet = services.RoutesChat
 	// RoutesMedia is capabilities/media/gateway_routes.
-	RoutesMedia RouteSet = "media"
+	RoutesMedia RouteSet = services.RoutesMedia
 	// RoutesNone is a capability that has no HTTP route of its own (live voice).
-	RoutesNone RouteSet = "none"
+	RoutesNone RouteSet = services.RoutesNone
 )
 
 // Capability is one kind of model the gateway serves.
@@ -37,20 +38,21 @@ type Capability struct {
 	Routes RouteSet
 }
 
-// Capabilities are the routable kinds, in the order the API lists them.
-var Capabilities = []Capability{
-	{ID: "chat", Label: "Chat", Method: providers.CapChat, Routes: RoutesChat},
-	{ID: "embedding", Label: "Embeddings", Method: providers.CapEmbed, Routes: RoutesMedia},
-	{ID: "image", Label: "Images", Method: providers.CapGenerateImage, Routes: RoutesMedia},
-	{ID: "speech", Label: "Speech", Method: providers.CapSpeech, Routes: RoutesMedia},
-	{ID: "transcription", Label: "Transcription", Method: providers.CapTranscribe, Routes: RoutesMedia},
-	{ID: "moderation", Label: "System One", Method: "", Routes: RoutesMedia},
-	{ID: "video", Label: "Video", Method: providers.CapCreateVideo, Routes: RoutesMedia},
-	{ID: "search", Label: "Web search", Method: providers.CapSearch, Routes: RoutesMedia},
-	{ID: "weather", Label: "Weather", Method: providers.CapWeather, Routes: RoutesMedia},
-	// Live voice sessions are WebSockets, attached to the HTTP server.
-	{ID: "live", Label: "Live voice", Method: "", Routes: RoutesNone},
-}
+// Capabilities are the routable kinds, in the order the API lists them,
+// derived from the shared internal/services registry.
+var Capabilities = func() []Capability {
+	specs := services.CatalogCapabilities()
+	out := make([]Capability, 0, len(specs))
+	for _, spec := range specs {
+		out = append(out, Capability{
+			ID:     spec.ID,
+			Label:  spec.Label,
+			Method: providers.Capability(spec.AdapterMethod),
+			Routes: spec.RouteSet,
+		})
+	}
+	return out
+}()
 
 // CapabilityInfo is the id and label GET /api/docs and the app's screens show.
 type CapabilityInfo struct {

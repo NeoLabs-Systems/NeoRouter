@@ -66,6 +66,7 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	d.Keys.Routes(mux)
 	d.Mail.ManageRoutes(mux)
 	d.Mail.PlaygroundRoutes(mux)
+	d.Sandbox.ManageRoutes(mux)
 	d.Apps.Routes(mux)
 	d.OAuth.ManagementRoutes(mux)
 	d.Routing.Routes(mux, routing.RouteDeps{
@@ -316,6 +317,8 @@ func (d *deps) mountGateway(mux *http.ServeMux) {
 	d.Gateway.Routes(mux)
 	d.Media.Routes(mux)
 	d.Mail.APIRoutes(mux)
+	d.Sandbox.APIRoutes(mux)
+	d.MCP.Routes(mux)
 	d.Live.Routes(mux)
 	// A path under /v1 that no route claims is the same management 404.
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
@@ -406,6 +409,7 @@ func (d *deps) buildScheduler() *scheduler.Service {
 			d.log.Warn("quota flush", "error", err)
 		}
 	}
+	svc.ReapSandboxes = d.Sandbox.Reap
 	svc.ValidateKeys = func(ctx context.Context) error {
 		return forEachAccount(ctx, func(ctx context.Context, accountID string) error {
 			_, err := d.Accounts.ValidateAccount(ctx, accountID)

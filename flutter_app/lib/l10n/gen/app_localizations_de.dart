@@ -6972,4 +6972,235 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get privacyLabelShort => 'Datenschutz';
+
+  @override
+  String get navSandboxes => 'Sandboxes';
+
+  @override
+  String get categorySandbox => 'Sandboxes';
+
+  @override
+  String get permSandboxesManage => 'Sandboxes stoppen und Regeln ändern';
+
+  @override
+  String get keySandboxesLabel => 'Sandboxes';
+
+  @override
+  String get keySandboxesHint =>
+      'Erlaubt diesem Schlüssel, Cloud-Sandboxes zu starten, Befehle auszuführen und Dateien über HTTP und MCP zu lesen oder zu schreiben.';
+
+  @override
+  String get sandboxesTitle => 'Sandboxes';
+
+  @override
+  String get sandboxesDescription =>
+      'Isolierte Cloud-Sandboxes mit einem Schlüssel und automatischer Bereinigung über Ihre Anbieter routen.';
+
+  @override
+  String get sandboxesConnectProvider => 'Anbieter verbinden';
+
+  @override
+  String get sandboxesEmptyTitle => 'Keine Sandbox-Anbieter verbunden';
+
+  @override
+  String get sandboxesEmptyMessage =>
+      'Verbinden Sie Freestyle oder Daytona unter Anbieter, um Cloud-Sandboxes automatisch über Ihre Kontingente zu routen.';
+
+  @override
+  String get sandboxesNextLabel => 'Nächste Sandbox startet auf';
+
+  @override
+  String get sandboxesNoReadyProvider => 'Kein Anbieter bereit';
+
+  @override
+  String get sandboxesNoReadyProviderHint =>
+      'Verbundene Anbieter sind deaktiviert oder ihr Kontingent ist aufgebraucht.';
+
+  @override
+  String get sandboxesActiveSlots => 'Aktiv';
+
+  @override
+  String get sandboxesProvidersTitle => 'Anbieter & Kontingente';
+
+  @override
+  String get sandboxesRunningTitle => 'Laufende Sandboxes';
+
+  @override
+  String get sandboxesNoneRunning => 'Derzeit laufen keine Sandboxes.';
+
+  @override
+  String get sandboxesRulesTitle => 'Sicherheitsregeln';
+
+  @override
+  String get sandboxesPeriodMonthly => 'Monatlich neu';
+
+  @override
+  String get sandboxesPeriodOneTime => 'Einmaliges Guthaben';
+
+  @override
+  String sandboxesLeftVcpuHours(String remaining, String total) {
+    return '$remaining / $total vCPU-Std. übrig';
+  }
+
+  @override
+  String sandboxesLeftCreditUsd(String remaining, String total) {
+    return '$remaining / $total übrig';
+  }
+
+  @override
+  String sandboxesStopsInMinutes(String minutes) {
+    return 'Stoppt in $minutes Min.';
+  }
+
+  @override
+  String get sandboxesStop => 'Stoppen';
+
+  @override
+  String get sandboxesStopped => 'Sandbox gestoppt.';
+
+  @override
+  String get sandboxesStopConfirmTitle => 'Sandbox stoppen?';
+
+  @override
+  String sandboxesStopConfirmBody(String provider) {
+    return 'Die laufende Sandbox auf $provider wird gestoppt und gelöscht. Nicht gespeicherte Dateien darin gehen verloren.';
+  }
+
+  @override
+  String get sandboxesIdleTimeoutLabel =>
+      'Automatische Inaktivitäts-Bereinigung';
+
+  @override
+  String get sandboxesIdleTimeoutHint =>
+      'Ungenutzte Sandboxes werden nach dieser Zeit automatisch gestoppt.';
+
+  @override
+  String sandboxesMinutesShort(String minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String get sandboxesMaxConcurrentLabel => 'Maximal gleichzeitig aktiv';
+
+  @override
+  String get sandboxesMaxConcurrentHint =>
+      'Gesamtzahl laufender Sandboxes über alle Router-Schlüssel hinweg.';
+
+  @override
+  String get sandboxesRulesSaved => 'Sandbox-Regeln gespeichert.';
+
+  @override
+  String get sandboxesIncreaseLimit => 'Limit erhöhen';
+
+  @override
+  String get sandboxesDecreaseLimit => 'Limit verringern';
+
+  @override
+  String get sandboxesSmartTitle => 'Intelligenter Auto-Stopp';
+
+  @override
+  String get sandboxesSmartSubtitle =>
+      'Lernt die Pausen jedes Schlüssels, um ungenutzte Sandboxes früh zu stoppen, ohne aktive Agenten zu unterbrechen.';
+
+  @override
+  String get sandboxesModeSmart => 'Smart (lernend)';
+
+  @override
+  String get sandboxesModeFixed => 'Feste Zeit';
+
+  @override
+  String get sandboxesCeilingLabel => 'Obergrenze';
+
+  @override
+  String get sandboxesCeilingHint =>
+      'Der intelligente Auto-Stopp wartet nie länger als diese Zeit.';
+
+  @override
+  String sandboxesLearnedBadge(String duration) {
+    return 'Gelernt · $duration';
+  }
+
+  @override
+  String get sandboxesWarmingBadge => 'Lernt Rhythmus';
+
+  @override
+  String sandboxesSavedHours(String hours) {
+    return '$hours vCPU-Std. gespart';
+  }
+
+  @override
+  String sandboxesPausesObserved(String count) {
+    return '$count Pausen beobachtet';
+  }
+
+  @override
+  String get sandboxesCardRequired => 'Karte nötig';
+
+  @override
+  String get sandboxesNoCard => 'Ohne Karte';
+
+  @override
+  String get galleryFilterSandboxes => 'Sandboxes';
+
+  @override
+  String get gallerySandboxAll => 'Alle Sandboxes';
+
+  @override
+  String get gallerySandboxNoCard => 'Ohne Karte';
+
+  @override
+  String get gallerySandboxPaid => 'Bezahlt / Self-hosted';
+
+  @override
+  String get keyPresetsTitle => 'Schnell-Vorlagen';
+
+  @override
+  String get keyPresetFreeChat => 'Gratis-Chat';
+
+  @override
+  String get keyPresetCodingAgent => 'Coding-Agent';
+
+  @override
+  String get keyPresetAssistant => 'Assistent';
+
+  @override
+  String get keyPresetFullAccess => 'Voller Zugriff';
+
+  @override
+  String get keySectionServices => 'Dienste & Abrechnung';
+
+  @override
+  String get keyServiceLlm => 'LLM-Modelle';
+
+  @override
+  String get keyServiceLlmHint => 'Chat-Antworten und Embeddings.';
+
+  @override
+  String get keyServiceMedia => 'Medien';
+
+  @override
+  String get keyServiceMediaHint => 'Bilder, Sprache, Transkription und Video.';
+
+  @override
+  String get keyServiceSearch => 'Websuche';
+
+  @override
+  String get keyServiceSearchHint =>
+      'Aktuelle Websuche für Modelle und Agenten.';
+
+  @override
+  String get keyServiceWeather => 'Wetter';
+
+  @override
+  String get keyServiceWeatherHint => 'Aktuelles Wetter und Vorhersagen.';
+
+  @override
+  String get keyServiceOff => 'Aus';
+
+  @override
+  String get keyPickOneService => 'Aktivieren Sie mindestens einen Dienst.';
+
+  @override
+  String get keyServiceNeedsTier =>
+      'Wählen Sie mindestens eine Stufe (Gratis, Abo oder Bezahlt) für jeden aktiven Dienst.';
 }

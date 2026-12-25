@@ -25,6 +25,8 @@ type Definition struct {
 	Search *SearchSpec `json:"search,omitempty"`
 	// Weather names the dialect a weather service speaks.
 	Weather *WeatherSpec `json:"weather,omitempty"`
+	// Sandbox names the dialect, allowance and rates a cloud sandbox provider uses.
+	Sandbox *SandboxSpec `json:"sandbox,omitempty"`
 
 	Website string `json:"website,omitempty"`
 	KeyURL  string `json:"keyUrl,omitempty"`
@@ -66,6 +68,41 @@ type WeatherSpec struct {
 	Service string `json:"service"`
 }
 
+// SandboxSpec describes a cloud sandbox provider's dialect, free/credit
+// allowance, per-hour rates and VM size bounds.
+type SandboxSpec struct {
+	Engine        string            `json:"engine"`
+	PathPrefix    string            `json:"pathPrefix,omitempty"`
+	Isolation     string            `json:"isolation,omitempty"`
+	CardRequired  bool              `json:"cardRequired,omitempty"`
+	Allowance     *SandboxAllowance `json:"allowance,omitempty"`
+	Rates         SandboxRates      `json:"rates"`
+	MaxConcurrent int               `json:"maxConcurrent,omitempty"`
+	MaxVCPUs      float64           `json:"maxVcpus,omitempty"`
+	MaxMemoryMiB  int               `json:"maxMemoryMib,omitempty"`
+	DefaultImage  string            `json:"defaultImage,omitempty"`
+}
+
+// SandboxAllowance describes a sandbox provider's included free allowance.
+// Both renewing monthly allowances ("monthly") and one-time credits ("one_time")
+// count as free; Period lets routing prefer expiring monthly hours first and
+// lets the UI show an accurate note.
+type SandboxAllowance struct {
+	Metric         string  `json:"metric"` // vcpu_hours | credit_usd
+	Amount         float64 `json:"amount"`
+	MemoryGiBHours float64 `json:"memoryGibHours,omitempty"`
+	Period         string  `json:"period"` // monthly | one_time
+	HardStop       bool    `json:"hardStop"`
+}
+
+// SandboxRates are the provider's compute rates and default VM size.
+type SandboxRates struct {
+	VCPUHourUSD      float64 `json:"vcpuHourUsd,omitempty"`
+	MemoryGiBHourUSD float64 `json:"memoryGibHourUsd,omitempty"`
+	DefaultVCPUs     float64 `json:"defaultVcpus,omitempty"`
+	DefaultMemoryMiB int     `json:"defaultMemoryMib,omitempty"`
+}
+
 // MediaSpec lists the non-chat endpoints a provider offers: the adapter method
 // as key, and either the OpenAI-compatible path or true for an adapter with its
 // own dialect. Use Endpoint to read one.
@@ -80,6 +117,7 @@ type MediaSpec struct {
 	Decide        any  `json:"decide,omitempty"`
 	Search        bool `json:"search,omitempty"`
 	Weather       bool `json:"weather,omitempty"`
+	Sandbox       bool `json:"sandbox,omitempty"`
 }
 
 // Endpoint reports whether the definition offers method and, for adapters that
@@ -107,6 +145,8 @@ func (m MediaSpec) Endpoint(method Capability) (path string, ok bool) {
 		return "", m.Search
 	case CapWeather:
 		return "", m.Weather
+	case CapSandbox:
+		return "", m.Sandbox
 	}
 	return "", false
 }

@@ -18,6 +18,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
+	"github.com/NeoLabs-Systems/neorouter/internal/mcp"
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 	"github.com/NeoLabs-Systems/neorouter/internal/schema"
 	"github.com/emersion/go-imap/v2"
@@ -684,9 +685,14 @@ func TestRESTAndMCP(t *testing.T) {
 	h.imap.deliver(t, "INBOX", welcome)
 	readOnly := &routerkeys.MailAccess{Mode: routerkeys.MailModeSelected,
 		Mailboxes: []routerkeys.MailGrant{{ID: h.box.ID, Permissions: []string{routerkeys.MailRead}}}}
-	h.svc.KeyAuth = fakeKeyAuth{row: keyRow(t, readOnly)}
+	auth := &fakeKeyAuth{row: keyRow(t, readOnly)}
+	h.svc.KeyAuth = auth
 	mux := http.NewServeMux()
 	h.svc.APIRoutes(mux)
+	mcpSvc := mcp.New(nil)
+	mcpSvc.KeyAuth = auth
+	mcpSvc.Register(mcp.ProviderFunc{ProviderName: "mail", Fn: h.svc.RegisterMCP})
+	mcpSvc.Routes(mux)
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
@@ -756,7 +762,7 @@ func TestRESTAndMCP(t *testing.T) {
 	}
 
 	// A key without mail access sees no tools and gets 403 on REST.
-	h.svc.KeyAuth = fakeKeyAuth{row: keyRow(t, nil)}
+	auth.row = keyRow(t, nil)
 	none, _ := http.Get(server.URL + "/v1/mail/mailboxes")
 	none.Body.Close()
 	if none.StatusCode != 403 {

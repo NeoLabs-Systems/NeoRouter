@@ -112,6 +112,11 @@ class ProviderDefinition {
   String get billingNote => billing['note'] as String? ?? '';
   String? get billingSource => billing['source'] as String?;
   String? get billingCheckedAt => billing['checkedAt'] as String?;
+  Map<String, dynamic> get sandbox => _map(raw['sandbox']);
+  String get sandboxEngine => sandbox['engine'] as String? ?? '';
+  String get sandboxIsolation => sandbox['isolation'] as String? ?? '';
+  String get sandboxPeriod => sandbox['period'] as String? ?? '';
+  bool get sandboxCardRequired => sandbox['cardRequired'] == true;
 
   /// How using it is paid for, in one word: free, free_models, plan or payg.
   String get costKind {
@@ -152,6 +157,8 @@ class ProviderAccount {
   int get freeModelCount => _int(_map(raw['models'])['free']) ?? 0;
   /// The pools its free models are shared in.
   List<String> get sharedInPools => _strings(raw['sharedInPools']);
+  /// Whether this connection's service category allows pool sharing.
+  bool get poolShareable => raw['poolShareable'] != false;
   /// "Free models only" can be chosen (the provider or its listing has free models).
   bool get freeAvailable => raw['freeAvailable'] == true;
   bool get freeTierAll => raw['freeTierAll'] == true;
@@ -286,6 +293,53 @@ class RouterKey {
   bool get isConnectedApp => appName != null;
   /// Which mailboxes the key may use and how; null when it has no email access.
   MailAccess? get mailAccess => MailAccess.from(raw['mailAccess']);
+  /// Whether the key may start and use cloud sandboxes.
+  bool get allowSandboxes => raw['allowSandboxes'] == true;
+  /// Per-service access and billing tier rules (llm, media, search, weather, sandbox).
+  Map<String, ServiceTierAccess>? get serviceAccess {
+    final value = raw['serviceAccess'];
+    if (value is! Map || value.isEmpty) return null;
+    return <String, ServiceTierAccess>{
+      for (final entry in value.entries)
+        if (entry.value is Map) '${entry.key}': ServiceTierAccess.fromMap(Map<String, dynamic>.from(entry.value as Map)),
+    };
+  }
+}
+
+/// Access and billing tiers for one NeoRouter service group on a router key.
+class ServiceTierAccess {
+  const ServiceTierAccess({
+    required this.enabled,
+    this.allowFree = true,
+    this.allowPlan = true,
+    this.allowPaid = false,
+  });
+
+  final bool enabled;
+  final bool allowFree;
+  final bool allowPlan;
+  final bool allowPaid;
+
+  factory ServiceTierAccess.fromMap(Map<String, dynamic> map) => ServiceTierAccess(
+    enabled: map['enabled'] == true,
+    allowFree: map['allowFree'] == true,
+    allowPlan: map['allowPlan'] == true,
+    allowPaid: map['allowPaid'] == true,
+  );
+
+  ServiceTierAccess copyWith({bool? enabled, bool? allowFree, bool? allowPlan, bool? allowPaid}) => ServiceTierAccess(
+    enabled: enabled ?? this.enabled,
+    allowFree: allowFree ?? this.allowFree,
+    allowPlan: allowPlan ?? this.allowPlan,
+    allowPaid: allowPaid ?? this.allowPaid,
+  );
+
+  Map<String, Object> toJson() => <String, Object>{
+    'enabled': enabled,
+    'allowFree': allowFree,
+    'allowPlan': allowPlan,
+    'allowPaid': allowPaid,
+  };
 }
 
 /// An app asking for a key ("Connect with NeoRouter").
@@ -663,3 +717,124 @@ class MailPreset {
     return null;
   }
 }
+
+/// Overview returned by GET /api/v1/sandboxes/overview.
+class SandboxOverview {
+  SandboxOverview(this.raw);
+  final Map<String, dynamic> raw;
+
+  SandboxNextProvider? get next => raw['next'] is Map ? SandboxNextProvider(Map<String, dynamic>.from(raw['next'] as Map)) : null;
+  List<SandboxProviderStatus> get providers => <SandboxProviderStatus>[
+    for (final item in (raw['providers'] as List?) ?? const <Object>[])
+      if (item is Map) SandboxProviderStatus(Map<String, dynamic>.from(item)),
+  ];
+  List<SandboxInstanceInfo> get running => <SandboxInstanceInfo>[
+    for (final item in (raw['running'] as List?) ?? const <Object>[])
+      if (item is Map) SandboxInstanceInfo(Map<String, dynamic>.from(item)),
+  ];
+  SandboxRules get rules => SandboxRules(_map(raw['rules']));
+  SandboxLearning get learning => SandboxLearning(_map(raw['learning']));
+}
+
+class SandboxNextProvider {
+  SandboxNextProvider(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get accountId => raw['accountId'] as String? ?? '';
+  String get slug => raw['slug'] as String? ?? '';
+  String get label => raw['label'] as String? ?? slug;
+  String get providerLabel => raw['providerLabel'] as String? ?? label;
+  bool get isFree => raw['isFree'] == true;
+  String get period => raw['period'] as String? ?? '';
+  String get reason => raw['reason'] as String? ?? '';
+}
+
+class SandboxAllowanceInfo {
+  SandboxAllowanceInfo(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get metric => raw['metric'] as String? ?? '';
+  String get period => raw['period'] as String? ?? '';
+  double get total => _double(raw['total']) ?? 0;
+  double get used => _double(raw['used']) ?? 0;
+  double get remaining => _double(raw['remaining']) ?? 0;
+  double get remainingRatio => (_double(raw['remainingRatio']) ?? 0).clamp(0.0, 1.0);
+  double get estimatedHours => _double(raw['estimatedHours']) ?? 0;
+  int? get resetsAt => _int(raw['resetsAt']);
+  bool get hardStop => raw['hardStop'] == true;
+  bool get exhausted => raw['exhausted'] == true;
+  double get hourlyCostUsd => _double(raw['hourlyCostUsd']) ?? 0;
+  String? get note => raw['note'] as String?;
+}
+
+class SandboxProviderStatus {
+  SandboxProviderStatus(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get accountId => raw['accountId'] as String? ?? '';
+  String get definitionId => raw['definitionId'] as String? ?? '';
+  String get slug => raw['slug'] as String? ?? '';
+  String get label => raw['label'] as String? ?? slug;
+  String get providerLabel => raw['providerLabel'] as String? ?? label;
+  String get billingMode => raw['billingMode'] as String? ?? 'free_tier';
+  bool get isFree => raw['isFree'] == true;
+  bool get enabled => raw['enabled'] == true;
+  String get status => raw['status'] as String? ?? 'unknown';
+  int get activeCount => _int(raw['activeCount']) ?? 0;
+  int get maxConcurrent => _int(raw['maxConcurrent']) ?? 0;
+  SandboxAllowanceInfo get allowance => SandboxAllowanceInfo(_map(raw['allowance']));
+  bool get eligible => raw['eligible'] == true;
+  String? get skipReason => raw['skipReason'] as String?;
+}
+
+class SandboxInstanceInfo {
+  SandboxInstanceInfo(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get id => raw['id'] as String? ?? '';
+  String get status => raw['status'] as String? ?? '';
+  String get provider => raw['provider'] as String? ?? '';
+  String get providerLabel => raw['provider_label'] as String? ?? provider;
+  String get keyName => raw['key_name'] as String? ?? '';
+  String get image => raw['image'] as String? ?? '';
+  double get vcpus => _double(raw['vcpus']) ?? 0;
+  int get memoryMib => _int(raw['memory_mib']) ?? 0;
+  int get idleTimeoutSeconds => _int(raw['idle_timeout_seconds']) ?? 600;
+  int get createdAt => _int(raw['created_at']) ?? 0;
+  int get lastActivityAt => _int(raw['last_activity_at']) ?? 0;
+  int get idleExpiresAt => _int(raw['idle_expires_at']) ?? 0;
+  bool get isFree => raw['is_free'] == true;
+  int get commandCount => _int(raw['command_count']) ?? 0;
+  String get autoStopMode => raw['autostop_mode'] as String? ?? 'smart';
+  String get autoStopReason => raw['autostop_reason'] as String? ?? '';
+  double get accruedVcpuHours => _double(raw['accrued_vcpu_hours']) ?? 0;
+  double get accruedCostUsd => _double(raw['accrued_cost_usd']) ?? 0;
+}
+
+class SandboxRules {
+  SandboxRules(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get autoStopMode => raw['autoStopMode'] as String? ?? 'smart';
+  bool get isSmart => autoStopMode != 'fixed';
+  int get maxConcurrent => _int(raw['maxConcurrent']) ?? 3;
+  int get idleTimeoutSec => _int(raw['idleTimeoutSec']) ?? 600;
+  int get maxLifetimeSec => _int(raw['maxLifetimeSec']) ?? 7200;
+}
+
+class SandboxLearning {
+  SandboxLearning(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get mode => raw['mode'] as String? ?? 'smart';
+  String get confidence => raw['confidence'] as String? ?? 'warming_up';
+  int get totalSamples => _int(raw['totalSamples']) ?? 0;
+  int get totalSessions => _int(raw['totalSessions']) ?? 0;
+  int get learnedIdleSec => _int(raw['learnedIdleSec']) ?? 360;
+  int get p95GapSec => _int(raw['p95GapSec']) ?? 0;
+  double get avgCommandsPerSession => _double(raw['avgCommandsPerSession']) ?? 0;
+  double get estimatedSavedVcpuHours => _double(raw['estimatedSavedVcpuHours']) ?? 0;
+  int get profileCount => _int(raw['profileCount']) ?? 0;
+  String get summary => raw['summary'] as String? ?? '';
+}
+

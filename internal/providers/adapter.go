@@ -25,6 +25,7 @@ const (
 	CapDecide        Capability = "decide"
 	CapSearch        Capability = "search"
 	CapWeather       Capability = "weather"
+	CapSandbox       Capability = "sandbox"
 	CapVoices        Capability = "voices"
 )
 
@@ -147,6 +148,16 @@ type Weatherer interface {
 	Weather(ctx context.Context, req WeatherRequest) (*WeatherReport, error)
 }
 
+// Sandboxer is an adapter for a cloud sandbox provider.
+type Sandboxer interface {
+	CreateSandbox(ctx context.Context, req SandboxCreateRequest) (*SandboxInstance, error)
+	GetSandbox(ctx context.Context, upstreamID string) (*SandboxStatus, error)
+	Exec(ctx context.Context, upstreamID string, req SandboxExecRequest) (*SandboxExecResult, error)
+	ReadFile(ctx context.Context, upstreamID string, path string) ([]byte, error)
+	WriteFile(ctx context.Context, upstreamID string, path string, data []byte) error
+	DeleteSandbox(ctx context.Context, upstreamID string) error
+}
+
 // Voicer is an adapter that lists the voices a speech model offers.
 type Voicer interface {
 	Voices(ctx context.Context, modelID string) ([]Voice, error)
@@ -234,6 +245,7 @@ const (
 	KindModeration    = "moderation"
 	KindSearch        = "search"
 	KindWeather       = "weather"
+	KindSandbox       = "sandbox"
 	KindOther         = "other"
 )
 
@@ -421,4 +433,47 @@ type WeatherReport struct {
 	Hourly   any
 	Daily    any
 	Headers  http.Header
+}
+
+// SandboxCreateRequest starts one remote cloud sandbox.
+type SandboxCreateRequest struct {
+	Image          string
+	VCPUs          float64
+	MemoryMiB      int
+	IdleTimeoutSec int
+	Env            map[string]string
+}
+
+// SandboxInstance is a newly started remote sandbox.
+type SandboxInstance struct {
+	UpstreamID string
+	Status     string
+	VCPUs      float64
+	MemoryMiB  int
+	Image      string
+	Meta       map[string]any
+	Headers    http.Header
+}
+
+// SandboxStatus is a remote sandbox's current state.
+type SandboxStatus struct {
+	Status string
+	Err    *string
+}
+
+// SandboxExecRequest runs one command inside a running sandbox.
+type SandboxExecRequest struct {
+	Command string
+	Cwd     string
+	Env     map[string]string
+	Timeout time.Duration
+}
+
+// SandboxExecResult is one command execution result.
+type SandboxExecResult struct {
+	ExitCode   int
+	Stdout     string
+	Stderr     string
+	DurationMS int64
+	TimedOut   bool
 }

@@ -225,19 +225,29 @@ type Waits struct {
 // (registry.publicDefinition): the connect-screen facts, never the key
 // handling internals.
 type PublicDefinition struct {
-	ID              string        `json:"id"`
-	Label           string        `json:"label"`
-	Description     string        `json:"description"`
-	Category        Category      `json:"category"`
-	Website         *string       `json:"website"`
-	KeyURL          *string       `json:"keyUrl"`
-	Capabilities    []string      `json:"capabilities"`
-	BaseURL         string        `json:"baseUrl"`
-	EditableBaseURL bool          `json:"editableBaseUrl"`
-	KeyOptional     bool          `json:"keyOptional"`
-	Fields          []Field       `json:"fields"`
-	Connect         *string       `json:"connect"`
-	Billing         PublicBilling `json:"billing"`
+	ID              string         `json:"id"`
+	Label           string         `json:"label"`
+	Description     string         `json:"description"`
+	Category        Category       `json:"category"`
+	Website         *string        `json:"website"`
+	KeyURL          *string        `json:"keyUrl"`
+	Capabilities    []string       `json:"capabilities"`
+	BaseURL         string         `json:"baseUrl"`
+	EditableBaseURL bool           `json:"editableBaseUrl"`
+	KeyOptional     bool           `json:"keyOptional"`
+	Fields          []Field        `json:"fields"`
+	Connect         *string        `json:"connect"`
+	Billing         PublicBilling  `json:"billing"`
+	Sandbox         *PublicSandbox `json:"sandbox,omitempty"`
+}
+
+// PublicSandbox exposes concise sandbox catalog metadata (isolation, period,
+// card policy) to the unified Add Provider UI.
+type PublicSandbox struct {
+	Engine       string `json:"engine"`
+	Isolation    string `json:"isolation,omitempty"`
+	Period       string `json:"period,omitempty"`
+	CardRequired bool   `json:"cardRequired,omitempty"`
 }
 
 // PublicBilling is the billing part of a public definition.
@@ -281,6 +291,19 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 	if def.Billing.Plan != nil {
 		billing.PlanNote = optionalString(def.Billing.Plan.Note)
 	}
+	var pubSandbox *PublicSandbox
+	if def.Sandbox != nil {
+		period := ""
+		if def.Sandbox.Allowance != nil {
+			period = def.Sandbox.Allowance.Period
+		}
+		pubSandbox = &PublicSandbox{
+			Engine:       def.Sandbox.Engine,
+			Isolation:    def.Sandbox.Isolation,
+			Period:       period,
+			CardRequired: def.Sandbox.CardRequired,
+		}
+	}
 	return PublicDefinition{
 		ID:              def.ID,
 		Label:           def.Label,
@@ -295,6 +318,7 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 		Fields:          def.Fields,
 		Connect:         optionalString(def.Connect),
 		Billing:         billing,
+		Sandbox:         pubSandbox,
 	}
 }
 

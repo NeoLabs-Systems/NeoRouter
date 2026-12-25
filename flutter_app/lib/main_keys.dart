@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/gen/app_localizations.dart';
 import 'main_controller.dart';
+import 'main_keys_access.dart';
 import 'main_mail.dart';
 import 'main_model_selection.dart';
 import 'main_key_expiry.dart';
@@ -16,12 +17,11 @@ import 'main_privacy.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/backend_client.dart';
-import 'src/capabilities.dart';
 import 'src/models.dart';
 
 /// "Free · Plans · Paid" for the kinds of models a key may use.
 String keyKindsLabel(AppL10n t, RouterKey key) =>
-    <String>[if (key.allowFree) t.kindFreeShort, if (key.allowPlan) t.kindPlanShort, if (key.allowPaid) t.kindPaidShort, if (key.usesPool) t.keyPoolChip].join(' · ');
+    <String>[if (key.allowFree) t.kindFreeShort, if (key.allowPlan) t.kindPlanShort, if (key.allowPaid) t.kindPaidShort, if (key.allowSandboxes) t.navSandboxes, if (key.usesPool) t.keyPoolChip].join(' · ');
 
 class KeysScreen extends StatefulWidget {
   const KeysScreen({super.key, required this.controller});
@@ -494,16 +494,10 @@ class _KeyFormState extends State<_KeyForm> {
   late final TextEditingController _maxPrice = TextEditingController(text: widget.existing?.maxPricePerMillion?.toString() ?? '');
   late int? _minPrivacy = widget.existing?.minPrivacyScore;
   late String _tokenPeriod = widget.existing?.tokenPeriod ?? 'monthly';
-  // Kinds of model ("kind:speech") have their own chips; the text keeps models and routings.
   late List<String> _allowed = widget.existing?.allowedModels.where((item) => !item.startsWith('kind:')).toList() ?? <String>[];
-  late Set<String>? _kinds = () {
-    final kinds = widget.existing?.allowedModels.where((item) => item.startsWith('kind:')).map((item) => item.substring(5)).toSet() ?? <String>{};
-    return kinds.isEmpty ? null : kinds;
-  }();
   List<String> _available = <String>[];
-  late bool _free = widget.existing?.allowFree ?? true;
-  late bool _plan = widget.existing?.allowPlan ?? true;
-  late bool _paid = widget.existing?.allowPaid ?? false;
+  late KeyAccessPreset? _activePreset = widget.existing == null ? KeyAccessPreset.freeChat : null;
+  late Map<String, ServiceTierAccess> _services = _initialServiceAccess(widget.existing);
   late bool _pool = widget.existing?.usesPool ?? false;
   late String _period = widget.existing?.budgetPeriod ?? 'monthly';
   late String _routingGroup = widget.existing?.raw['routingGroup'] as String? ?? '';
@@ -521,6 +515,76 @@ class _KeyFormState extends State<_KeyForm> {
   late Map<String, Set<String>> _mailGrants = <String, Set<String>>{
     for (final entry in (widget.existing?.mailAccess?.mailboxes ?? const <String, Set<String>>{}).entries) entry.key: <String>{...entry.value},
   };
+
+  static Map<String, ServiceTierAccess> _initialServiceAccess(RouterKey? existing) {
+    if (existing == null) {
+      return <String, ServiceTierAccess>{
+        'llm': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
+        'search': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
+        'weather': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
+        'media': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
+        'sandbox': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
+      };
+    }
+    final stored = existing.serviceAccess;
+    if (stored != null && stored.isNotEmpty) {
+      return <String, ServiceTierAccess>{...stored};
+    }
+    final kindFilter = existing.allowedModels.where((item) => item.startsWith('kind:')).map((item) => item.substring(5)).toSet();
+    bool allowedKind(Iterable<String> ks) => kindFilter.isEmpty || ks.any(kindFilter.contains);
+    final base = ServiceTierAccess(enabled: true, allowFree: existing.allowFree, allowPlan: existing.allowPlan, allowPaid: existing.allowPaid);
+    return <String, ServiceTierAccess>{
+      'llm': base.copyWith(enabled: allowedKind(const <String>['chat', 'embedding', 'moderation'])),
+      'search': base.copyWith(enabled: allowedKind(const <String>['search'])),
+      'weather': base.copyWith(enabled: allowedKind(const <String>['weather'])),
+      'media': base.copyWith(enabled: allowedKind(const <String>['image', 'speech', 'transcription', 'video'])),
+      'sandbox': ServiceTierAccess(
+        enabled: existing.allowSandboxes,
+        allowFree: existing.allowFree,
+        allowPlan: existing.allowPlan,
+        allowPaid: existing.allowPaid,
+      ),
+    };
+  }
+
+  bool get _hasMedia =>
+      _available.any((id) => const <String>{'image', 'speech', 'transcription', 'video'}.contains(id)) ||
+      (widget.existing?.serviceAccess?.containsKey('media') ?? false);
+
+  bool get _hasSearch => _available.contains('search') || (widget.existing?.serviceAccess?.containsKey('search') ?? false);
+
+  bool get _hasWeather => _available.contains('weather') || (widget.existing?.serviceAccess?.containsKey('weather') ?? false);
+
+  List<String> get _visibleServiceIds => <String>[
+    'llm',
+    if (_hasSearch) 'search',
+    if (_hasWeather) 'weather',
+    if (_hasMedia) 'media',
+    'sandbox',
+  ];
+
+  ServiceTierAccess _tierOf(String id) =>
+      _services[id] ?? const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false);
+
+  bool get _anyFree => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowFree);
+  bool get _anyPlan => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowPlan);
+  bool get _anyPaid => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowPaid);
+  bool get _sandboxEnabled => _tierOf('sandbox').enabled;
+
+  void _applyPreset(KeyAccessPreset preset) {
+    final next = presetServiceAccess(preset, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather);
+    setState(() {
+      _activePreset = preset;
+      _services = <String, ServiceTierAccess>{..._services, ...next};
+      if (preset == KeyAccessPreset.assistant && (_mailboxes?.isNotEmpty ?? false) && _mailMode == 'none') {
+        _mailMode = 'all';
+        _mailAll = <String>{'read'};
+      } else if (preset == KeyAccessPreset.freeChat || preset == KeyAccessPreset.codingAgent) {
+        _mailMode = 'none';
+      }
+      _error = null;
+    });
+  }
 
   // What the key's email access saves as: null turns it off.
   Map<String, Object>? _mailAccessJson() {
@@ -558,34 +622,40 @@ class _KeyFormState extends State<_KeyForm> {
           if (mounted) setState(() => _groups = groups);
         })
         .catchError((_) {});
-    // The kinds of model this user has connected, for the kind chips.
     widget.controller.api
         .capabilities()
         .then((items) {
-          if (mounted) setState(() => _available = items.where((item) => item.routable && item.total > 0 && item.id != 'live').map((item) => item.id).toList());
+          if (mounted) {
+            setState(() {
+              _available = items.where((item) => item.routable && item.total > 0 && item.id != 'live').map((item) => item.id).toList();
+            });
+          }
         })
         .catchError((_) {});
   }
 
-  bool _kindOn(String kind) => _kinds == null || _kinds!.contains(kind);
+  List<String> _enabledCapabilities() {
+    final out = <String>[];
+    for (final cap in _available) {
+      final group = switch (cap) {
+        'search' => 'search',
+        'weather' => 'weather',
+        'image' || 'speech' || 'transcription' || 'video' => 'media',
+        _ => 'llm',
+      };
+      if (_tierOf(group).enabled) out.add(cap);
+    }
+    return out;
+  }
 
-  void _toggleKind(String kind, bool on) => setState(() {
-    final next = <String>{...(_kinds ?? _available.toSet())};
-    on ? next.add(kind) : next.remove(kind);
-    _kinds = next;
-  });
-
-  // What gets saved: kind entries when kinds are narrowed or models chosen
-  // (so a chosen chat model leaves other kinds open), then models and routings.
   List<String> _allowedList() {
-    final lines = _allowed;
-    final kinds = _kinds ?? _available.toSet();
-    final narrowed = _kinds != null && !_available.every(kinds.contains);
-    final hasModels = lines.any((line) => !RegExp(r'^(?:auto(?:$|[-:*?])|pool:)', caseSensitive: false).hasMatch(line));
+    final enabledCaps = _enabledCapabilities();
+    final narrowed = _available.isNotEmpty && enabledCaps.length < _available.length;
+    final hasModels = _allowed.any((line) => !RegExp(r'^(?:auto(?:$|[-:*?])|pool:)', caseSensitive: false).hasMatch(line));
     return <String>[
       if (narrowed || hasModels)
-        for (final kind in kinds) 'kind:$kind',
-      ...lines,
+        for (final kind in enabledCaps) 'kind:$kind',
+      ..._allowed,
     ];
   }
 
@@ -607,26 +677,30 @@ class _KeyFormState extends State<_KeyForm> {
     for (final group in _groups) ('pool:${group['name']}', '${group['name']}'),
   ];
 
-
   Future<void> _submit() async {
+    final t = AppL10n.of(context);
     if (_expiryChanged && _expiresAt != null && !_expiresAt!.isAfter(DateTime.now())) {
-      setState(() => _error = AppL10n.of(context).keyExpiryInvalid);
+      setState(() => _error = t.keyExpiryInvalid);
       return;
     }
-    if (!_free && !_plan && !_paid) {
-      setState(() => _error = AppL10n.of(context).pickOneKind);
+    final enabledIds = _visibleServiceIds.where((id) => _tierOf(id).enabled).toList();
+    if (enabledIds.isEmpty && _mailAccessJson() == null) {
+      setState(() => _error = t.keyPickOneService);
       return;
     }
-    if (_kinds != null && _kinds!.isEmpty) {
-      setState(() => _error = AppL10n.of(context).keyKindsNone);
-      return;
+    for (final id in enabledIds) {
+      final s = _tierOf(id);
+      if (!s.allowFree && !s.allowPlan && !s.allowPaid) {
+        setState(() => _error = t.keyServiceNeedsTier);
+        return;
+      }
     }
     for (final field in [_rpm, _concurrent]) {
       final value = field.text.trim();
       if (value.isNotEmpty && (int.tryParse(value) ?? 0) < 1) {
         setState(() {
           _advanced = true;
-          _error = AppL10n.of(context).limitsInvalid;
+          _error = t.limitsInvalid;
         });
         return;
       }
@@ -635,26 +709,32 @@ class _KeyFormState extends State<_KeyForm> {
       _saving = true;
       _error = null;
     });
+    final serviceMap = <String, Object>{
+      for (final id in _visibleServiceIds) id: _tierOf(id).toJson(),
+    };
+    final allowFree = _anyFree || (!_anyPlan && !_anyPaid);
+    final allowPlan = _anyPlan;
+    final allowPaid = _anyPaid;
     final body = <String, Object?>{
       'name': _name.text.trim(),
-      'allowFree': _free,
-      'allowPlan': _plan,
-      'allowPaid': _paid,
-      'budgetUsd': _paid ? double.tryParse(_budget.text.trim().replaceAll(',', '.')) : null,
+      'allowFree': allowFree,
+      'allowPlan': allowPlan,
+      'allowPaid': allowPaid,
+      'allowSandboxes': _sandboxEnabled,
+      'serviceAccess': serviceMap,
+      'budgetUsd': allowPaid ? double.tryParse(_budget.text.trim().replaceAll(',', '.')) : null,
       'budgetPeriod': _period,
       'rpmLimit': int.tryParse(_rpm.text.trim()),
       'concurrentLimit': int.tryParse(_concurrent.text.trim()),
-      'maxPricePerMillion': _paid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
+      'maxPricePerMillion': allowPaid ? double.tryParse(_maxPrice.text.trim().replaceAll(',', '.')) : null,
       'minPrivacyScore': _minPrivacy,
-      'tokenLimit': _free || _plan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
+      'tokenLimit': allowFree || allowPlan ? int.tryParse(_tokens.text.trim().replaceAll(RegExp(r'[^0-9]'), '')) : null,
       'tokenPeriod': _tokenPeriod,
       'allowedModels': _allowedList(),
       'profile': _profile,
       'routingGroup': _routingGroup.isEmpty ? null : _routingGroup,
       if (_expiryChanged) 'expiresAt': _expiresAt?.toUtc().toIso8601String(),
-      // Only sent while in a pool, so a key keeps its choice if the pool is left and rejoined.
       if (widget.controller.inPool) 'poolAccess': _pool ? 'pool' : 'own',
-      // Only sent once the mailboxes are known, so a member who cannot see them keeps the key's choice.
       if (_mailboxes != null) 'mailAccess': _mailAccessJson(),
     };
     try {
@@ -676,29 +756,15 @@ class _KeyFormState extends State<_KeyForm> {
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
-    final kinds = _available.length > 1
-        ? Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final kind in _available)
-                FilterChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(capabilityInfo(kind).icon, size: 15, color: _kindOn(kind) ? palette.accent : palette.textMuted),
-                  label: Text(capabilityInfo(kind).label(t), style: TextStyle(color: _kindOn(kind) ? palette.text : palette.textMuted)),
-                  selected: _kindOn(kind),
-                  showCheckmark: false,
-                  selectedColor: palette.accentSoft,
-                  side: BorderSide(color: _kindOn(kind) ? palette.accent.withValues(alpha: 0.6) : palette.border),
-                  onSelected: (value) => _toggleKind(kind, value),
-                ),
-            ],
-          )
-        : null;
+    final services = buildKeyServices(t, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather);
+    final anyFreeOrPlan = _anyFree || _anyPlan;
+    final anyPaid = _anyPaid;
+    final hintStyle = TextStyle(fontSize: 12, color: palette.textMuted, height: 1.4);
+
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 760),
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 780),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -735,39 +801,92 @@ class _KeyFormState extends State<_KeyForm> {
                       }),
                     ),
                     _FormSection(
-                      title: t.keySectionModels,
+                      title: t.keyPresetsTitle,
+                      child: KeyPresetBar(
+                        active: _activePreset,
+                        onSelect: _applyPreset,
+                      ),
+                    ),
+                    _FormSection(
+                      title: t.keySectionServices,
+                      child: KeyServiceAccessList(
+                        services: services,
+                        access: _services,
+                        onChanged: (id, next) => setState(() {
+                          _activePreset = null;
+                          _services = <String, ServiceTierAccess>{..._services, id: next};
+                          _error = null;
+                        }),
+                      ),
+                    ),
+                    if (_mailboxes != null)
+                      _FormSection(
+                        title: t.mailKeySection,
+                        child: KeyMailAccessFields(
+                          mailboxes: _mailboxes!,
+                          mode: _mailMode,
+                          all: _mailAll,
+                          grants: _mailGrants,
+                          onMode: (value) => setState(() {
+                            _activePreset = null;
+                            _mailMode = value;
+                            if (value == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
+                          }),
+                          onAll: (value) => setState(() {
+                            _activePreset = null;
+                            _mailAll = value;
+                          }),
+                          onGrant: (id, value) => setState(() {
+                            _activePreset = null;
+                            _mailGrants = <String, Set<String>>{..._mailGrants, id: value};
+                          }),
+                          onAddMailbox: widget.controller.canOpen(AppPage.mail) && widget.controller.can('mail.manage')
+                              ? () {
+                                  Navigator.of(context).pop();
+                                  widget.controller.go(AppPage.mail);
+                                }
+                              : null,
+                        ),
+                      ),
+                    _FormSection(
+                      title: t.keyLimitsTitle,
+                      trailing: Tooltip(
+                        message: t.keyNoLimitHint,
+                        child: Icon(Icons.info_outline_rounded, size: 15, color: palette.textMuted),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          KeyAccessFields(
-                            free: _free,
-                            plan: _plan,
-                            paid: _paid,
-                            budget: _budget,
-                            period: _period,
-                            tokens: _tokens,
-                            maxPrice: _maxPrice,
-                            tokenPeriod: _tokenPeriod,
-                            minPrivacy: _minPrivacy,
-                            onMinPrivacy: (value) => setState(() => _minPrivacy = value),
-                            onFree: (value) => setState(() => _free = value),
-                            onPlan: (value) => setState(() => _plan = value),
-                            onPaid: (value) => setState(() => _paid = value),
-                            onPeriod: (value) => setState(() => _period = value),
-                            onTokenPeriod: (value) => setState(() => _tokenPeriod = value),
-                            pool: _pool,
-                            onPool: widget.controller.inPool ? (value) => setState(() => _pool = value) : null,
-                            kinds: kinds,
-                          ),
-                          if (_kinds != null && _kinds!.isEmpty) ...<Widget>[const SizedBox(height: AppSpacing.xs), InlineError(message: t.keyKindsNone)],
-                          const SizedBox(height: AppSpacing.md),
-                          ModelSelectionField(
-                            controller: widget.controller,
-                            value: _allowed,
-                            onChanged: (value) => setState(() => _allowed = value),
-                            routes: _routes(t),
-                            capabilities: _available.where(_kindOn).toList(),
-                          ),
+                          if (anyFreeOrPlan)
+                            _LimitRow(label: t.keyTokenLimit, controller: _tokens, unit: t.keyTokensPer, period: _tokenPeriod, onPeriod: (v) => setState(() => _tokenPeriod = v)),
+                          if (anyPaid) ...<Widget>[
+                            _LimitRow(label: t.keyBudgetTitle, controller: _budget, prefix: r'$ ', decimal: true, unit: t.spendingLimitPer, period: _period, onPeriod: (v) => setState(() => _period = v)),
+                            _LimitRow(label: t.keyMaxPriceTitle, controller: _maxPrice, decimal: true, unit: t.keyMaxPricePerMillion),
+                          ],
+                          if (widget.controller.inPool)
+                            _ToggleRow(
+                              title: t.keyPoolLabel,
+                              hint: t.keyPoolHint,
+                              value: _pool && _anyFree,
+                              onChanged: _anyFree ? (v) => setState(() => _pool = v) : null,
+                              trailing: IconButton(tooltip: t.poolInfoTooltip, icon: const Icon(Icons.info_outline_rounded, size: 18), onPressed: () => showPoolTrustInfo(context)),
+                            ),
+                          const SizedBox(height: AppSpacing.xs),
+                          MinPrivacyDropdown(value: _minPrivacy, onChanged: (value) => setState(() => _minPrivacy = value)),
+                          if (anyPaid || anyFreeOrPlan) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(anyPaid ? (anyFreeOrPlan ? t.budgetFallsBack : t.budgetStops) : t.keyTokenHint, style: hintStyle),
+                          ],
+                          if (_tierOf('llm').enabled || _tierOf('media').enabled || _tierOf('search').enabled || _tierOf('weather').enabled) ...<Widget>[
+                            const SizedBox(height: AppSpacing.md),
+                            ModelSelectionField(
+                              controller: widget.controller,
+                              value: _allowed,
+                              onChanged: (value) => setState(() => _allowed = value),
+                              routes: _routes(t),
+                              capabilities: _enabledCapabilities(),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -783,18 +902,11 @@ class _KeyFormState extends State<_KeyForm> {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
-                                _FormSection(
-                                  title: t.trafficLimitsTitle,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(t.keyTrafficLimitsHint),
-                                      const SizedBox(height: AppSpacing.sm),
-                                      _LimitRow(label: t.keyRateLimit, controller: _rpm, unit: t.keyRequestsPerMinute),
-                                      _LimitRow(label: t.limitConcurrent, controller: _concurrent, unit: ''),
-                                    ],
-                                  ),
-                                ),
+                                Text(t.keyTrafficLimitsHint, style: hintStyle),
+                                const SizedBox(height: AppSpacing.sm),
+                                _LimitRow(label: t.keyRateLimit, controller: _rpm, unit: t.keyRequestsPerMinute),
+                                _LimitRow(label: t.limitConcurrent, controller: _concurrent, unit: ''),
+                                const SizedBox(height: AppSpacing.sm),
                                 Row(
                                   children: <Widget>[
                                     Expanded(
@@ -838,28 +950,6 @@ class _KeyFormState extends State<_KeyForm> {
                               ],
                             ),
                     ),
-                    if (_mailboxes != null)
-                      _FormSection(
-                        title: t.mailKeySection,
-                        child: KeyMailAccessFields(
-                          mailboxes: _mailboxes!,
-                          mode: _mailMode,
-                          all: _mailAll,
-                          grants: _mailGrants,
-                          onMode: (value) => setState(() {
-                            _mailMode = value;
-                            if (value == 'all' && _mailAll.isEmpty) _mailAll = <String>{'read'};
-                          }),
-                          onAll: (value) => setState(() => _mailAll = value),
-                          onGrant: (id, value) => setState(() => _mailGrants = <String, Set<String>>{..._mailGrants, id: value}),
-                          onAddMailbox: widget.controller.canOpen(AppPage.mail) && widget.controller.can('mail.manage')
-                              ? () {
-                                  Navigator.of(context).pop();
-                                  widget.controller.go(AppPage.mail);
-                                }
-                              : null,
-                        ),
-                      ),
                     if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.md), InlineError(message: _error!)],
                   ],
                 ),
