@@ -12745,18 +12745,6 @@ abstract class AppL10n {
   /// **'Services'**
   String get navServices;
 
-  /// No description provided for @navAllServices.
-  ///
-  /// In en, this message translates to:
-  /// **'All services'**
-  String get navAllServices;
-
-  /// No description provided for @servicesDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.'**
-  String get servicesDescription;
-
   /// No description provided for @serviceModelsHint.
   ///
   /// In en, this message translates to:
@@ -12774,42 +12762,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Current weather and forecasts for any place'**
   String get serviceWeatherHint;
-
-  /// No description provided for @serviceTwoProviders.
-  ///
-  /// In en, this message translates to:
-  /// **'{first} and {second}'**
-  String serviceTwoProviders(String first, String second);
-
-  /// No description provided for @serviceMoreProviders.
-  ///
-  /// In en, this message translates to:
-  /// **'{first}, {second} and {count} more'**
-  String serviceMoreProviders(String first, String second, String count);
-
-  /// No description provided for @serviceNoProvider.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing connected yet'**
-  String get serviceNoProvider;
-
-  /// No description provided for @serviceReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get serviceReady;
-
-  /// No description provided for @serviceModelsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{total} models, {free} free'**
-  String serviceModelsCount(String total, String free);
-
-  /// No description provided for @serviceProblems.
-  ///
-  /// In en, this message translates to:
-  /// **'Connections to check: {count}'**
-  String serviceProblems(String count);
 
   /// No description provided for @serviceFilterHint.
   ///

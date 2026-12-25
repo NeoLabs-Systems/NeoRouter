@@ -110,7 +110,6 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
         AppPage.playground => PlaygroundScreen(controller: controller),
         AppPage.activity => ActivityScreen(controller: controller),
         AppPage.benchmarks => BenchmarksScreen(controller: controller),
-        AppPage.services => ServicesScreen(controller: controller),
         AppPage.models => ModelsScreen(controller: controller),
         AppPage.search || AppPage.weather => ModelsScreen(controller: controller, service: servicePage(page)),
         AppPage.providers => ProvidersScreen(controller: controller),

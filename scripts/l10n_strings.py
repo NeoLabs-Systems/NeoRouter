@@ -2187,17 +2187,9 @@ S = {
 
   # services: what NeoRouter routes, as the menu groups it
   'navServices': ('Services', 'Dienste'),
-  'navAllServices': ('All services', 'Alle Dienste'),
-  'servicesDescription': ('Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.', 'Alles, was NeoRouter für Sie weiterleiten kann. Es wählt für jede Anfrage den besten Anbieter und wechselt, wenn einer ausfällt.'),
   'serviceModelsHint': ('Chat, images, speech, video and embeddings', 'Chat, Bilder, Sprache, Video und Embeddings'),
   'serviceSearchHint': ('Finds current pages for you and your models', 'Findet aktuelle Seiten für Sie und Ihre Modelle'),
   'serviceWeatherHint': ('Current weather and forecasts for any place', 'Aktuelles Wetter und Vorhersagen für jeden Ort'),
-  'serviceTwoProviders': ('{first} and {second}', '{first} und {second}'),
-  'serviceMoreProviders': ('{first}, {second} and {count} more', '{first}, {second} und {count} weitere'),
-  'serviceNoProvider': ('Nothing connected yet', 'Noch nichts verbunden'),
-  'serviceReady': ('Ready', 'Bereit'),
-  'serviceModelsCount': ('{total} models, {free} free', '{total} Modelle, {free} gratis'),
-  'serviceProblems': ('Connections to check: {count}', 'Zu prüfende Verbindungen: {count}'),
   'serviceFilterHint': ('Search…', 'Suchen…'),
   'modelsTabAll': ('All models', 'Alle Modelle'),
   'connectionsAddAnother': ('Add another', 'Weitere hinzufügen'),

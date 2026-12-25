@@ -17,7 +17,7 @@ class _Client extends BackendClient {
   final List<Map<String, dynamic>> savedKeys = <Map<String, dynamic>>[];
   List<String> allowed = <String>[];
 
-  static Map<String, dynamic> _account(String id, String name, String category, {String status = 'healthy'}) => <String, dynamic>{
+  static Map<String, dynamic> _account(String id, String name, String category) => <String, dynamic>{
     'id': id,
     'slug': id,
     'label': name,
@@ -25,7 +25,7 @@ class _Client extends BackendClient {
     'providerName': name,
     'category': category,
     'enabled': true,
-    'status': status,
+    'status': 'healthy',
     'billingMode': 'free_tier',
   };
 
@@ -49,7 +49,7 @@ class _Client extends BackendClient {
         ],
       },
       '/api/v1/providers/accounts' => <String, dynamic>{
-        'accounts': <Map<String, dynamic>>[_account('groq', 'Groq', 'free'), _account('mistral', 'Mistral', 'paid', status: 'invalid'), _account('tavily', 'Tavily', 'search')],
+        'accounts': <Map<String, dynamic>>[_account('groq', 'Groq', 'free'), _account('mistral', 'Mistral', 'paid'), _account('tavily', 'Tavily', 'search')],
       },
       '/api/v1/providers/definitions' => <String, dynamic>{
         'definitions': <Map<String, dynamic>>[
@@ -130,9 +130,9 @@ void main() {
     addTearDown(controller.dispose);
     expect(controller.canOpen(AppPage.weather), isFalse);
     expect(controller.canOpen(AppPage.benchmarks), isFalse);
-    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['All services', 'Models', 'Web search']);
+    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search']);
     controller.extensions = _extensions(<String>['weather', 'benchmarks']);
-    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['All services', 'Models', 'Web search', 'Weather']);
+    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Weather']);
   });
 
   testWidgets('a member who may only see routing still reaches it', (tester) async {
@@ -149,18 +149,6 @@ void main() {
     expect(menu, hasLength(1));
     expect(menu.single.items.single.page, AppPage.routing);
     expect(menu.single.contains(AppPage.groups), isTrue);
-  });
-
-  testWidgets('Services shows who provides each one and what needs a look', (tester) async {
-    final controller = NeoRouterController(client: _Client());
-    addTearDown(controller.dispose);
-    await _pump(tester, ServicesScreen(controller: controller));
-    expect(find.text('Groq and Mistral'), findsOneWidget);
-    expect(find.text('Connections to check: 1'), findsOneWidget);
-    expect(find.text('Tavily'), findsOneWidget);
-    expect(find.text('Nothing connected yet'), findsOneWidget);
-    await tester.tap(find.text('Tavily'));
-    expect(controller.page, AppPage.search);
   });
 
   testWidgets('search engines have their own page, apart from the models', (tester) async {

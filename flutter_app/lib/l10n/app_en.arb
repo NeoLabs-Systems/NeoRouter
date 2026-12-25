@@ -4515,57 +4515,9 @@
   "festiveThemesTitle": "Festive themes",
   "festiveThemesHint": "Show subtle seasonal effects during holidays and winter.",
   "navServices": "Services",
-  "navAllServices": "All services",
-  "servicesDescription": "Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.",
   "serviceModelsHint": "Chat, images, speech, video and embeddings",
   "serviceSearchHint": "Finds current pages for you and your models",
   "serviceWeatherHint": "Current weather and forecasts for any place",
-  "serviceTwoProviders": "{first} and {second}",
-  "@serviceTwoProviders": {
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
-  },
-  "serviceMoreProviders": "{first}, {second} and {count} more",
-  "@serviceMoreProviders": {
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      },
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "serviceNoProvider": "Nothing connected yet",
-  "serviceReady": "Ready",
-  "serviceModelsCount": "{total} models, {free} free",
-  "@serviceModelsCount": {
-    "placeholders": {
-      "total": {
-        "type": "String"
-      },
-      "free": {
-        "type": "String"
-      }
-    }
-  },
-  "serviceProblems": "Connections to check: {count}",
-  "@serviceProblems": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "serviceFilterHint": "Search…",
   "modelsTabAll": "All models",
   "connectionsAddAnother": "Add another",

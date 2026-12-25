@@ -251,7 +251,7 @@ NeoRouter learns per model: how smart it is for each kind of work (benchmarks, y
 Home and analytics show what free and plan models saved compared with paid prices, and how many tokens compression removed.
 
 ## Models page
-Services in the sidebar shows what NeoRouter routes and who provides it: Models, Web search and Weather (while its extension is on). Models lists all models your connections offer, with price, context size, intelligence, speed and privacy. You can turn models off, mark a model free or paid when NeoRouter got it wrong, and override its intelligence or prices.
+Services in the sidebar lists what NeoRouter routes: Models, Web search and Weather (while its extension is on). Models lists all models your connections offer, with price, context size, intelligence, speed and privacy. You can turn models off, mark a model free or paid when NeoRouter got it wrong, and override its intelligence or prices.
 
 ## Other API endpoints
 Besides chat (/v1/chat/completions, /v1/messages, /v1/responses) NeoRouter routes /v1/embeddings, /v1/images/generations, /v1/audio/speech, /v1/audio/transcriptions, /v1/moderations, /v1/systemone, /v1/videos, /v1/search (web search) and /v1/weather, with the same keys, budgets and fallback. GET /v1/models?type=embedding (or image, speech, …) lists a kind.

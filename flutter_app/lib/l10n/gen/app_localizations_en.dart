@@ -7300,13 +7300,6 @@ class AppL10nEn extends AppL10n {
   String get navServices => 'Services';
 
   @override
-  String get navAllServices => 'All services';
-
-  @override
-  String get servicesDescription =>
-      'Everything NeoRouter can route for you. It picks the best provider for each request and moves on when one fails.';
-
-  @override
   String get serviceModelsHint => 'Chat, images, speech, video and embeddings';
 
   @override
@@ -7315,32 +7308,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get serviceWeatherHint =>
       'Current weather and forecasts for any place';
-
-  @override
-  String serviceTwoProviders(String first, String second) {
-    return '$first and $second';
-  }
-
-  @override
-  String serviceMoreProviders(String first, String second, String count) {
-    return '$first, $second and $count more';
-  }
-
-  @override
-  String get serviceNoProvider => 'Nothing connected yet';
-
-  @override
-  String get serviceReady => 'Ready';
-
-  @override
-  String serviceModelsCount(String total, String free) {
-    return '$total models, $free free';
-  }
-
-  @override
-  String serviceProblems(String count) {
-    return 'Connections to check: $count';
-  }
 
   @override
   String get serviceFilterHint => 'Search…';
