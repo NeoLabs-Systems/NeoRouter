@@ -573,14 +573,16 @@ class _KeyFormState extends State<_KeyForm> {
 
   bool get _hasSearch => _available.contains('search');
 
-  bool get _hasWeather => widget.controller.extensions.isActive('weather') && _available.contains('weather');
+  bool get _hasWeather => widget.controller.extensionActive('weather') && _available.contains('weather');
+
+  bool get _hasSandboxes => widget.controller.extensionActive('sandboxes');
 
   List<String> get _visibleServiceIds => <String>[
     'llm',
     if (_hasSearch) 'search',
     if (_hasWeather) 'weather',
     if (_hasMedia) 'media',
-    'sandbox',
+    if (_hasSandboxes) 'sandbox',
   ];
 
   ServiceTierAccess _tierOf(String id) =>
@@ -589,12 +591,12 @@ class _KeyFormState extends State<_KeyForm> {
   bool get _anyFree => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowFree);
   bool get _anyPlan => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowPlan);
   bool get _anyPaid => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowPaid);
-  bool get _sandboxEnabled => _tierOf('sandbox').enabled;
+  bool get _sandboxEnabled => _hasSandboxes && _tierOf('sandbox').enabled;
 
   bool _servicesEdited = false;
 
   void _applyPreset(KeyAccessPreset preset) {
-    final next = presetServiceAccess(preset, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather);
+    final next = presetServiceAccess(preset, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather, hasSandboxes: _hasSandboxes);
     setState(() {
       _activePreset = preset;
       _servicesEdited = true;
@@ -779,7 +781,7 @@ class _KeyFormState extends State<_KeyForm> {
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
-    final services = buildKeyServices(t, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather);
+    final services = buildKeyServices(t, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather, hasSandboxes: _hasSandboxes);
     final anyFreeOrPlan = _anyFree || _anyPlan;
     final anyPaid = _anyPaid;
     final hintStyle = TextStyle(fontSize: 12, color: palette.textMuted, height: 1.4);

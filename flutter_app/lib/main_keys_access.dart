@@ -24,19 +24,20 @@ class KeyServiceDescriptor {
 }
 
 /// Builds the ordered list of visible service sections for a key form:
-/// LLM and Sandboxes are always shown; Search, Weather, and Media appear when
-/// connected (or when an existing key already carries rules for them).
+/// LLM is always shown; Search, Weather, Media, and Sandboxes appear only when
+/// their service or extension is active.
 List<KeyServiceDescriptor> buildKeyServices(
   AppL10n t, {
   required bool hasMedia,
   required bool hasSearch,
   required bool hasWeather,
+  bool hasSandboxes = true,
 }) => <KeyServiceDescriptor>[
   KeyServiceDescriptor(id: 'llm', icon: Icons.auto_awesome_outlined, title: t.keyServiceLlm, hint: t.keyServiceLlmHint),
   if (hasSearch) KeyServiceDescriptor(id: 'search', icon: Icons.travel_explore_rounded, title: t.keyServiceSearch, hint: t.keyServiceSearchHint),
   if (hasWeather) KeyServiceDescriptor(id: 'weather', icon: Icons.wb_sunny_outlined, title: t.keyServiceWeather, hint: t.keyServiceWeatherHint),
   if (hasMedia) KeyServiceDescriptor(id: 'media', icon: Icons.perm_media_outlined, title: t.keyServiceMedia, hint: t.keyServiceMediaHint),
-  KeyServiceDescriptor(id: 'sandbox', icon: Icons.terminal_rounded, title: t.keySandboxesLabel, hint: t.keySandboxesHint),
+  if (hasSandboxes) KeyServiceDescriptor(id: 'sandbox', icon: Icons.terminal_rounded, title: t.keySandboxesLabel, hint: t.keySandboxesHint),
 ];
 
 /// Returns the preset service-access configuration for [preset].
@@ -45,34 +46,35 @@ Map<String, ServiceTierAccess> presetServiceAccess(
   required bool hasMedia,
   required bool hasSearch,
   required bool hasWeather,
+  bool hasSandboxes = true,
 }) => switch (preset) {
   KeyAccessPreset.freeChat => <String, ServiceTierAccess>{
     'llm': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasSearch) 'search': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
     if (hasWeather) 'weather': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
     if (hasMedia) 'media': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
-    'sandbox': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
+    if (hasSandboxes) 'sandbox': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
   },
   KeyAccessPreset.codingAgent => <String, ServiceTierAccess>{
     'llm': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasSearch) 'search': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasWeather) 'weather': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
     if (hasMedia) 'media': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
-    'sandbox': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
+    if (hasSandboxes) 'sandbox': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: false, allowPaid: false),
   },
   KeyAccessPreset.assistant => <String, ServiceTierAccess>{
     'llm': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasSearch) 'search': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasWeather) 'weather': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
     if (hasMedia) 'media': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: false),
-    'sandbox': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
+    if (hasSandboxes) 'sandbox': const ServiceTierAccess(enabled: false, allowFree: true, allowPlan: false, allowPaid: false),
   },
   KeyAccessPreset.fullAccess => <String, ServiceTierAccess>{
     'llm': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
     if (hasSearch) 'search': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
     if (hasWeather) 'weather': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
     if (hasMedia) 'media': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
-    'sandbox': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
+    if (hasSandboxes) 'sandbox': const ServiceTierAccess(enabled: true, allowFree: true, allowPlan: true, allowPaid: true),
   },
 };
 

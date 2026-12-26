@@ -13284,6 +13284,138 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Turn on AI detection there.'**
   String get extPrivacyFilterUseHint;
+
+  /// No description provided for @extSandboxesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Route isolated cloud sandboxes across your providers over HTTP and MCP with Smart Auto-Stop.'**
+  String get extSandboxesSummary;
+
+  /// No description provided for @extSandboxesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Sandboxes'**
+  String get extSandboxesOpen;
+
+  /// No description provided for @extSandboxesRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} running'**
+  String extSandboxesRunning(String count);
+
+  /// No description provided for @capSandbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandboxes'**
+  String get capSandbox;
+
+  /// No description provided for @capSandboxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a cloud sandbox as one of your keys, run shell commands and inspect files.'**
+  String get capSandboxHint;
+
+  /// No description provided for @pgSandboxStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sandbox'**
+  String get pgSandboxStart;
+
+  /// No description provided for @pgSandboxStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get pgSandboxStarting;
+
+  /// No description provided for @pgSandboxProviderAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (best allowance)'**
+  String get pgSandboxProviderAuto;
+
+  /// No description provided for @pgSandboxNoAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This key cannot use sandboxes'**
+  String get pgSandboxNoAccessTitle;
+
+  /// No description provided for @pgSandboxNoAccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Sandboxes for this key under API keys, or pick another key above.'**
+  String get pgSandboxNoAccessMessage;
+
+  /// No description provided for @pgSandboxCommandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a shell command (e.g. uname -a)…'**
+  String get pgSandboxCommandHint;
+
+  /// No description provided for @pgSandboxRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get pgSandboxRun;
+
+  /// No description provided for @pgSandboxTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get pgSandboxTerminal;
+
+  /// No description provided for @pgSandboxFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get pgSandboxFiles;
+
+  /// No description provided for @pgSandboxFilePath.
+  ///
+  /// In en, this message translates to:
+  /// **'File path'**
+  String get pgSandboxFilePath;
+
+  /// No description provided for @pgSandboxFileContent.
+  ///
+  /// In en, this message translates to:
+  /// **'File contents'**
+  String get pgSandboxFileContent;
+
+  /// No description provided for @pgSandboxRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get pgSandboxRead;
+
+  /// No description provided for @pgSandboxWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get pgSandboxWrite;
+
+  /// No description provided for @pgSandboxFileWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {path}'**
+  String pgSandboxFileWritten(String path);
+
+  /// No description provided for @pgSandboxEmptyOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'(no output)'**
+  String get pgSandboxEmptyOutput;
+
+  /// No description provided for @pgSandboxStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandbox ready on {provider}'**
+  String pgSandboxStarted(String provider);
+
+  /// No description provided for @pgSandboxClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get pgSandboxClear;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

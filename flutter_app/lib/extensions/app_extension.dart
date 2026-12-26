@@ -7,6 +7,7 @@ import 'benchmarks_extension.dart';
 import 'mail_extension.dart';
 import 'privacy_filter_extension.dart';
 import 'processing_extensions.dart';
+import 'sandbox_extension.dart';
 import 'subnautica_voice_extension.dart';
 import 'weather_extension.dart';
 
@@ -97,6 +98,7 @@ const List<AppExtension> appExtensions = <AppExtension>[
   CompressionExtension(),
   MailExtension(),
   WeatherExtension(),
+  SandboxExtension(),
   BenchmarksExtension(),
   PrivacyFilterExtension(),
   SubnauticaVoiceExtension(),

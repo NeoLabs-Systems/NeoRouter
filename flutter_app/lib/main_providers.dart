@@ -182,7 +182,13 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   );
 
   // Weather services are offered while the Weather extension is on.
-  List<ProviderDefinition> get _offered => _definitions.where((item) => item.category != 'weather' || widget.controller.extensionActive('weather')).toList();
+  List<ProviderDefinition> get _offered => _definitions
+      .where(
+        (item) =>
+            (item.category != 'weather' || widget.controller.extensionActive('weather')) &&
+            (item.category != 'sandbox' || widget.controller.extensionActive('sandboxes')),
+      )
+      .toList();
 
   /// A few providers that are not connected yet, the free ones first.
   List<ProviderDefinition> _suggestions() {
@@ -978,10 +984,11 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: <Widget>[
-                for (final filter in _GalleryFilter.values) ...<Widget>[
-                  ChoiceChip(label: Text(_label(t, filter)), selected: _filter == filter, onSelected: (_) => setState(() => _filter = filter)),
-                  const SizedBox(width: 6),
-                ],
+                for (final filter in _GalleryFilter.values)
+                  if (filter != _GalleryFilter.sandboxes || widget.definitions.any((d) => d.category == 'sandbox')) ...<Widget>[
+                    ChoiceChip(label: Text(_label(t, filter)), selected: _filter == filter, onSelected: (_) => setState(() => _filter = filter)),
+                    const SizedBox(width: 6),
+                  ],
               ],
             ),
           ),

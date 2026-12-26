@@ -501,6 +501,7 @@ func (d *deps) build(ctx context.Context) error {
 		Space:      sandboxSpace,
 		Require:    requirePermissionFunc(),
 	})
+	sandboxSvc.KeyRow = keys.Row
 	d.Sandbox = sandboxSvc
 
 	// ---- shared /v1/mcp server -------------------------------------------

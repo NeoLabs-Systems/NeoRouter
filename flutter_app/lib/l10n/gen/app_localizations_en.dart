@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7604,4 +7605,79 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get extPrivacyFilterUseHint => 'Turn on AI detection there.';
+
+  @override
+  String get extSandboxesSummary =>
+      'Route isolated cloud sandboxes across your providers over HTTP and MCP with Smart Auto-Stop.';
+
+  @override
+  String get extSandboxesOpen => 'Open Sandboxes';
+
+  @override
+  String extSandboxesRunning(String count) {
+    return '$count running';
+  }
+
+  @override
+  String get capSandbox => 'Sandboxes';
+
+  @override
+  String get capSandboxHint =>
+      'Start a cloud sandbox as one of your keys, run shell commands and inspect files.';
+
+  @override
+  String get pgSandboxStart => 'Start sandbox';
+
+  @override
+  String get pgSandboxStarting => 'Starting…';
+
+  @override
+  String get pgSandboxProviderAuto => 'Auto (best allowance)';
+
+  @override
+  String get pgSandboxNoAccessTitle => 'This key cannot use sandboxes';
+
+  @override
+  String get pgSandboxNoAccessMessage =>
+      'Turn on Sandboxes for this key under API keys, or pick another key above.';
+
+  @override
+  String get pgSandboxCommandHint => 'Run a shell command (e.g. uname -a)…';
+
+  @override
+  String get pgSandboxRun => 'Run';
+
+  @override
+  String get pgSandboxTerminal => 'Terminal';
+
+  @override
+  String get pgSandboxFiles => 'Files';
+
+  @override
+  String get pgSandboxFilePath => 'File path';
+
+  @override
+  String get pgSandboxFileContent => 'File contents';
+
+  @override
+  String get pgSandboxRead => 'Read';
+
+  @override
+  String get pgSandboxWrite => 'Write';
+
+  @override
+  String pgSandboxFileWritten(String path) {
+    return 'Saved $path';
+  }
+
+  @override
+  String get pgSandboxEmptyOutput => '(no output)';
+
+  @override
+  String pgSandboxStarted(String provider) {
+    return 'Sandbox ready on $provider';
+  }
+
+  @override
+  String get pgSandboxClear => 'Clear';
 }

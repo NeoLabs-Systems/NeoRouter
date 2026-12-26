@@ -15,13 +15,14 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/pdavoice"
 	"github.com/NeoLabs-Systems/neorouter/internal/privacyfilter"
 	"github.com/NeoLabs-Systems/neorouter/internal/processing"
+	"github.com/NeoLabs-Systems/neorouter/internal/sandbox"
 	"github.com/NeoLabs-Systems/neorouter/internal/teams"
 )
 
 // wireExtensions builds the registry. The domains it names must already be on d.
 func (d *deps) wireExtensions(store extensions.Store, isAdmin func(context.Context, string) bool, filter *privacyfilter.Model) {
 	registry := extensions.New(store, isAdmin)
-	registry.Register(d.Mail.Extension(), d.PDAVoice.Extension(), filter.Extension())
+	registry.Register(d.Mail.Extension(), d.Sandbox.Extension(), d.PDAVoice.Extension(), filter.Extension())
 	registry.Register(d.Processing.Extensions()...)
 	registry.Register(d.Media.WeatherExtension(), d.Benchmarks.Extension())
 	d.Extensions = registry
@@ -31,6 +32,7 @@ func (d *deps) wireExtensions(store extensions.Store, isAdmin func(context.Conte
 		return func(ctx context.Context, ownerID string) bool { return registry.Active(ctx, id, ownerID) }
 	}
 	d.Mail.Active = active(mail.ExtensionID)
+	d.Sandbox.Active = active(sandbox.ExtensionID)
 	d.PDAVoice.Active = active(pdavoice.ExtensionID)
 	d.Media.WeatherActive = active(media.WeatherID)
 	filter.Allowed = active(privacyfilter.ExtensionID)

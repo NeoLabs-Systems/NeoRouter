@@ -56,6 +56,10 @@ func (s *Service) keyed(handler func(*keyCall) error) http.Handler {
 				return
 			}
 		}
+		if !s.active(r.Context(), row.UserID) {
+			s.writeAPIError(w, r, errSandboxOff)
+			return
+		}
 		if !row.AllowSandboxes() {
 			s.writeAPIError(w, r, httpserver.New(http.StatusForbidden, "SANDBOX_FORBIDDEN", "This router key is not allowed to use sandboxes."))
 			return

@@ -63,7 +63,6 @@ func (d *deps) mountAPI(mux *http.ServeMux) {
 	})
 	d.mountCatalog(mux)
 	d.Keys.Routes(mux)
-	d.Sandbox.ManageRoutes(mux)
 	d.extensionRoutes().Mount(mux)
 	d.Extensions.MountRoutes(mux)
 	d.Apps.Routes(mux)
@@ -313,7 +312,6 @@ func (d *deps) handleInfo(w http.ResponseWriter, r *http.Request) {
 func (d *deps) mountGateway(mux *http.ServeMux) {
 	d.Gateway.Routes(mux)
 	d.Media.Routes(mux)
-	d.Sandbox.APIRoutes(mux)
 	d.MCP.Routes(mux)
 	d.Extensions.MountKeyRoutes(mux)
 	d.Live.Routes(mux)

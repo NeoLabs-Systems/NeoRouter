@@ -129,6 +129,7 @@ void main() {
       'compression',
       'mail',
       'weather',
+      'sandboxes',
       'benchmarks',
       'privacy_filter',
       'subnautica_voice',

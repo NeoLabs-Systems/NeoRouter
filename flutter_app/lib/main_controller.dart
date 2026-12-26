@@ -43,7 +43,11 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
 };
 
 /// Pages that exist only while an extension is on, by the extension's id.
-const Map<AppPage, String> extensionPages = <AppPage, String>{AppPage.benchmarks: 'benchmarks', AppPage.weather: 'weather'};
+const Map<AppPage, String> extensionPages = <AppPage, String>{
+  AppPage.benchmarks: 'benchmarks',
+  AppPage.weather: 'weather',
+  AppPage.sandboxes: 'sandboxes',
+};
 
 /// Single root state object. Pages own their page-local data and talk to the
 /// API through [api]; the controller holds session, navigation and prefs.

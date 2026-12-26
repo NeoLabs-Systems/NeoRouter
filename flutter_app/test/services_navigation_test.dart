@@ -125,15 +125,17 @@ void main() {
     }
   });
 
-  testWidgets('Weather and Benchmarks follow their extensions', (tester) async {
+  testWidgets('Weather, Benchmarks and Sandboxes follow their extensions', (tester) async {
     final controller = NeoRouterController(client: _Client())..extensions = _extensions(<String>[]);
     addTearDown(controller.dispose);
     expect(controller.canOpen(AppPage.weather), isFalse);
     expect(controller.canOpen(AppPage.benchmarks), isFalse);
+    expect(controller.canOpen(AppPage.sandboxes), isFalse);
     final menuOff = await groups(tester, controller);
-    expect(menuOff[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Sandboxes']);
+    expect(menuOff[1].items.map((item) => item.label), <String>['Models', 'Web search']);
     expect(menuOff[2].items, hasLength(1));
-    controller.extensions = _extensions(<String>['weather', 'benchmarks']);
+    controller.extensions = _extensions(<String>['weather', 'benchmarks', 'sandboxes']);
+    expect(controller.canOpen(AppPage.sandboxes), isTrue);
     expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Weather', 'Sandboxes']);
   });
 

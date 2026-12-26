@@ -21,12 +21,12 @@ func TestExtensionsAreListedMountedAndSwitchedOff(t *testing.T) {
 	for _, item := range decodeJSONBody(t, listed)["extensions"].([]any) {
 		ids = append(ids, item.(map[string]any)["id"].(string))
 	}
-	const want = "benchmarks compression mail privacy_filter privacy_shield subnautica_voice weather"
+	const want = "benchmarks compression mail privacy_filter privacy_shield sandboxes subnautica_voice weather"
 	if got := strings.Join(ids, " "); got != want {
 		t.Fatalf("extensions = %q, want %q", got, want)
 	}
 
-	created := a.call(t, http.MethodPost, "/api/v1/keys", `{"name":"ext"}`)
+	created := a.call(t, http.MethodPost, "/api/v1/keys", `{"name":"ext","allowSandboxes":true}`)
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create key = %d %s", created.Code, created.Body)
 	}

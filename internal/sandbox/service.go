@@ -146,6 +146,12 @@ type Service struct {
 	space      func(r *http.Request) (Space, bool)
 	require    func(permission string) func(http.Handler) http.Handler
 
+	// Active reports whether the Sandboxes extension is on for ownerID.
+	// Nil means always on (used by unit tests).
+	Active func(ctx context.Context, ownerID string) bool
+	// KeyRow looks up one of ownerID's router keys for Playground calls.
+	KeyRow func(ownerID, keyID string) (*routerkeys.Row, error)
+
 	// startMu serializes global concurrency reservation per user so parallel
 	// POST /v1/sandboxes requests cannot overshoot MaxConcurrent.
 	startMu  sync.Mutex

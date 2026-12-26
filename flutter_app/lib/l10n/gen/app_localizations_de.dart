@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7670,4 +7671,80 @@ class AppL10nDe extends AppL10n {
   @override
   String get extPrivacyFilterUseHint =>
       'Schalten Sie dort die KI-Erkennung ein.';
+
+  @override
+  String get extSandboxesSummary =>
+      'Isolierte Cloud-Sandboxes über HTTP und MCP mit intelligentem Auto-Stopp über Ihre Anbieter routen.';
+
+  @override
+  String get extSandboxesOpen => 'Sandboxes öffnen';
+
+  @override
+  String extSandboxesRunning(String count) {
+    return '$count aktiv';
+  }
+
+  @override
+  String get capSandbox => 'Sandboxes';
+
+  @override
+  String get capSandboxHint =>
+      'Cloud-Sandbox mit einem Ihrer Schlüssel starten, Shell-Befehle ausführen und Dateien prüfen.';
+
+  @override
+  String get pgSandboxStart => 'Sandbox starten';
+
+  @override
+  String get pgSandboxStarting => 'Wird gestartet…';
+
+  @override
+  String get pgSandboxProviderAuto => 'Auto (bestes Kontingent)';
+
+  @override
+  String get pgSandboxNoAccessTitle =>
+      'Dieser Schlüssel darf keine Sandboxes nutzen';
+
+  @override
+  String get pgSandboxNoAccessMessage =>
+      'Aktivieren Sie Sandboxes für diesen Schlüssel unter API-Schlüssel oder wählen Sie oben einen anderen Schlüssel.';
+
+  @override
+  String get pgSandboxCommandHint => 'Shell-Befehl ausführen (z. B. uname -a)…';
+
+  @override
+  String get pgSandboxRun => 'Ausführen';
+
+  @override
+  String get pgSandboxTerminal => 'Terminal';
+
+  @override
+  String get pgSandboxFiles => 'Dateien';
+
+  @override
+  String get pgSandboxFilePath => 'Dateipfad';
+
+  @override
+  String get pgSandboxFileContent => 'Dateiinhalt';
+
+  @override
+  String get pgSandboxRead => 'Lesen';
+
+  @override
+  String get pgSandboxWrite => 'Schreiben';
+
+  @override
+  String pgSandboxFileWritten(String path) {
+    return '$path gespeichert';
+  }
+
+  @override
+  String get pgSandboxEmptyOutput => '(keine Ausgabe)';
+
+  @override
+  String pgSandboxStarted(String provider) {
+    return 'Sandbox bereit auf $provider';
+  }
+
+  @override
+  String get pgSandboxClear => 'Leeren';
 }

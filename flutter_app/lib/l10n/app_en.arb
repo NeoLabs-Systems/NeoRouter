@@ -4673,5 +4673,48 @@
   "extBenchmarksOpen": "Open Benchmarks",
   "extPrivacyFilterSummary": "Finds names, addresses and account numbers on this server, so the privacy shield can hide them too.",
   "extPrivacyFilterUse": "Used by the privacy shield",
-  "extPrivacyFilterUseHint": "Turn on AI detection there."
+  "extPrivacyFilterUseHint": "Turn on AI detection there.",
+  "extSandboxesSummary": "Route isolated cloud sandboxes across your providers over HTTP and MCP with Smart Auto-Stop.",
+  "extSandboxesOpen": "Open Sandboxes",
+  "extSandboxesRunning": "{count} running",
+  "@extSandboxesRunning": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "capSandbox": "Sandboxes",
+  "capSandboxHint": "Start a cloud sandbox as one of your keys, run shell commands and inspect files.",
+  "pgSandboxStart": "Start sandbox",
+  "pgSandboxStarting": "Starting…",
+  "pgSandboxProviderAuto": "Auto (best allowance)",
+  "pgSandboxNoAccessTitle": "This key cannot use sandboxes",
+  "pgSandboxNoAccessMessage": "Turn on Sandboxes for this key under API keys, or pick another key above.",
+  "pgSandboxCommandHint": "Run a shell command (e.g. uname -a)…",
+  "pgSandboxRun": "Run",
+  "pgSandboxTerminal": "Terminal",
+  "pgSandboxFiles": "Files",
+  "pgSandboxFilePath": "File path",
+  "pgSandboxFileContent": "File contents",
+  "pgSandboxRead": "Read",
+  "pgSandboxWrite": "Write",
+  "pgSandboxFileWritten": "Saved {path}",
+  "@pgSandboxFileWritten": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "pgSandboxEmptyOutput": "(no output)",
+  "pgSandboxStarted": "Sandbox ready on {provider}",
+  "@pgSandboxStarted": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "pgSandboxClear": "Clear"
 }

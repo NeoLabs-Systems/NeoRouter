@@ -9,6 +9,7 @@ import 'main_controller.dart';
 import 'main_model_picker.dart';
 import 'main_playground_mail.dart';
 import 'main_playground_media.dart';
+import 'main_playground_sandbox.dart';
 import 'main_routing.dart';
 import 'main_shared.dart';
 import 'main_spacing.dart';
@@ -92,11 +93,15 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         if (widget.controller.extensionActive('mail')) {
           _modes.add(CapabilitySummary(<String, dynamic>{'id': 'email', 'total': 1, 'routable': true}));
         }
+        if (widget.controller.extensionActive('sandboxes')) {
+          _modes.add(CapabilitySummary(<String, dynamic>{'id': 'sandbox', 'total': 1, 'routable': true}));
+        }
         if (!_modes.any((mode) => mode.id == _mode)) _mode = 'chat';
         // ?page=playground&mode=image opens a mode directly.
         final linked = Uri.base.queryParameters['mode'];
         if (linked != null && _modes.any((mode) => mode.id == linked)) _mode = linked;
         if (_mode == 'email') _preferMailKey();
+        if (_mode == 'sandbox') _preferSandboxKey();
       });
     } catch (_) {
       // Without capabilities the chat mode still works.
@@ -243,6 +248,13 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
             keyId: _keyId!,
             onKey: (value) => setState(() => _keyId = value),
           )
+        : _mode == 'sandbox'
+        ? SandboxPlayground(
+            controller: widget.controller,
+            keys: _keys,
+            keyId: _keyId!,
+            onKey: (value) => setState(() => _keyId = value),
+          )
         : MediaPlayground(
             controller: widget.controller,
             kind: _mode,
@@ -280,7 +292,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
                       children: <Widget>[
                         Text(t.playgroundTitle, style: displayTitleStyle(palette, size: 24)),
                         // The other modes explain themselves above their input.
-                        if (_mode == 'chat' || _mode == 'email') ...<Widget>[
+                        if (_mode == 'chat' || _mode == 'email' || _mode == 'sandbox') ...<Widget>[
                           const SizedBox(height: 4),
                           Text(mode.description(t), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.textSoft, height: 1.4)),
                         ],
@@ -339,6 +351,7 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
     // A specific model belongs to one kind; each mode starts on auto.
     if (!_model.startsWith('auto')) _model = 'auto';
     if (value == 'email') _preferMailKey();
+    if (value == 'sandbox') _preferSandboxKey();
   });
 
   // Email opens on a key that may use mail, when the chosen one may not.
@@ -346,6 +359,13 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
     if (_keys.where((key) => key.id == _keyId).firstOrNull?.mailAccess != null) return;
     final withMail = _keys.where((key) => key.mailAccess != null).firstOrNull;
     if (withMail != null) _keyId = withMail.id;
+  }
+
+  // Sandboxes opens on a key that allows sandboxes, when the chosen one does not.
+  void _preferSandboxKey() {
+    if (_keys.where((key) => key.id == _keyId).firstOrNull?.allowSandboxes == true) return;
+    final withSandbox = _keys.where((key) => key.allowSandboxes).firstOrNull;
+    if (withSandbox != null) _keyId = withSandbox.id;
   }
 
   Widget _chat(BuildContext context) {
@@ -761,7 +781,7 @@ const List<(String, List<String>)> _modeGroups = <(String, List<String>)>[
   ('create', <String>['image', 'video', 'speech', 'audio']),
   ('listen', <String>['transcription', 'live']),
   ('lookup', <String>['search', 'weather']),
-  ('services', <String>['email']),
+  ('services', <String>['email', 'sandbox']),
 ];
 
 String _groupLabel(AppL10n t, String group) => switch (group) {

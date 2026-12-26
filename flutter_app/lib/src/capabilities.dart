@@ -23,6 +23,7 @@ class CapabilityInfo {
     'search' => t.capSearch,
     'weather' => t.capWeather,
     'email' => t.capEmail,
+    'sandbox' => t.capSandbox,
     'transcription' => t.capTranscription,
     'video' => t.capVideo,
     'moderation' => t.capModeration,
@@ -41,6 +42,7 @@ class CapabilityInfo {
     'search' => t.capSearchHint,
     'weather' => t.capWeatherHint,
     'email' => t.capEmailHint,
+    'sandbox' => t.capSandboxHint,
     'transcription' => t.capTranscriptionHint,
     'video' => t.capVideoHint,
     'moderation' => t.capModerationHint,
@@ -61,8 +63,9 @@ const List<CapabilityInfo> kCapabilities = <CapabilityInfo>[
   CapabilityInfo('video', Icons.movie_outlined),
   CapabilityInfo('search', Icons.travel_explore_outlined),
   CapabilityInfo('weather', Icons.wb_sunny_outlined),
-  // Not a kind of model: the playground's Email mode, run as a key.
+  // Not kinds of models: the playground's Email and Sandboxes modes, run as a key.
   CapabilityInfo('email', Icons.mail_outline_rounded),
+  CapabilityInfo('sandbox', Icons.terminal_rounded),
   CapabilityInfo('moderation', Icons.bolt_outlined),
   CapabilityInfo('live', Icons.settings_voice_outlined),
   CapabilityInfo('router', Icons.alt_route_outlined),

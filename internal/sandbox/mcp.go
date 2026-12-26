@@ -64,7 +64,7 @@ type mcpStopArgs struct {
 // RegisterMCP attaches sandbox tools to the shared /v1/mcp server when row has
 // sandbox access enabled.
 func (s *Service) RegisterMCP(server *sdk.Server, row *routerkeys.Row) (string, int) {
-	if s == nil || row == nil || !row.AllowSandboxes() {
+	if s == nil || row == nil || !row.AllowSandboxes() || !s.active(context.Background(), row.UserID) {
 		return "", 0
 	}
 	ro := &sdk.ToolAnnotations{ReadOnlyHint: true}

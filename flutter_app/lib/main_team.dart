@@ -30,10 +30,6 @@ List<(String, List<(String, String)>)> permissionGroups(AppL10n t, {Set<String>?
         ('providers.delete', t.permDelete),
         ('models.manage', t.permModelsManage),
       ]),
-      (t.navSandboxes, <(String, String)>[
-        ('sandboxes.view', t.permView),
-        ('sandboxes.manage', t.permSandboxesManage),
-      ]),
       for (final extension in appExtensions)
         if (extension.teamPermissions(t).isNotEmpty && (extensions == null || extensions.contains(extension.id)))
           (extension.title(t), extension.teamPermissions(t)),

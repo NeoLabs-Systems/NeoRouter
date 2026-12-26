@@ -281,6 +281,26 @@ class RouterApi {
   Future<Map<String, dynamic>> pgMailUpdate(String keyId, String mailboxId, String messageId, Map<String, Object?> body) =>
       client.patch(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'), body);
   Future<void> pgMailDelete(String keyId, String mailboxId, String messageId) => client.delete(_pgMail(keyId, '/$mailboxId/messages/${Uri.encodeComponent(messageId)}'));
+  // The playground's Sandboxes mode: /v1/sandboxes calls run as one of the person's keys.
+  String _pgSandbox(String keyId, String path, [Map<String, String> query = const <String, String>{}]) => Uri(
+    path: '$_base/playground/sandboxes$path',
+    queryParameters: <String, String>{'keyId': keyId, ...query},
+  ).toString();
+  Future<List<Map<String, dynamic>>> pgSandboxes(String keyId) async =>
+      (((await client.get(_pgSandbox(keyId, '')))['data'] as List?) ?? const <Object>[]).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  Future<Map<String, dynamic>> pgSandboxStart(String keyId, [Map<String, Object?> body = const <String, Object?>{}]) =>
+      client.post(_pgSandbox(keyId, ''), _clean(body));
+  Future<Map<String, dynamic>> pgSandboxExec(String keyId, String sandboxId, Map<String, Object?> body) =>
+      client.post(_pgSandbox(keyId, '/$sandboxId/exec'), _clean(body));
+  Future<Map<String, dynamic>> pgSandboxReadFile(String keyId, String sandboxId, String filePath) {
+    final clean = filePath.replaceFirst(RegExp(r'^/+'), '');
+    return client.get(_pgSandbox(keyId, '/$sandboxId/files/$clean', const <String, String>{'format': 'json'}));
+  }
+  Future<void> pgSandboxWriteFile(String keyId, String sandboxId, String filePath, String content) {
+    final clean = filePath.replaceFirst(RegExp(r'^/+'), '');
+    return client.put(_pgSandbox(keyId, '/$sandboxId/files/$clean'), <String, Object>{'content': content, 'encoding': 'utf8'});
+  }
+  Future<void> pgSandboxStop(String keyId, String sandboxId) => client.delete(_pgSandbox(keyId, '/$sandboxId'));
   Future<Map<String, dynamic>> playgroundVideo(String id) => client.get('$_base/playground/videos/$id');
   Future<Map<String, dynamic>> playgroundVideoContent(String id) => client.get('$_base/playground/videos/$id/content');
 
