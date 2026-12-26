@@ -158,6 +158,16 @@ type Sandboxer interface {
 	DeleteSandbox(ctx context.Context, upstreamID string) error
 }
 
+// SandboxMeter is a sandbox adapter whose provider reports what it bills.
+type SandboxMeter interface {
+	// SandboxUsage reads what the provider says is left of the account's
+	// allowance or credit. It is nil when the provider does not say.
+	SandboxUsage(ctx context.Context) (*SandboxLiveUsage, error)
+	// SandboxCPUSeconds reads the CPU time one sandbox has been billed for. ok
+	// is false when the provider bills by the clock or does not say.
+	SandboxCPUSeconds(ctx context.Context, upstreamID string) (seconds float64, ok bool, err error)
+}
+
 // Voicer is an adapter that lists the voices a speech model offers.
 type Voicer interface {
 	Voices(ctx context.Context, modelID string) ([]Voice, error)
@@ -459,6 +469,15 @@ type SandboxInstance struct {
 type SandboxStatus struct {
 	Status string
 	Err    *string
+}
+
+// SandboxLiveUsage is what a provider reports about an account's allowance or
+// credit, in USD. A figure it does not report is nil.
+type SandboxLiveUsage struct {
+	LimitUSD     *float64
+	UsedUSD      *float64
+	RemainingUSD *float64
+	ResetsAt     *int64 // unix ms
 }
 
 // SandboxExecRequest runs one command inside a running sandbox.

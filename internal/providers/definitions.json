@@ -8345,7 +8345,7 @@
     },
     "live": [],
     "baseUrl": "https://api.freestyle.sh",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -8378,7 +8378,7 @@
       "trustListingFree": true,
       "note": "200 vCPU-hours and 400 GiB-hours free every month (up to 10 concurrent VMs, no credit card). Hard stops at the limit instead of billing.",
       "source": "https://www.freestyle.sh/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -8402,28 +8402,28 @@
   {
     "id": "modal_sandbox",
     "label": "Modal Sandboxes",
-    "description": "Fast gVisor CPU & GPU sandboxes with $30/month recurring free compute credit.",
+    "description": "gVisor sandboxes with $30 of free compute credit every month.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "modal",
       "isolation": "gVisor",
       "rates": {
-        "vcpuHourUsd": 0.047,
-        "memoryGibHourUsd": 0.008,
+        "vcpuHourUsd": 0.071,
+        "memoryGibHourUsd": 0.024,
         "defaultVcpus": 2,
         "defaultMemoryMib": 2048
       },
       "maxConcurrent": 10,
       "maxVcpus": 16,
       "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
       "cardRequired": true,
       "allowance": {
         "metric": "credit_usd",
         "amount": 30,
         "period": "monthly",
         "hardStop": false
-      }
+      },
+      "defaultImage": "python:3.13-slim"
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -8432,16 +8432,24 @@
     },
     "live": [],
     "baseUrl": "https://api.modal.com",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Token secret"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "tokenId",
+        "label": "Token ID",
+        "required": true,
+        "placeholder": "ak-…"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
@@ -8463,9 +8471,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "$30/month recurring free compute credit (credit card required for verification). Up to 24h sessions with optional GPUs.",
+      "note": "$30 of compute credit every month on the Starter plan. A card is required.",
       "source": "https://modal.com/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -8492,7 +8500,7 @@
     "description": "Firecracker microVM sandboxes billed only on active CPU with 5 CPU-hours/month free.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "vercel",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.128,
@@ -8503,7 +8511,6 @@
       "maxConcurrent": 10,
       "maxVcpus": 4,
       "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "vcpu_hours",
         "amount": 5,
@@ -8519,16 +8526,30 @@
     },
     "live": [],
     "baseUrl": "https://api.vercel.com",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Access token"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "teamId",
+        "label": "Team ID",
+        "required": true,
+        "placeholder": "team_…"
+      },
+      {
+        "key": "projectId",
+        "label": "Project ID",
+        "required": true,
+        "placeholder": "prj_…"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
@@ -8552,7 +8573,7 @@
       "trustListingFree": true,
       "note": "5 Active CPU-hours and 420 GB-hours memory free every month (no card). CPU billing pauses while waiting on LLM calls.",
       "source": "https://vercel.com/docs/vercel-sandbox/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -8579,18 +8600,16 @@
     "description": "Serverless agent sandboxes with auto-pause and 5 CPU-hours free every month.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "upstash",
       "isolation": "VM",
       "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
+        "vcpuHourUsd": 0.1,
         "defaultVcpus": 2,
         "defaultMemoryMib": 4096
       },
       "maxConcurrent": 10,
       "maxVcpus": 2,
       "maxMemoryMib": 4096,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "vcpu_hours",
         "amount": 5,
@@ -8604,14 +8623,16 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.upstash.com",
-    "editableBaseUrl": true,
+    "baseUrl": "https://us-east-1.box.upstash.com",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "header",
+      "header": "X-Box-Api-Key",
+      "keyLabel": "Box API key"
     },
     "keyOptional": false,
     "fields": [],
@@ -8636,9 +8657,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "5 CPU-hours free every month (no card required). Auto-pauses when idle with zero idle CPU charges.",
-      "source": "https://upstash.com/pricing",
-      "checkedAt": "2026-12-25"
+      "note": "5 active CPU-hours free every month, no card required. A box pauses when idle and then costs nothing.",
+      "source": "https://upstash.com/pricing/box",
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -8657,93 +8678,7 @@
     },
     "quirks": {},
     "website": "https://upstash.com",
-    "keyUrl": "https://console.upstash.com"
-  },
-  {
-    "id": "droneship",
-    "label": "Droneship",
-    "description": "gVisor cloud sandboxes with 30 free sandbox-hours every month and no card required.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "gVisor",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 5,
-      "maxVcpus": 4,
-      "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
-      "allowance": {
-        "metric": "vcpu_hours",
-        "amount": 30,
-        "period": "monthly",
-        "hardStop": true
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.droneship.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "droneship-sandbox",
-          "name": "Droneship Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "30 sandbox-hours free every month (up to 5 concurrent, 8h cap, no credit card).",
-      "source": "https://freesandboxes.com/providers/droneship/",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 5
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://droneship.dev",
-    "keyUrl": "https://droneship.dev"
+    "keyUrl": "https://console.upstash.com/box?tab=settings&section=api-keys"
   },
   {
     "id": "tensorlake",
@@ -8751,7 +8686,7 @@
     "description": "Firecracker sandboxes with a monthly free tier and 2-hour sessions (no card).",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "tensorlake",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -8762,7 +8697,6 @@
       "maxConcurrent": 1,
       "maxVcpus": 1,
       "maxMemoryMib": 1024,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "vcpu_hours",
         "amount": 20,
@@ -8777,7 +8711,7 @@
     },
     "live": [],
     "baseUrl": "https://api.tensorlake.ai",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -8810,7 +8744,7 @@
       "trustListingFree": true,
       "note": "Monthly free Firecracker sandbox tier (1 concurrent sandbox, 2h max session, no credit card).",
       "source": "https://tensorlake.ai",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -8832,98 +8766,12 @@
     "keyUrl": "https://cloud.tensorlake.ai"
   },
   {
-    "id": "cloudflare_sandbox",
-    "label": "Cloudflare Sandbox",
-    "description": "Edge-isolated Cloudflare Workers sandboxes with a generous daily/monthly free tier.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "V8 Isolate",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 1,
-        "defaultMemoryMib": 1024
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 4,
-      "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
-      "allowance": {
-        "metric": "vcpu_hours",
-        "amount": 10,
-        "period": "monthly",
-        "hardStop": true
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.cloudflare.com/client/v4",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "cloudflare_sandbox-sandbox",
-          "name": "Cloudflare Sandbox Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Includes Cloudflare Workers Free tier (100k requests/day, no card). Paid containers/sandboxes scale per second.",
-      "source": "https://developers.cloudflare.com/sandbox/",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://developers.cloudflare.com/sandbox/",
-    "keyUrl": "https://dash.cloudflare.com/profile/api-tokens"
-  },
-  {
     "id": "createos",
     "label": "CreateOS Sandbox",
     "description": "Firecracker microVM sandboxes with configurable auto-pause and free starter credits.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "createos",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -8932,9 +8780,8 @@
         "defaultMemoryMib": 1024
       },
       "maxConcurrent": 1,
-      "maxVcpus": 2,
-      "maxMemoryMib": 2048,
-      "pathPrefix": "/v1",
+      "maxVcpus": 1,
+      "maxMemoryMib": 1024,
       "allowance": {
         "metric": "credit_usd",
         "amount": 5,
@@ -8948,14 +8795,15 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.createos.sh",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.sb.createos.sh",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "header",
+      "header": "X-Api-Key"
     },
     "keyOptional": false,
     "fields": [],
@@ -8982,7 +8830,7 @@
       "trustListingFree": true,
       "note": "500 free credits on CreateOS Free Sandbox (no card). Paused vCPU stops billing automatically.",
       "source": "https://createos.sh",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9001,7 +8849,7 @@
     },
     "quirks": {},
     "website": "https://createos.sh",
-    "keyUrl": "https://createos.sh"
+    "keyUrl": "https://createos.sh/app/profile"
   },
   {
     "id": "instabox",
@@ -9009,7 +8857,7 @@
     "description": "Persistent Firecracker workspace (4 vCPU / 8 GiB) with a monthly free machine.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "instabox",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -9020,7 +8868,6 @@
       "maxConcurrent": 1,
       "maxVcpus": 4,
       "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
       "cardRequired": true,
       "allowance": {
         "metric": "vcpu_hours",
@@ -9035,8 +8882,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.instabox.dev",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.instabox.sh",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -9069,7 +8916,7 @@
       "trustListingFree": true,
       "note": "1 free running Firecracker workspace (4 vCPU, 8 GiB RAM, 20 GiB disk, 30m idle auto-pause; card required).",
       "source": "https://freesandboxes.com/providers/instabox/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9087,271 +8934,8 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://instabox.dev",
-    "keyUrl": "https://instabox.dev"
-  },
-  {
-    "id": "koyeb_sandbox",
-    "label": "Koyeb Sandboxes",
-    "description": "Firecracker microVM sandboxes with Koyeb Eco monthly free allowance.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 1,
-        "defaultMemoryMib": 512
-      },
-      "maxConcurrent": 1,
-      "maxVcpus": 4,
-      "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
-      "cardRequired": true,
-      "allowance": {
-        "metric": "vcpu_hours",
-        "amount": 5,
-        "period": "monthly",
-        "hardStop": true
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://app.koyeb.com/v1",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "koyeb_sandbox-sandbox",
-          "name": "Koyeb Sandboxes Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Includes Koyeb Eco free instance monthly allowance (card required). Scales to zero on inactivity.",
-      "source": "https://www.koyeb.com/pricing",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 1
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://www.koyeb.com",
-    "keyUrl": "https://app.koyeb.com/settings/api"
-  },
-  {
-    "id": "gcp_cloud_run",
-    "label": "Google Cloud Run",
-    "description": "gVisor serverless compute with 180,000 vCPU-sec and 360,000 GiB-sec always free monthly.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "gVisor",
-      "rates": {
-        "vcpuHourUsd": 0.0864,
-        "memoryGibHourUsd": 0.009,
-        "defaultVcpus": 1,
-        "defaultMemoryMib": 1024
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1",
-      "cardRequired": true,
-      "allowance": {
-        "metric": "vcpu_hours",
-        "amount": 50,
-        "memoryGibHours": 100,
-        "period": "monthly",
-        "hardStop": false
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://run.googleapis.com",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "gcp_cloud_run-sandbox",
-          "name": "Google Cloud Run Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "50 vCPU-hours (180,000 vCPU-sec) and 100 GiB-hours free every month on GCP Always Free (card required).",
-      "source": "https://cloud.google.com/run/pricing",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://cloud.google.com/run",
-    "keyUrl": "https://console.cloud.google.com"
-  },
-  {
-    "id": "azure_sessions",
-    "label": "Azure Dynamic Sessions",
-    "description": "Hyper-V isolated code sessions on Azure Container Apps with free monthly grant.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.086,
-        "memoryGibHourUsd": 0.01,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 4,
-      "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
-      "cardRequired": true,
-      "allowance": {
-        "metric": "vcpu_hours",
-        "amount": 50,
-        "memoryGibHours": 100,
-        "period": "monthly",
-        "hardStop": false
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://dynamicsessions.io",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "azure_sessions-sandbox",
-          "name": "Azure Dynamic Sessions Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "50 vCPU-hours/month always-free Azure Container Apps grant plus $200 starter credit (card required).",
-      "source": "https://azure.microsoft.com/pricing/details/container-apps/",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://azure.microsoft.com",
-    "keyUrl": "https://portal.azure.com"
+    "website": "https://instabox.sh",
+    "keyUrl": "https://dashboard.instabox.sh/api-keys"
   },
   {
     "id": "daytona",
@@ -9417,7 +9001,7 @@
       "trustListingFree": true,
       "note": "Includes $200 of one-time free compute credit (does not renew monthly; no credit card required). Billed per second at $0.0504/vCPU-h and $0.0162/GiB-h.",
       "source": "https://www.daytona.io/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9444,7 +9028,7 @@
     "description": "Firecracker sandboxes with ~25ms standby resume and up to $200 in one-time free credit.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "blaxel",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -9455,7 +9039,6 @@
       "maxConcurrent": 10,
       "maxVcpus": 8,
       "maxMemoryMib": 16384,
-      "pathPrefix": "/v0",
       "allowance": {
         "metric": "credit_usd",
         "amount": 200,
@@ -9470,7 +9053,7 @@
     },
     "live": [],
     "baseUrl": "https://api.blaxel.ai",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -9479,7 +9062,14 @@
       "type": "bearer"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "workspace",
+        "label": "Workspace",
+        "required": true,
+        "placeholder": "my-workspace"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
@@ -9503,7 +9093,7 @@
       "trustListingFree": true,
       "note": "Includes up to $200 in one-time starter credits (does not renew monthly; no card). Auto-scales to zero after ~5s idle and resumes in ~25ms.",
       "source": "https://blaxel.ai/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9589,7 +9179,7 @@
       "trustListingFree": true,
       "note": "Includes $100 one-time free credit (does not renew monthly; no credit card required). Also works with self-hosted E2B gateways via Base URL.",
       "source": "https://e2b.dev/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9611,99 +9201,12 @@
     "keyUrl": "https://e2b.dev/dashboard?tab=keys"
   },
   {
-    "id": "luxor",
-    "label": "Luxor (Tenki)",
-    "description": "High-throughput cloud VM sandboxes with $100 one-time starter credit.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.014,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 4096
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
-      "cardRequired": true,
-      "allowance": {
-        "metric": "credit_usd",
-        "amount": 100,
-        "period": "one_time",
-        "hardStop": false
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.tenki.cloud",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "luxor-sandbox",
-          "name": "Luxor (Tenki) Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Includes $100 one-time starter credit upon adding a payment method (does not renew monthly).",
-      "source": "https://freesandboxes.com/providers/tenki/",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://tenki.cloud",
-    "keyUrl": "https://tenki.cloud"
-  },
-  {
     "id": "railway_sandbox",
     "label": "Railway Sandboxes",
     "description": "Persistent sandbox VMs with $5 one-time trial credit (no card required).",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "railway",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -9714,7 +9217,6 @@
       "maxConcurrent": 10,
       "maxVcpus": 4,
       "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "credit_usd",
         "amount": 5,
@@ -9729,16 +9231,24 @@
     },
     "live": [],
     "baseUrl": "https://backboard.railway.com",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Account or workspace token"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "environmentId",
+        "label": "Environment ID",
+        "required": true,
+        "placeholder": "00000000-0000-…"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
@@ -9762,7 +9272,7 @@
       "trustListingFree": true,
       "note": "$5 one-time trial credit (30-day grant, no credit card) or $5/month on Free plan.",
       "source": "https://railway.com/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9789,7 +9299,7 @@
     "description": "Fast Firecracker Sprites with automatic 30s idle suspend and starter credit.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "sprites",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -9800,7 +9310,6 @@
       "maxConcurrent": 3,
       "maxVcpus": 8,
       "maxMemoryMib": 16384,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "credit_usd",
         "amount": 5,
@@ -9815,17 +9324,20 @@
     },
     "live": [],
     "baseUrl": "https://api.sprites.dev",
-    "editableBaseUrl": true,
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Sprites token"
     },
     "keyOptional": false,
     "fields": [],
-    "headers": {},
+    "headers": {
+      "Sprites-Api-Version": "2026-12-01"
+    },
     "models": {
       "static": [
         {
@@ -9848,7 +9360,7 @@
       "trustListingFree": true,
       "note": "$1–$5 starter free credit (3 Sprites on Free plan, no card). Suspends automatically when idle.",
       "source": "https://sprites.dev",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9875,7 +9387,7 @@
     "description": "Firecracker agent sandboxes with €10 one-time starter credit and no card required.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "briq",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -9886,7 +9398,6 @@
       "maxConcurrent": 5,
       "maxVcpus": 4,
       "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
       "allowance": {
         "metric": "credit_usd",
         "amount": 11,
@@ -9900,8 +9411,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.briq.dev",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.briq.cloud",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -9934,7 +9445,7 @@
       "trustListingFree": true,
       "note": "Includes €10 (~$11) one-time starter credits (does not renew monthly; no credit card required).",
       "source": "https://freesandboxes.com/providers/briq/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -9952,8 +9463,8 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://briq.dev",
-    "keyUrl": "https://briq.dev"
+    "website": "https://briq.cloud",
+    "keyUrl": "https://briq.cloud/keys"
   },
   {
     "id": "boat",
@@ -9961,7 +9472,7 @@
     "description": "VM sandboxes with a 25 compute-hour free trial.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "boat",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -9972,7 +9483,6 @@
       "maxConcurrent": 10,
       "maxVcpus": 4,
       "maxMemoryMib": 8192,
-      "pathPrefix": "/v1",
       "cardRequired": true,
       "allowance": {
         "metric": "vcpu_hours",
@@ -9987,8 +9497,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.boat.sh",
-    "editableBaseUrl": true,
+    "baseUrl": "https://boat.dev/api/v1",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -10021,7 +9531,7 @@
       "trustListingFree": true,
       "note": "Includes 25 compute-hours one-time 7-day trial (card required).",
       "source": "https://freesandboxes.com/providers/boat/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -10039,27 +9549,26 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://boat.sh",
-    "keyUrl": "https://boat.sh"
+    "website": "https://boat.dev",
+    "keyUrl": "https://boat.dev"
   },
   {
     "id": "aws_ec2_sandbox",
-    "label": "AWS EC2 / AgentCore",
-    "description": "Firecracker sandboxes on AWS Bedrock AgentCore & EC2 with up to $200 starter credit.",
+    "label": "AWS AgentCore",
+    "description": "Amazon Bedrock AgentCore code interpreter sessions on your AWS account.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "agentcore",
       "isolation": "Firecracker",
       "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
+        "vcpuHourUsd": 0.0895,
+        "memoryGibHourUsd": 0.00945,
         "defaultVcpus": 2,
         "defaultMemoryMib": 2048
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
       "maxMemoryMib": 16384,
-      "pathPrefix": "/v1",
       "cardRequired": true,
       "allowance": {
         "metric": "credit_usd",
@@ -10074,24 +9583,38 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://bedrock-agentcore.us-east-1.amazonaws.com",
-    "editableBaseUrl": true,
+    "baseUrl": "https://bedrock-agentcore.{region}.amazonaws.com",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Secret access key"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "accessKeyId",
+        "label": "Access key ID",
+        "required": true,
+        "placeholder": "AKIA…"
+      },
+      {
+        "key": "region",
+        "label": "Region",
+        "required": true,
+        "placeholder": "us-east-1"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
         {
           "type": "sandbox",
           "id": "aws_ec2_sandbox-sandbox",
-          "name": "AWS EC2 / AgentCore Sandbox"
+          "name": "AWS AgentCore Sandbox"
         }
       ],
       "extraPaths": [],
@@ -10106,9 +9629,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Up to $200 one-time new-account credits plus EC2 micro free tier (card required).",
+      "note": "New AWS accounts get up to $200 of one-time credit. The key needs permission to start, use and stop AgentCore code interpreter sessions.",
       "source": "https://aws.amazon.com/free/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -10126,8 +9649,8 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://aws.amazon.com",
-    "keyUrl": "https://console.aws.amazon.com"
+    "website": "https://aws.amazon.com/bedrock/agentcore/",
+    "keyUrl": "https://console.aws.amazon.com/iam/home#/security_credentials"
   },
   {
     "id": "digitalocean_sandbox",
@@ -10135,18 +9658,17 @@
     "description": "Firecracker / KVM agent sandboxes with promotional credit and auto-pause.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "digitalocean",
       "isolation": "Firecracker",
       "rates": {
         "vcpuHourUsd": 0.05,
         "memoryGibHourUsd": 0.015,
         "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
+        "defaultMemoryMib": 4096
       },
       "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
+      "maxVcpus": 2,
+      "maxMemoryMib": 4096,
       "cardRequired": true,
       "allowance": {
         "metric": "credit_usd",
@@ -10161,14 +9683,15 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.digitalocean.com/v2",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.digitalocean.com",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "API token"
     },
     "keyOptional": false,
     "fields": [],
@@ -10193,9 +9716,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "$5 one-time promotional credit valid 90 days (card required). Auto-pauses when idle.",
+      "note": "$5 one-time promotional credit valid 90 days (card required). Auto-pauses when idle. The token needs the sandbox scopes, and billing:read to show your balance.",
       "source": "https://www.digitalocean.com/pricing",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -10217,98 +9740,12 @@
     "keyUrl": "https://cloud.digitalocean.com/account/api/tokens"
   },
   {
-    "id": "offstage",
-    "label": "Offstage",
-    "description": "Cloud Linux & macOS sandboxes with sign-up free trial credit (no card).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.08,
-        "memoryGibHourUsd": 0.02,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 4096
-      },
-      "maxConcurrent": 4,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1",
-      "allowance": {
-        "metric": "credit_usd",
-        "amount": 10,
-        "period": "one_time",
-        "hardStop": true
-      }
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.offstage.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "offstage-sandbox",
-          "name": "Offstage Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Sign-up one-time free trial credit grant (up to 4 active per team, no credit card).",
-      "source": "https://freesandboxes.com/providers/offstage/",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 4
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://offstage.dev",
-    "keyUrl": "https://offstage.dev"
-  },
-  {
     "id": "runtime_sandbox",
     "label": "Runtime",
     "description": "Fast-pause cloud VM sandboxes with $5 one-time 7-day trial credit.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "runtime",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -10319,7 +9756,6 @@
       "maxConcurrent": 10,
       "maxVcpus": 8,
       "maxMemoryMib": 16384,
-      "pathPrefix": "/v1",
       "cardRequired": true,
       "allowance": {
         "metric": "credit_usd",
@@ -10334,8 +9770,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.runtime.dev",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.withruntime.com",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -10368,7 +9804,7 @@
       "trustListingFree": true,
       "note": "$5.00 one-time usage credit over 7 days (card required). Auto-pauses after 60s idle.",
       "source": "https://freesandboxes.com/providers/runtime/",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -10386,418 +9822,16 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://runtime.dev",
-    "keyUrl": "https://runtime.dev"
-  },
-  {
-    "id": "computesdk",
-    "label": "ComputeSDK Router",
-    "description": "ComputeSDK's hosted multi-provider sandbox router API (BYOK or managed compute).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.07,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.computesdk.com",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "computesdk-sandbox",
-          "name": "ComputeSDK Router Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Routes through ComputeSDK's hosted sandbox router using your ComputeSDK API key.",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://www.computesdk.com",
-    "keyUrl": "https://www.computesdk.com"
-  },
-  {
-    "id": "runloop",
-    "label": "Runloop",
-    "description": "Production devboxes for AI coding agents over Runloop's native REST API.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "runloop",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 4096
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "cardRequired": true
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.runloop.ai/v1",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "runloop-sandbox",
-          "name": "Runloop Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Native Runloop Devboxes REST API (/v1/devboxes). Pay-as-you-go compute.",
-      "source": "https://runloop.ai",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://runloop.ai",
-    "keyUrl": "https://platform.runloop.ai"
-  },
-  {
-    "id": "codesandbox",
-    "label": "CodeSandbox",
-    "description": "Instant microVM sandboxes from CodeSandbox with memory snapshots.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.codesandbox.io",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "codesandbox-sandbox",
-          "name": "CodeSandbox Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "CodeSandbox Cloud microVM sandboxes (ComputeSDK compatible).",
-      "source": "https://codesandbox.io/pricing",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://codesandbox.io",
-    "keyUrl": "https://codesandbox.io/t/permissions"
-  },
-  {
-    "id": "beam",
-    "label": "Beam",
-    "description": "Sub-second cold-start CPU and GPU sandboxes on Beam Cloud.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Container",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
-      "cardRequired": true
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.beam.cloud",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "beam-sandbox",
-          "name": "Beam Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Beam Cloud fast-boot CPU & GPU sandboxes.",
-      "source": "https://www.beam.cloud/pricing",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://www.beam.cloud",
-    "keyUrl": "https://platform.beam.cloud"
-  },
-  {
-    "id": "namespace",
-    "label": "Namespace",
-    "description": "High-performance Linux container & VM sandboxes on Namespace.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 4096
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
-      "cardRequired": true
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://compute.namespace.so",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "namespace-sandbox",
-          "name": "Namespace Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Namespace compute instances (ComputeSDK catalog).",
-      "source": "https://namespace.so",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://namespace.so",
-    "keyUrl": "https://cloud.namespace.so"
+    "website": "https://withruntime.com",
+    "keyUrl": "https://withruntime.com/account/keys"
   },
   {
     "id": "novita_sandbox",
     "label": "Novita Sandboxes",
-    "description": "Isolated cloud sandboxes on Novita AI infrastructure.",
+    "description": "Cloud sandboxes on Novita.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "novita",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.05,
@@ -10807,8 +9841,7 @@
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxMemoryMib": 16384
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -10816,14 +9849,15 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.novita.ai/sandbox",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.us-phx-1.sandbox.novita.ai",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "header",
+      "header": "X-API-KEY"
     },
     "keyOptional": false,
     "fields": [],
@@ -10848,9 +9882,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Novita AI cloud agent sandboxes (ComputeSDK catalog).",
+      "note": "Billed by Novita for the time a sandbox runs.",
       "source": "https://novita.ai",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -10872,410 +9906,12 @@
     "keyUrl": "https://novita.ai/settings/key-management"
   },
   {
-    "id": "hopx",
-    "label": "HopX",
-    "description": "Fast isolated cloud sandboxes for AI code execution.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.hopx.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "hopx-sandbox",
-          "name": "HopX Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "HopX isolated agent sandboxes (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://hopx.dev",
-    "keyUrl": "https://hopx.dev"
-  },
-  {
-    "id": "agent37",
-    "label": "Agent37",
-    "description": "Cost-optimized agent sandboxes from the ComputeSDK catalog.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.025,
-        "memoryGibHourUsd": 0.008,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.agent37.com",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "agent37-sandbox",
-          "name": "Agent37 Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Low-cost cloud sandboxes (ComputeSDK catalog).",
-      "source": "https://www.agent37.com",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://www.agent37.com",
-    "keyUrl": "https://www.agent37.com"
-  },
-  {
-    "id": "uno",
-    "label": "Uno",
-    "description": "Memory-preserving pause/resume microVMs with instant copy-on-write snapshots.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.uno4.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "uno-sandbox",
-          "name": "Uno Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Uno sandboxes with millisecond memory-preserving pause/resume (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://uno4.dev",
-    "keyUrl": "https://uno4.dev"
-  },
-  {
-    "id": "archil",
-    "label": "Archil",
-    "description": "Cloud sandboxes on Archil (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.archil.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "archil-sandbox",
-          "name": "Archil Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Archil sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "arker",
-    "label": "Arker",
-    "description": "Cloud sandboxes on Arker (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.arker.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "arker-sandbox",
-          "name": "Arker Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Arker sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
     "id": "buddy",
     "label": "Buddy",
-    "description": "Cloud sandboxes on Buddy (ComputeSDK catalog).",
+    "description": "Cloud sandboxes on Buddy.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "buddy",
       "isolation": "Container",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -11284,9 +9920,8 @@
         "defaultMemoryMib": 2048
       },
       "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxVcpus": 12,
+      "maxMemoryMib": 24576
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -11301,10 +9936,24 @@
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "bearer",
+      "keyLabel": "Access token"
     },
     "keyOptional": false,
-    "fields": [],
+    "fields": [
+      {
+        "key": "workspace",
+        "label": "Workspace",
+        "required": true,
+        "placeholder": "my-workspace"
+      },
+      {
+        "key": "project",
+        "label": "Project",
+        "required": true,
+        "placeholder": "my-project"
+      }
+    ],
     "headers": {},
     "models": {
       "static": [
@@ -11326,9 +9975,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Buddy sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by Buddy for the time a sandbox runs. Use https://api.eu.buddy.works as the address for an EU workspace.",
       "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -11349,91 +9998,12 @@
     "website": "https://buddy.works"
   },
   {
-    "id": "gravixlayer",
-    "label": "GravixLayer",
-    "description": "Cloud sandboxes on GravixLayer (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.gravixlayer.com",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "gravixlayer-sandbox",
-          "name": "GravixLayer Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "GravixLayer sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://gravixlayer.com"
-  },
-  {
     "id": "groundbox",
     "label": "Groundbox",
-    "description": "Cloud sandboxes on Groundbox (ComputeSDK catalog).",
+    "description": "Cloud sandboxes on Groundbox.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "groundbox",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -11443,8 +10013,7 @@
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxMemoryMib": 16384
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -11452,8 +10021,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.groundbox.dev",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.groundbox.dev/v1",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -11484,9 +10053,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Groundbox sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by Groundbox for the time a sandbox runs.",
       "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -11504,173 +10073,16 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
+    "website": "https://groundbox.dev",
+    "keyUrl": "https://groundbox.dev"
   },
   {
-    "id": "isorun",
-    "label": "Isorun",
-    "description": "Isolated agent sandboxes on Isorun (ComputeSDK catalog).",
+    "id": "miosa",
+    "label": "MIOSA",
+    "description": "Cloud sandboxes on MIOSA.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.isorun.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "isorun-sandbox",
-          "name": "Isorun Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Isorun sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://isorun.dev"
-  },
-  {
-    "id": "leap0",
-    "label": "Leap0",
-    "description": "Cloud sandboxes on Leap0 (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.leap0.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "leap0-sandbox",
-          "name": "Leap0 Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Leap0 sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "lightning",
-    "label": "Lightning",
-    "description": "Cloud studios & sandboxes on Lightning AI (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
+      "engine": "miosa",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -11679,9 +10091,8 @@
         "defaultMemoryMib": 4096
       },
       "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1"
+      "maxVcpus": 2,
+      "maxMemoryMib": 4096
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -11689,88 +10100,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.lightning.ai",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "lightning-sandbox",
-          "name": "Lightning Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Lightning AI sandboxes (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://lightning.ai",
-    "keyUrl": "https://lightning.ai"
-  },
-  {
-    "id": "miosa",
-    "label": "MIOSA",
-    "description": "Cloud sandboxes on MIOSA (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.miosa.ai",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.miosa.ai/api/v1",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -11801,9 +10132,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "MIOSA sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by MIOSA for the time a sandbox runs.",
       "source": "https://miosa.ai/docs/compare",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -11825,249 +10156,12 @@
     "keyUrl": "https://miosa.ai"
   },
   {
-    "id": "mosaic",
-    "label": "Mosaic",
-    "description": "Cloud sandboxes on Mosaic (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.mosaic.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "mosaic-sandbox",
-          "name": "Mosaic Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Mosaic sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "opencomputer",
-    "label": "OpenComputer",
-    "description": "Cloud sandboxes on OpenComputer (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.opencomputer.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "opencomputer-sandbox",
-          "name": "OpenComputer Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "OpenComputer sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "orble",
-    "label": "Orble",
-    "description": "Cloud sandboxes on Orble (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.orble.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "orble-sandbox",
-          "name": "Orble Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Orble sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
     "id": "promigence",
     "label": "Promigence",
-    "description": "Cloud sandboxes on Promigence (ComputeSDK catalog).",
+    "description": "Cloud sandboxes on Promigence.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "promigence",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -12077,8 +10171,7 @@
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxMemoryMib": 16384
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -12086,8 +10179,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.promigence.com",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.promigence.ai",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -12118,9 +10211,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Promigence sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by Promigence for the time a sandbox runs.",
       "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -12138,413 +10231,16 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "run_cloud",
-    "label": "Run.cloud",
-    "description": "Cloud sandboxes on Run.cloud (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.run.cloud",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "run_cloud-sandbox",
-          "name": "Run.cloud Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Run.cloud sandbox provider (ComputeSDK catalog).",
-      "source": "https://run.cloud",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://run.cloud",
-    "keyUrl": "https://run.cloud"
-  },
-  {
-    "id": "sail",
-    "label": "Sail",
-    "description": "Cloud sandboxes on Sail (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.sail.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "sail-sandbox",
-          "name": "Sail Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Sail sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "sandbox0",
-    "label": "Sandbox0",
-    "description": "Cloud sandboxes on Sandbox0 (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "Firecracker",
-      "rates": {
-        "vcpuHourUsd": 0.05,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.sandbox0.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "sandbox0-sandbox",
-          "name": "Sandbox0 Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Sandbox0 provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "sfcompute",
-    "label": "SFCompute",
-    "description": "On-demand cloud nodes & sandboxes on SFCompute (formerly GiveMeANode).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 4096
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1",
-      "cardRequired": true
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.sfcompute.com",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "sfcompute-sandbox",
-          "name": "SFCompute Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "SFCompute (formerly GiveMeANode) sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://sfcompute.com",
-    "keyUrl": "https://sfcompute.com"
-  },
-  {
-    "id": "styne",
-    "label": "Styne",
-    "description": "Cloud sandboxes on Styne (ComputeSDK catalog).",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "VM",
-      "rates": {
-        "vcpuHourUsd": 0.06,
-        "memoryGibHourUsd": 0.015,
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "https://api.styne.dev",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": false,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "styne-sandbox",
-          "name": "Styne Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "paid",
-      "freeTierAll": false,
-      "freeTierModels": [],
-      "localOnly": false,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Styne sandbox provider (ComputeSDK catalog).",
-      "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
+    "website": "https://www.promigence.ai",
+    "keyUrl": "https://www.promigence.ai"
   },
   {
     "id": "superserve",
     "label": "Superserve",
-    "description": "Cloud sandboxes on Superserve (ComputeSDK catalog).",
+    "description": "Cloud sandboxes on Superserve.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "superserve",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -12554,8 +10250,7 @@
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxMemoryMib": 16384
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -12563,14 +10258,15 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.superserve.dev",
-    "editableBaseUrl": true,
+    "baseUrl": "https://api.superserve.ai",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
     ],
     "auth": {
-      "type": "bearer"
+      "type": "header",
+      "header": "X-API-Key"
     },
     "keyOptional": false,
     "fields": [],
@@ -12595,9 +10291,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Superserve sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by Superserve for the time a sandbox runs.",
       "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -12615,15 +10311,16 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
+    "website": "https://superserve.ai",
+    "keyUrl": "https://console.superserve.ai"
   },
   {
     "id": "tangle",
     "label": "Tangle Sandbox",
-    "description": "Cloud sandboxes on Tangle (ComputeSDK catalog).",
+    "description": "Cloud sandboxes on Tangle.",
     "category": "sandbox",
     "sandbox": {
-      "engine": "standard",
+      "engine": "tangle",
       "isolation": "VM",
       "rates": {
         "vcpuHourUsd": 0.06,
@@ -12633,8 +10330,7 @@
       },
       "maxConcurrent": 10,
       "maxVcpus": 8,
-      "maxMemoryMib": 16384,
-      "pathPrefix": "/v1"
+      "maxMemoryMib": 16384
     },
     "adapter": "sandbox",
     "capabilities": [],
@@ -12642,8 +10338,8 @@
       "sandbox": true
     },
     "live": [],
-    "baseUrl": "https://api.tangle.tools",
-    "editableBaseUrl": true,
+    "baseUrl": "https://sandbox.tangle.tools",
+    "editableBaseUrl": false,
     "baseUrlSchemes": [
       "http",
       "https"
@@ -12674,9 +10370,9 @@
       "keylessOnly": false,
       "alwaysFree": [],
       "trustListingFree": true,
-      "note": "Tangle sandbox provider (ComputeSDK catalog).",
+      "note": "Billed by Tangle for the time a sandbox runs.",
       "source": "https://docs.computesdk.com/platform/providers",
-      "checkedAt": "2026-12-25"
+      "checkedAt": "2026-12-26"
     },
     "limits": {
       "pool": "account",
@@ -12694,84 +10390,8 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {},
-    "website": "https://docs.computesdk.com/platform/providers"
-  },
-  {
-    "id": "microsandbox",
-    "label": "Microsandbox (Self-hosted)",
-    "description": "Open-source libkrun microVM sandboxes running on your own host or private network.",
-    "category": "sandbox",
-    "sandbox": {
-      "engine": "standard",
-      "isolation": "libkrun",
-      "rates": {
-        "defaultVcpus": 2,
-        "defaultMemoryMib": 2048
-      },
-      "maxConcurrent": 10,
-      "maxVcpus": 16,
-      "maxMemoryMib": 32768,
-      "pathPrefix": "/v1"
-    },
-    "adapter": "sandbox",
-    "capabilities": [],
-    "media": {
-      "sandbox": true
-    },
-    "live": [],
-    "baseUrl": "http://127.0.0.1:5555",
-    "editableBaseUrl": true,
-    "baseUrlSchemes": [
-      "http",
-      "https"
-    ],
-    "auth": {
-      "type": "bearer"
-    },
-    "keyOptional": true,
-    "fields": [],
-    "headers": {},
-    "models": {
-      "static": [
-        {
-          "type": "sandbox",
-          "id": "microsandbox-sandbox",
-          "name": "Microsandbox (Self-hosted) Sandbox"
-        }
-      ],
-      "extraPaths": [],
-      "optIn": []
-    },
-    "extraModels": [],
-    "billing": {
-      "defaultMode": "free_tier",
-      "freeTierAll": true,
-      "freeTierModels": [],
-      "localOnly": true,
-      "keylessOnly": false,
-      "alwaysFree": [],
-      "trustListingFree": true,
-      "note": "Free on your own machine or private network (no external billing). Point Base URL at your Microsandbox server.",
-      "source": "https://github.com/microsandbox/microsandbox",
-      "checkedAt": "2026-12-25"
-    },
-    "limits": {
-      "pool": "account",
-      "account": {
-        "concurrent": 10
-      },
-      "defaults": {},
-      "models": []
-    },
-    "quota": {
-      "headerPeriods": {
-        "requests": "minute",
-        "tokens": "minute"
-      },
-      "plainHeaderMetric": "rpm"
-    },
-    "quirks": {},
-    "website": "https://github.com/microsandbox/microsandbox"
+    "website": "https://tangle.tools",
+    "keyUrl": "https://id.tangle.tools/app/keys"
   },
   {
     "id": "custom_sandbox",

@@ -75,6 +75,13 @@ type Overview struct {
 func (s *Service) OverviewFor(ctx context.Context, userID string) (Overview, error) {
 	now := s.now()
 	rules := s.RulesFor(ctx, userID)
+	if s.accounts != nil {
+		accounts, err := s.accounts.ListSandboxAccounts(ctx, userID)
+		if err != nil {
+			return Overview{}, err
+		}
+		s.awaitLive(ctx, accounts)
+	}
 	eligible, skipped, err := s.rankCandidates(ctx, userID, nil, StartInput{}, now)
 	if err != nil {
 		return Overview{}, err

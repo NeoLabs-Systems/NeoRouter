@@ -586,6 +586,8 @@ func (s *Service) stopRecord(ctx context.Context, rec *Record, finalStatus, reas
 		return &v, nil
 	}
 
+	// Its billed CPU time can only be read while the sandbox exists.
+	s.accrueRecord(ctx, rec, s.now())
 	var stopErrMsg *string
 	if rec.AccountID != nil && *rec.AccountID != "" && s.accounts != nil {
 		if adapter := s.accounts.Adapter(*rec.AccountID); adapter != nil {
@@ -604,7 +606,6 @@ func (s *Service) stopRecord(ctx context.Context, rec *Record, finalStatus, reas
 
 	now := s.now()
 	nowMS := now.UnixMilli()
-	s.accrueRecord(ctx, rec, now)
 	if err := s.markStopped(ctx, rec.ID, finalStatus, reason, stopErrMsg, nowMS); err != nil {
 		return nil, err
 	}

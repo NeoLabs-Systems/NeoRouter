@@ -346,6 +346,11 @@ class _ProviderAllowanceRow extends StatelessWidget {
             ? t.sandboxesPeriodMonthly
             : null;
     final allowanceText = _formatAllowance(t, al);
+    final sourceText = al.reported
+        ? t.sandboxesReportedBy(provider.providerLabel, formatAgo(t, DateTime.fromMillisecondsSinceEpoch(al.checkedAt ?? 0)))
+        : al.total > 0
+            ? t.sandboxesEstimated
+            : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
@@ -391,8 +396,12 @@ class _ProviderAllowanceRow extends StatelessWidget {
               ),
             ),
           ],
-          if (al.note != null && al.note!.isNotEmpty) ...<Widget>[
+          if (sourceText != null) ...<Widget>[
             const SizedBox(height: 8),
+            Text(sourceText, style: TextStyle(fontSize: 12, color: palette.textMuted)),
+          ],
+          if (al.note != null && al.note!.isNotEmpty) ...<Widget>[
+            SizedBox(height: sourceText == null ? 8 : 2),
             Text(al.note!, style: TextStyle(fontSize: 12, color: palette.textMuted, height: 1.35)),
           ],
         ],
@@ -401,7 +410,7 @@ class _ProviderAllowanceRow extends StatelessWidget {
   }
 
   String _formatAllowance(AppL10n t, SandboxAllowanceInfo al) {
-    if (al.total <= 0) return '';
+    if (al.total <= 0) return al.reported ? t.sandboxesLeftBalance(formatUsd(al.remaining)) : '';
     if (al.metric == 'vcpu_hours') {
       return t.sandboxesLeftVcpuHours(al.remaining.toStringAsFixed(1), al.total.toStringAsFixed(0));
     }

@@ -579,6 +579,11 @@ class AppL10nEn extends AppL10n {
   String get apiKeyKeep => 'API key (leave empty to keep the current one)';
 
   @override
+  String secretKeep(String name) {
+    return '$name (leave empty to keep the current one)';
+  }
+
+  @override
   String get baseUrl => 'Base URL';
 
   @override
@@ -7243,6 +7248,19 @@ class AppL10nEn extends AppL10n {
   String sandboxesLeftCreditUsd(String remaining, String total) {
     return '$remaining / $total left';
   }
+
+  @override
+  String sandboxesLeftBalance(String remaining) {
+    return '$remaining left';
+  }
+
+  @override
+  String sandboxesReportedBy(String provider, String when) {
+    return 'Reported by $provider, $when';
+  }
+
+  @override
+  String get sandboxesEstimated => 'Estimated from the sandboxes started here';
 
   @override
   String sandboxesStopsInMinutes(String minutes) {

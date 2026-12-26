@@ -58,6 +58,13 @@ class _Client extends BackendClient {
           _definition('cerebras', 'Cerebras', 'free'),
           _definition('tavily', 'Tavily', 'search'),
           _definition('exa', 'Exa', 'search'),
+          <String, dynamic>{
+            ..._definition('modal_sandbox', 'Modal Sandboxes', 'sandbox'),
+            'keyLabel': 'Token secret',
+            'fields': <Map<String, dynamic>>[
+              <String, dynamic>{'key': 'tokenId', 'label': 'Token ID'},
+            ],
+          },
         ],
       },
       '/api/v1/models' => <String, dynamic>{'models': <Object>[]},
@@ -182,6 +189,23 @@ void main() {
     expect(find.text('Cerebras'), findsNothing);
     expect(find.text('Tavily'), findsOneWidget);
     expect(find.text('Exa'), findsOneWidget);
+  });
+
+  testWidgets('a provider with an ID and a secret asks for both, ID first', (tester) async {
+    final client = _Client();
+    final controller = NeoRouterController(client: client);
+    addTearDown(controller.dispose);
+    await _pump(tester, Builder(builder: (context) => TextButton(onPressed: () => showAddProviderDialog(context, controller, initialSandboxes: true), child: const Text('Open'))));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modal Sandboxes'));
+    await tester.pumpAndSettle();
+    final id = find.widgetWithText(TextField, 'Token ID');
+    final secret = find.widgetWithText(TextField, 'Token secret');
+    expect(tester.getTopLeft(id).dy, lessThan(tester.getTopLeft(secret).dy));
+    expect(tester.widget<TextField>(id).obscureText, isFalse);
+    expect(tester.widget<TextField>(secret).obscureText, isTrue);
+    expect(find.text('API key'), findsNothing);
   });
 
   testWidgets('switching a service off for a key saves the other kinds only', (tester) async {

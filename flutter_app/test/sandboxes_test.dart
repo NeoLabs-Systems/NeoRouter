@@ -75,9 +75,11 @@ class _SandboxClient extends BackendClient {
               'metric': 'credit_usd',
               'period': 'one_time',
               'total': 200,
-              'used': 0,
-              'remaining': 200,
-              'remainingRatio': 1.0,
+              'used': 150,
+              'remaining': 50,
+              'remainingRatio': 0.25,
+              'source': 'provider',
+              'checkedAt': now,
               'estimatedHours': 1500,
               'hardStop': false,
               'exhausted': false,
@@ -192,6 +194,11 @@ void main() {
     expect(find.text('One-time credit'), findsOneWidget);
     expect(find.text('Includes \$200 one-time free credit.'), findsOneWidget);
     expect(find.text('sbx_abc123'), findsOneWidget);
+
+    // Figures say whether the provider reported them or they are estimates.
+    expect(find.text('Reported by Daytona, just now'), findsOneWidget);
+    expect(find.text('\$50.00 / \$200.00 left'), findsOneWidget);
+    expect(find.text('Estimated from the sandboxes started here'), findsOneWidget);
 
     // Stop the running sandbox.
     await tester.tap(find.widgetWithText(OutlinedButton, 'Stop'));

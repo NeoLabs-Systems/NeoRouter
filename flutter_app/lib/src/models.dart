@@ -98,6 +98,9 @@ class ProviderDefinition {
   String get baseUrl => raw['baseUrl'] as String? ?? '';
   bool get editableBaseUrl => raw['editableBaseUrl'] == true;
   bool get keyOptional => raw['keyOptional'] == true;
+  /// What the provider calls its secret when it is not an API key, e.g. the
+  /// second half of a token ID and token secret.
+  String? get keyLabel => raw['keyLabel'] as String?;
   // How the connection is made when it is not an API key (e.g. codex_device).
   String? get connect => raw['connect'] as String?;
   List<ProviderField> get fields => (raw['fields'] as List? ?? const <Object>[]).map((item) => ProviderField(_map(item))).toList();
@@ -786,6 +789,9 @@ class SandboxAllowanceInfo {
   bool get exhausted => raw['exhausted'] == true;
   double get hourlyCostUsd => _double(raw['hourlyCostUsd']) ?? 0;
   String? get note => raw['note'] as String?;
+  /// Whether the provider reported these figures; otherwise they are estimated.
+  bool get reported => raw['source'] == 'provider';
+  int? get checkedAt => _int(raw['checkedAt']);
 }
 
 class SandboxProviderStatus {

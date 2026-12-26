@@ -254,19 +254,21 @@ type Waits struct {
 // (registry.publicDefinition): the connect-screen facts, never the key
 // handling internals.
 type PublicDefinition struct {
-	ID              string        `json:"id"`
-	Label           string        `json:"label"`
-	Description     string        `json:"description"`
-	Category        Category      `json:"category"`
-	Website         *string       `json:"website"`
-	KeyURL          *string       `json:"keyUrl"`
-	Capabilities    []string      `json:"capabilities"`
-	BaseURL         string        `json:"baseUrl"`
-	EditableBaseURL bool          `json:"editableBaseUrl"`
-	KeyOptional     bool          `json:"keyOptional"`
-	Fields          []Field       `json:"fields"`
-	Connect         *string       `json:"connect"`
-	Billing         PublicBilling `json:"billing"`
+	ID              string   `json:"id"`
+	Label           string   `json:"label"`
+	Description     string   `json:"description"`
+	Category        Category `json:"category"`
+	Website         *string  `json:"website"`
+	KeyURL          *string  `json:"keyUrl"`
+	Capabilities    []string `json:"capabilities"`
+	BaseURL         string   `json:"baseUrl"`
+	EditableBaseURL bool     `json:"editableBaseUrl"`
+	KeyOptional     bool     `json:"keyOptional"`
+	// KeyLabel is what the provider calls its secret, when not an API key.
+	KeyLabel string        `json:"keyLabel,omitempty"`
+	Fields   []Field       `json:"fields"`
+	Connect  *string       `json:"connect"`
+	Billing  PublicBilling `json:"billing"`
 	// Privacy is the provider's score before anything is connected: its
 	// curated policy for the default billing mode, or per_model.
 	Privacy PrivacyScore   `json:"privacy"`
@@ -347,6 +349,7 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 		BaseURL:         def.BaseURL,
 		EditableBaseURL: def.EditableBaseURL,
 		KeyOptional:     def.KeyOptional,
+		KeyLabel:        def.Auth.KeyLabel,
 		Fields:          def.Fields,
 		Connect:         optionalString(def.Connect),
 		Billing:         billing,

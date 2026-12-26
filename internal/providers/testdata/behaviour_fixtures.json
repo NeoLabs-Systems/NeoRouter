@@ -13956,7 +13956,7 @@
         "keyUrl": "https://admin.freestyle.sh",
         "capabilities": [],
         "baseUrl": "https://api.freestyle.sh",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -13968,11 +13968,11 @@
           "hasAlwaysFreeModels": false,
           "note": "200 vCPU-hours and 400 GiB-hours free every month (up to 10 concurrent VMs, no credit card). Hard stops at the limit instead of billing.",
           "source": "https://www.freestyle.sh/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
@@ -13987,15 +13987,23 @@
       "expect": {
         "id": "modal_sandbox",
         "label": "Modal Sandboxes",
-        "description": "Fast gVisor CPU & GPU sandboxes with $30/month recurring free compute credit.",
+        "description": "gVisor sandboxes with $30 of free compute credit every month.",
         "category": "sandbox",
         "website": "https://modal.com",
         "keyUrl": "https://modal.com/settings/tokens",
         "capabilities": [],
         "baseUrl": "https://api.modal.com",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
-        "fields": [],
+        "keyLabel": "Token secret",
+        "fields": [
+          {
+            "key": "tokenId",
+            "label": "Token ID",
+            "required": true,
+            "placeholder": "ak-…"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "free_tier",
@@ -14003,17 +14011,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "$30/month recurring free compute credit (credit card required for verification). Up to 24h sessions with optional GPUs.",
+          "note": "$30 of compute credit every month on the Starter plan. A card is required.",
           "source": "https://modal.com/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "modal",
           "isolation": "gVisor",
           "period": "monthly",
           "cardRequired": true
@@ -14031,9 +14039,23 @@
         "keyUrl": "https://vercel.com/account/tokens",
         "capabilities": [],
         "baseUrl": "https://api.vercel.com",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
-        "fields": [],
+        "keyLabel": "Access token",
+        "fields": [
+          {
+            "key": "teamId",
+            "label": "Team ID",
+            "required": true,
+            "placeholder": "team_…"
+          },
+          {
+            "key": "projectId",
+            "label": "Project ID",
+            "required": true,
+            "placeholder": "prj_…"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "free_tier",
@@ -14043,15 +14065,15 @@
           "hasAlwaysFreeModels": false,
           "note": "5 Active CPU-hours and 420 GB-hours memory free every month (no card). CPU billing pauses while waiting on LLM calls.",
           "source": "https://vercel.com/docs/vercel-sandbox/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "vercel",
           "isolation": "Firecracker",
           "period": "monthly"
         }
@@ -14065,11 +14087,12 @@
         "description": "Serverless agent sandboxes with auto-pause and 5 CPU-hours free every month.",
         "category": "sandbox",
         "website": "https://upstash.com",
-        "keyUrl": "https://console.upstash.com",
+        "keyUrl": "https://console.upstash.com/box?tab=settings&section=api-keys",
         "capabilities": [],
-        "baseUrl": "https://api.upstash.com",
-        "editableBaseUrl": true,
+        "baseUrl": "https://us-east-1.box.upstash.com",
+        "editableBaseUrl": false,
         "keyOptional": false,
+        "keyLabel": "Box API key",
         "fields": [],
         "connect": null,
         "billing": {
@@ -14078,55 +14101,18 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "5 CPU-hours free every month (no card required). Auto-pauses when idle with zero idle CPU charges.",
-          "source": "https://upstash.com/pricing",
-          "checkedAt": "2026-12-25",
+          "note": "5 active CPU-hours free every month, no card required. A box pauses when idle and then costs nothing.",
+          "source": "https://upstash.com/pricing/box",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "upstash",
           "isolation": "VM",
-          "period": "monthly"
-        }
-      }
-    },
-    {
-      "id": "droneship",
-      "expect": {
-        "id": "droneship",
-        "label": "Droneship",
-        "description": "gVisor cloud sandboxes with 30 free sandbox-hours every month and no card required.",
-        "category": "sandbox",
-        "website": "https://droneship.dev",
-        "keyUrl": "https://droneship.dev",
-        "capabilities": [],
-        "baseUrl": "https://api.droneship.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "30 sandbox-hours free every month (up to 5 concurrent, 8h cap, no credit card).",
-          "source": "https://freesandboxes.com/providers/droneship/",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "gVisor",
           "period": "monthly"
         }
       }
@@ -14142,7 +14128,7 @@
         "keyUrl": "https://cloud.tensorlake.ai",
         "capabilities": [],
         "baseUrl": "https://api.tensorlake.ai",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14154,53 +14140,16 @@
           "hasAlwaysFreeModels": false,
           "note": "Monthly free Firecracker sandbox tier (1 concurrent sandbox, 2h max session, no credit card).",
           "source": "https://tensorlake.ai",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "tensorlake",
           "isolation": "Firecracker",
-          "period": "monthly"
-        }
-      }
-    },
-    {
-      "id": "cloudflare_sandbox",
-      "expect": {
-        "id": "cloudflare_sandbox",
-        "label": "Cloudflare Sandbox",
-        "description": "Edge-isolated Cloudflare Workers sandboxes with a generous daily/monthly free tier.",
-        "category": "sandbox",
-        "website": "https://developers.cloudflare.com/sandbox/",
-        "keyUrl": "https://dash.cloudflare.com/profile/api-tokens",
-        "capabilities": [],
-        "baseUrl": "https://api.cloudflare.com/client/v4",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Includes Cloudflare Workers Free tier (100k requests/day, no card). Paid containers/sandboxes scale per second.",
-          "source": "https://developers.cloudflare.com/sandbox/",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "V8 Isolate",
           "period": "monthly"
         }
       }
@@ -14213,10 +14162,10 @@
         "description": "Firecracker microVM sandboxes with configurable auto-pause and free starter credits.",
         "category": "sandbox",
         "website": "https://createos.sh",
-        "keyUrl": "https://createos.sh",
+        "keyUrl": "https://createos.sh/app/profile",
         "capabilities": [],
-        "baseUrl": "https://api.createos.sh",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.sb.createos.sh",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14228,15 +14177,15 @@
           "hasAlwaysFreeModels": false,
           "note": "500 free credits on CreateOS Free Sandbox (no card). Paused vCPU stops billing automatically.",
           "source": "https://createos.sh",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "createos",
           "isolation": "Firecracker",
           "period": "monthly"
         }
@@ -14249,11 +14198,11 @@
         "label": "InstaBox",
         "description": "Persistent Firecracker workspace (4 vCPU / 8 GiB) with a monthly free machine.",
         "category": "sandbox",
-        "website": "https://instabox.dev",
-        "keyUrl": "https://instabox.dev",
+        "website": "https://instabox.sh",
+        "keyUrl": "https://dashboard.instabox.sh/api-keys",
         "capabilities": [],
-        "baseUrl": "https://api.instabox.dev",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.instabox.sh",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14265,130 +14214,16 @@
           "hasAlwaysFreeModels": false,
           "note": "1 free running Firecracker workspace (4 vCPU, 8 GiB RAM, 20 GiB disk, 30m idle auto-pause; card required).",
           "source": "https://freesandboxes.com/providers/instabox/",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "instabox",
           "isolation": "Firecracker",
-          "period": "monthly",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "koyeb_sandbox",
-      "expect": {
-        "id": "koyeb_sandbox",
-        "label": "Koyeb Sandboxes",
-        "description": "Firecracker microVM sandboxes with Koyeb Eco monthly free allowance.",
-        "category": "sandbox",
-        "website": "https://www.koyeb.com",
-        "keyUrl": "https://app.koyeb.com/settings/api",
-        "capabilities": [],
-        "baseUrl": "https://app.koyeb.com/v1",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Includes Koyeb Eco free instance monthly allowance (card required). Scales to zero on inactivity.",
-          "source": "https://www.koyeb.com/pricing",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker",
-          "period": "monthly",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "gcp_cloud_run",
-      "expect": {
-        "id": "gcp_cloud_run",
-        "label": "Google Cloud Run",
-        "description": "gVisor serverless compute with 180,000 vCPU-sec and 360,000 GiB-sec always free monthly.",
-        "category": "sandbox",
-        "website": "https://cloud.google.com/run",
-        "keyUrl": "https://console.cloud.google.com",
-        "capabilities": [],
-        "baseUrl": "https://run.googleapis.com",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "50 vCPU-hours (180,000 vCPU-sec) and 100 GiB-hours free every month on GCP Always Free (card required).",
-          "source": "https://cloud.google.com/run/pricing",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "gVisor",
-          "period": "monthly",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "azure_sessions",
-      "expect": {
-        "id": "azure_sessions",
-        "label": "Azure Dynamic Sessions",
-        "description": "Hyper-V isolated code sessions on Azure Container Apps with free monthly grant.",
-        "category": "sandbox",
-        "website": "https://azure.microsoft.com",
-        "keyUrl": "https://portal.azure.com",
-        "capabilities": [],
-        "baseUrl": "https://dynamicsessions.io",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "50 vCPU-hours/month always-free Azure Container Apps grant plus $200 starter credit (card required).",
-          "source": "https://azure.microsoft.com/pricing/details/container-apps/",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM",
           "period": "monthly",
           "cardRequired": true
         }
@@ -14417,7 +14252,7 @@
           "hasAlwaysFreeModels": false,
           "note": "Includes $200 of one-time free compute credit (does not renew monthly; no credit card required). Billed per second at $0.0504/vCPU-h and $0.0162/GiB-h.",
           "source": "https://www.daytona.io/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
@@ -14442,9 +14277,16 @@
         "keyUrl": "https://app.blaxel.ai",
         "capabilities": [],
         "baseUrl": "https://api.blaxel.ai",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
-        "fields": [],
+        "fields": [
+          {
+            "key": "workspace",
+            "label": "Workspace",
+            "required": true,
+            "placeholder": "my-workspace"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "free_tier",
@@ -14454,15 +14296,15 @@
           "hasAlwaysFreeModels": false,
           "note": "Includes up to $200 in one-time starter credits (does not renew monthly; no card). Auto-scales to zero after ~5s idle and resumes in ~25ms.",
           "source": "https://blaxel.ai/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "blaxel",
           "isolation": "Firecracker",
           "period": "one_time"
         }
@@ -14491,7 +14333,7 @@
           "hasAlwaysFreeModels": false,
           "note": "Includes $100 one-time free credit (does not renew monthly; no credit card required). Also works with self-hosted E2B gateways via Base URL.",
           "source": "https://e2b.dev/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
@@ -14506,44 +14348,6 @@
       }
     },
     {
-      "id": "luxor",
-      "expect": {
-        "id": "luxor",
-        "label": "Luxor (Tenki)",
-        "description": "High-throughput cloud VM sandboxes with $100 one-time starter credit.",
-        "category": "sandbox",
-        "website": "https://tenki.cloud",
-        "keyUrl": "https://tenki.cloud",
-        "capabilities": [],
-        "baseUrl": "https://api.tenki.cloud",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Includes $100 one-time starter credit upon adding a payment method (does not renew monthly).",
-          "source": "https://freesandboxes.com/providers/tenki/",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM",
-          "period": "one_time",
-          "cardRequired": true
-        }
-      }
-    },
-    {
       "id": "railway_sandbox",
       "expect": {
         "id": "railway_sandbox",
@@ -14554,9 +14358,17 @@
         "keyUrl": "https://railway.com/account/tokens",
         "capabilities": [],
         "baseUrl": "https://backboard.railway.com",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
-        "fields": [],
+        "keyLabel": "Account or workspace token",
+        "fields": [
+          {
+            "key": "environmentId",
+            "label": "Environment ID",
+            "required": true,
+            "placeholder": "00000000-0000-…"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "free_tier",
@@ -14566,15 +14378,15 @@
           "hasAlwaysFreeModels": false,
           "note": "$5 one-time trial credit (30-day grant, no credit card) or $5/month on Free plan.",
           "source": "https://railway.com/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "railway",
           "isolation": "VM",
           "period": "one_time"
         }
@@ -14591,8 +14403,9 @@
         "keyUrl": "https://fly.io/user/personal_access_tokens",
         "capabilities": [],
         "baseUrl": "https://api.sprites.dev",
-        "editableBaseUrl": true,
+        "editableBaseUrl": false,
         "keyOptional": false,
+        "keyLabel": "Sprites token",
         "fields": [],
         "connect": null,
         "billing": {
@@ -14603,15 +14416,15 @@
           "hasAlwaysFreeModels": false,
           "note": "$1–$5 starter free credit (3 Sprites on Free plan, no card). Suspends automatically when idle.",
           "source": "https://sprites.dev",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "sprites",
           "isolation": "Firecracker",
           "period": "one_time"
         }
@@ -14624,11 +14437,11 @@
         "label": "Briq",
         "description": "Firecracker agent sandboxes with €10 one-time starter credit and no card required.",
         "category": "sandbox",
-        "website": "https://briq.dev",
-        "keyUrl": "https://briq.dev",
+        "website": "https://briq.cloud",
+        "keyUrl": "https://briq.cloud/keys",
         "capabilities": [],
-        "baseUrl": "https://api.briq.dev",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.briq.cloud",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14640,15 +14453,15 @@
           "hasAlwaysFreeModels": false,
           "note": "Includes €10 (~$11) one-time starter credits (does not renew monthly; no credit card required).",
           "source": "https://freesandboxes.com/providers/briq/",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "briq",
           "isolation": "Firecracker",
           "period": "one_time"
         }
@@ -14661,11 +14474,11 @@
         "label": "Boat",
         "description": "VM sandboxes with a 25 compute-hour free trial.",
         "category": "sandbox",
-        "website": "https://boat.sh",
-        "keyUrl": "https://boat.sh",
+        "website": "https://boat.dev",
+        "keyUrl": "https://boat.dev",
         "capabilities": [],
-        "baseUrl": "https://api.boat.sh",
-        "editableBaseUrl": true,
+        "baseUrl": "https://boat.dev/api/v1",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14677,15 +14490,15 @@
           "hasAlwaysFreeModels": false,
           "note": "Includes 25 compute-hours one-time 7-day trial (card required).",
           "source": "https://freesandboxes.com/providers/boat/",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "boat",
           "isolation": "VM",
           "period": "one_time",
           "cardRequired": true
@@ -14696,16 +14509,30 @@
       "id": "aws_ec2_sandbox",
       "expect": {
         "id": "aws_ec2_sandbox",
-        "label": "AWS EC2 / AgentCore",
-        "description": "Firecracker sandboxes on AWS Bedrock AgentCore & EC2 with up to $200 starter credit.",
+        "label": "AWS AgentCore",
+        "description": "Amazon Bedrock AgentCore code interpreter sessions on your AWS account.",
         "category": "sandbox",
-        "website": "https://aws.amazon.com",
-        "keyUrl": "https://console.aws.amazon.com",
+        "website": "https://aws.amazon.com/bedrock/agentcore/",
+        "keyUrl": "https://console.aws.amazon.com/iam/home#/security_credentials",
         "capabilities": [],
-        "baseUrl": "https://bedrock-agentcore.us-east-1.amazonaws.com",
-        "editableBaseUrl": true,
+        "baseUrl": "https://bedrock-agentcore.{region}.amazonaws.com",
+        "editableBaseUrl": false,
         "keyOptional": false,
-        "fields": [],
+        "keyLabel": "Secret access key",
+        "fields": [
+          {
+            "key": "accessKeyId",
+            "label": "Access key ID",
+            "required": true,
+            "placeholder": "AKIA…"
+          },
+          {
+            "key": "region",
+            "label": "Region",
+            "required": true,
+            "placeholder": "us-east-1"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "free_tier",
@@ -14713,17 +14540,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Up to $200 one-time new-account credits plus EC2 micro free tier (card required).",
+          "note": "New AWS accounts get up to $200 of one-time credit. The key needs permission to start, use and stop AgentCore code interpreter sessions.",
           "source": "https://aws.amazon.com/free/",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "agentcore",
           "isolation": "Firecracker",
           "period": "one_time",
           "cardRequired": true
@@ -14740,9 +14567,10 @@
         "website": "https://www.digitalocean.com",
         "keyUrl": "https://cloud.digitalocean.com/account/api/tokens",
         "capabilities": [],
-        "baseUrl": "https://api.digitalocean.com/v2",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.digitalocean.com",
+        "editableBaseUrl": false,
         "keyOptional": false,
+        "keyLabel": "API token",
         "fields": [],
         "connect": null,
         "billing": {
@@ -14751,57 +14579,20 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "$5 one-time promotional credit valid 90 days (card required). Auto-pauses when idle.",
+          "note": "$5 one-time promotional credit valid 90 days (card required). Auto-pauses when idle. The token needs the sandbox scopes, and billing:read to show your balance.",
           "source": "https://www.digitalocean.com/pricing",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "digitalocean",
           "isolation": "Firecracker",
           "period": "one_time",
           "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "offstage",
-      "expect": {
-        "id": "offstage",
-        "label": "Offstage",
-        "description": "Cloud Linux & macOS sandboxes with sign-up free trial credit (no card).",
-        "category": "sandbox",
-        "website": "https://offstage.dev",
-        "keyUrl": "https://offstage.dev",
-        "capabilities": [],
-        "baseUrl": "https://api.offstage.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Sign-up one-time free trial credit grant (up to 4 active per team, no credit card).",
-          "source": "https://freesandboxes.com/providers/offstage/",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM",
-          "period": "one_time"
         }
       }
     },
@@ -14812,11 +14603,11 @@
         "label": "Runtime",
         "description": "Fast-pause cloud VM sandboxes with $5 one-time 7-day trial credit.",
         "category": "sandbox",
-        "website": "https://runtime.dev",
-        "keyUrl": "https://runtime.dev",
+        "website": "https://withruntime.com",
+        "keyUrl": "https://withruntime.com/account/keys",
         "capabilities": [],
-        "baseUrl": "https://api.runtime.dev",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.withruntime.com",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -14828,200 +14619,17 @@
           "hasAlwaysFreeModels": false,
           "note": "$5.00 one-time usage credit over 7 days (card required). Auto-pauses after 60s idle.",
           "source": "https://freesandboxes.com/providers/runtime/",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "runtime",
           "isolation": "VM",
           "period": "one_time",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "computesdk",
-      "expect": {
-        "id": "computesdk",
-        "label": "ComputeSDK Router",
-        "description": "ComputeSDK's hosted multi-provider sandbox router API (BYOK or managed compute).",
-        "category": "sandbox",
-        "website": "https://www.computesdk.com",
-        "keyUrl": "https://www.computesdk.com",
-        "capabilities": [],
-        "baseUrl": "https://api.computesdk.com",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Routes through ComputeSDK's hosted sandbox router using your ComputeSDK API key.",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "runloop",
-      "expect": {
-        "id": "runloop",
-        "label": "Runloop",
-        "description": "Production devboxes for AI coding agents over Runloop's native REST API.",
-        "category": "sandbox",
-        "website": "https://runloop.ai",
-        "keyUrl": "https://platform.runloop.ai",
-        "capabilities": [],
-        "baseUrl": "https://api.runloop.ai/v1",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Native Runloop Devboxes REST API (/v1/devboxes). Pay-as-you-go compute.",
-          "source": "https://runloop.ai",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "runloop",
-          "isolation": "VM",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "codesandbox",
-      "expect": {
-        "id": "codesandbox",
-        "label": "CodeSandbox",
-        "description": "Instant microVM sandboxes from CodeSandbox with memory snapshots.",
-        "category": "sandbox",
-        "website": "https://codesandbox.io",
-        "keyUrl": "https://codesandbox.io/t/permissions",
-        "capabilities": [],
-        "baseUrl": "https://api.codesandbox.io",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "CodeSandbox Cloud microVM sandboxes (ComputeSDK compatible).",
-          "source": "https://codesandbox.io/pricing",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "beam",
-      "expect": {
-        "id": "beam",
-        "label": "Beam",
-        "description": "Sub-second cold-start CPU and GPU sandboxes on Beam Cloud.",
-        "category": "sandbox",
-        "website": "https://www.beam.cloud",
-        "keyUrl": "https://platform.beam.cloud",
-        "capabilities": [],
-        "baseUrl": "https://api.beam.cloud",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Beam Cloud fast-boot CPU & GPU sandboxes.",
-          "source": "https://www.beam.cloud/pricing",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Container",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "namespace",
-      "expect": {
-        "id": "namespace",
-        "label": "Namespace",
-        "description": "High-performance Linux container & VM sandboxes on Namespace.",
-        "category": "sandbox",
-        "website": "https://namespace.so",
-        "keyUrl": "https://cloud.namespace.so",
-        "capabilities": [],
-        "baseUrl": "https://compute.namespace.so",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Namespace compute instances (ComputeSDK catalog).",
-          "source": "https://namespace.so",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM",
           "cardRequired": true
         }
       }
@@ -15031,13 +14639,13 @@
       "expect": {
         "id": "novita_sandbox",
         "label": "Novita Sandboxes",
-        "description": "Isolated cloud sandboxes on Novita AI infrastructure.",
+        "description": "Cloud sandboxes on Novita.",
         "category": "sandbox",
         "website": "https://novita.ai",
         "keyUrl": "https://novita.ai/settings/key-management",
         "capabilities": [],
-        "baseUrl": "https://api.novita.ai/sandbox",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.us-phx-1.sandbox.novita.ai",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15047,197 +14655,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Novita AI cloud agent sandboxes (ComputeSDK catalog).",
+          "note": "Billed by Novita for the time a sandbox runs.",
           "source": "https://novita.ai",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "hopx",
-      "expect": {
-        "id": "hopx",
-        "label": "HopX",
-        "description": "Fast isolated cloud sandboxes for AI code execution.",
-        "category": "sandbox",
-        "website": "https://hopx.dev",
-        "keyUrl": "https://hopx.dev",
-        "capabilities": [],
-        "baseUrl": "https://api.hopx.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "HopX isolated agent sandboxes (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "agent37",
-      "expect": {
-        "id": "agent37",
-        "label": "Agent37",
-        "description": "Cost-optimized agent sandboxes from the ComputeSDK catalog.",
-        "category": "sandbox",
-        "website": "https://www.agent37.com",
-        "keyUrl": "https://www.agent37.com",
-        "capabilities": [],
-        "baseUrl": "https://api.agent37.com",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Low-cost cloud sandboxes (ComputeSDK catalog).",
-          "source": "https://www.agent37.com",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "uno",
-      "expect": {
-        "id": "uno",
-        "label": "Uno",
-        "description": "Memory-preserving pause/resume microVMs with instant copy-on-write snapshots.",
-        "category": "sandbox",
-        "website": "https://uno4.dev",
-        "keyUrl": "https://uno4.dev",
-        "capabilities": [],
-        "baseUrl": "https://api.uno4.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Uno sandboxes with millisecond memory-preserving pause/resume (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "archil",
-      "expect": {
-        "id": "archil",
-        "label": "Archil",
-        "description": "Cloud sandboxes on Archil (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.archil.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Archil sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "arker",
-      "expect": {
-        "id": "arker",
-        "label": "Arker",
-        "description": "Cloud sandboxes on Arker (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.arker.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Arker sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
+          "engine": "novita",
           "isolation": "VM"
         }
       }
@@ -15247,7 +14675,7 @@
       "expect": {
         "id": "buddy",
         "label": "Buddy",
-        "description": "Cloud sandboxes on Buddy (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on Buddy.",
         "category": "sandbox",
         "website": "https://buddy.works",
         "keyUrl": null,
@@ -15255,7 +14683,21 @@
         "baseUrl": "https://api.buddy.works",
         "editableBaseUrl": true,
         "keyOptional": false,
-        "fields": [],
+        "keyLabel": "Access token",
+        "fields": [
+          {
+            "key": "workspace",
+            "label": "Workspace",
+            "required": true,
+            "placeholder": "my-workspace"
+          },
+          {
+            "key": "project",
+            "label": "Project",
+            "required": true,
+            "placeholder": "my-project"
+          }
+        ],
         "connect": null,
         "billing": {
           "defaultMode": "paid",
@@ -15263,9 +14705,9 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Buddy sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by Buddy for the time a sandbox runs. Use https://api.eu.buddy.works as the address for an EU workspace.",
           "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
@@ -15273,44 +14715,8 @@
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "buddy",
           "isolation": "Container"
-        }
-      }
-    },
-    {
-      "id": "gravixlayer",
-      "expect": {
-        "id": "gravixlayer",
-        "label": "GravixLayer",
-        "description": "Cloud sandboxes on GravixLayer (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://gravixlayer.com",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.gravixlayer.com",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "GravixLayer sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
         }
       }
     },
@@ -15319,13 +14725,13 @@
       "expect": {
         "id": "groundbox",
         "label": "Groundbox",
-        "description": "Cloud sandboxes on Groundbox (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on Groundbox.",
         "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
+        "website": "https://groundbox.dev",
+        "keyUrl": "https://groundbox.dev",
         "capabilities": [],
-        "baseUrl": "https://api.groundbox.dev",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.groundbox.dev/v1",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15335,125 +14741,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Groundbox sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by Groundbox for the time a sandbox runs.",
           "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "isorun",
-      "expect": {
-        "id": "isorun",
-        "label": "Isorun",
-        "description": "Isolated agent sandboxes on Isorun (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://isorun.dev",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.isorun.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Isorun sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "leap0",
-      "expect": {
-        "id": "leap0",
-        "label": "Leap0",
-        "description": "Cloud sandboxes on Leap0 (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.leap0.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Leap0 sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "lightning",
-      "expect": {
-        "id": "lightning",
-        "label": "Lightning",
-        "description": "Cloud studios & sandboxes on Lightning AI (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://lightning.ai",
-        "keyUrl": "https://lightning.ai",
-        "capabilities": [],
-        "baseUrl": "https://api.lightning.ai",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Lightning AI sandboxes (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
+          "engine": "groundbox",
           "isolation": "VM"
         }
       }
@@ -15463,13 +14761,13 @@
       "expect": {
         "id": "miosa",
         "label": "MIOSA",
-        "description": "Cloud sandboxes on MIOSA (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on MIOSA.",
         "category": "sandbox",
         "website": "https://miosa.ai",
         "keyUrl": "https://miosa.ai",
         "capabilities": [],
-        "baseUrl": "https://api.miosa.ai",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.miosa.ai/api/v1",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15479,125 +14777,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "MIOSA sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by MIOSA for the time a sandbox runs.",
           "source": "https://miosa.ai/docs/compare",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "mosaic",
-      "expect": {
-        "id": "mosaic",
-        "label": "Mosaic",
-        "description": "Cloud sandboxes on Mosaic (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.mosaic.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Mosaic sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "opencomputer",
-      "expect": {
-        "id": "opencomputer",
-        "label": "OpenComputer",
-        "description": "Cloud sandboxes on OpenComputer (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.opencomputer.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "OpenComputer sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "orble",
-      "expect": {
-        "id": "orble",
-        "label": "Orble",
-        "description": "Cloud sandboxes on Orble (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.orble.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Orble sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
+          "engine": "miosa",
           "isolation": "VM"
         }
       }
@@ -15607,13 +14797,13 @@
       "expect": {
         "id": "promigence",
         "label": "Promigence",
-        "description": "Cloud sandboxes on Promigence (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on Promigence.",
         "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
+        "website": "https://www.promigence.ai",
+        "keyUrl": "https://www.promigence.ai",
         "capabilities": [],
-        "baseUrl": "https://api.promigence.com",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.promigence.ai",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15623,198 +14813,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Promigence sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by Promigence for the time a sandbox runs.",
           "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "run_cloud",
-      "expect": {
-        "id": "run_cloud",
-        "label": "Run.cloud",
-        "description": "Cloud sandboxes on Run.cloud (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://run.cloud",
-        "keyUrl": "https://run.cloud",
-        "capabilities": [],
-        "baseUrl": "https://api.run.cloud",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Run.cloud sandbox provider (ComputeSDK catalog).",
-          "source": "https://run.cloud",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "sail",
-      "expect": {
-        "id": "sail",
-        "label": "Sail",
-        "description": "Cloud sandboxes on Sail (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.sail.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Sail sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "sandbox0",
-      "expect": {
-        "id": "sandbox0",
-        "label": "Sandbox0",
-        "description": "Cloud sandboxes on Sandbox0 (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.sandbox0.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Sandbox0 provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "Firecracker"
-        }
-      }
-    },
-    {
-      "id": "sfcompute",
-      "expect": {
-        "id": "sfcompute",
-        "label": "SFCompute",
-        "description": "On-demand cloud nodes & sandboxes on SFCompute (formerly GiveMeANode).",
-        "category": "sandbox",
-        "website": "https://sfcompute.com",
-        "keyUrl": "https://sfcompute.com",
-        "capabilities": [],
-        "baseUrl": "https://api.sfcompute.com",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "SFCompute (formerly GiveMeANode) sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "VM",
-          "cardRequired": true
-        }
-      }
-    },
-    {
-      "id": "styne",
-      "expect": {
-        "id": "styne",
-        "label": "Styne",
-        "description": "Cloud sandboxes on Styne (ComputeSDK catalog).",
-        "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "https://api.styne.dev",
-        "editableBaseUrl": true,
-        "keyOptional": false,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "paid",
-          "freeTierAvailable": false,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Styne sandbox provider (ComputeSDK catalog).",
-          "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
+          "engine": "promigence",
           "isolation": "VM"
         }
       }
@@ -15824,13 +14833,13 @@
       "expect": {
         "id": "superserve",
         "label": "Superserve",
-        "description": "Cloud sandboxes on Superserve (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on Superserve.",
         "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
+        "website": "https://superserve.ai",
+        "keyUrl": "https://console.superserve.ai",
         "capabilities": [],
-        "baseUrl": "https://api.superserve.dev",
-        "editableBaseUrl": true,
+        "baseUrl": "https://api.superserve.ai",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15840,17 +14849,17 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Superserve sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by Superserve for the time a sandbox runs.",
           "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "superserve",
           "isolation": "VM"
         }
       }
@@ -15860,13 +14869,13 @@
       "expect": {
         "id": "tangle",
         "label": "Tangle Sandbox",
-        "description": "Cloud sandboxes on Tangle (ComputeSDK catalog).",
+        "description": "Cloud sandboxes on Tangle.",
         "category": "sandbox",
-        "website": "https://docs.computesdk.com/platform/providers",
-        "keyUrl": null,
+        "website": "https://tangle.tools",
+        "keyUrl": "https://id.tangle.tools/app/keys",
         "capabilities": [],
-        "baseUrl": "https://api.tangle.tools",
-        "editableBaseUrl": true,
+        "baseUrl": "https://sandbox.tangle.tools",
+        "editableBaseUrl": false,
         "keyOptional": false,
         "fields": [],
         "connect": null,
@@ -15876,54 +14885,18 @@
           "freeTierPartial": false,
           "verified": false,
           "hasAlwaysFreeModels": false,
-          "note": "Tangle sandbox provider (ComputeSDK catalog).",
+          "note": "Billed by Tangle for the time a sandbox runs.",
           "source": "https://docs.computesdk.com/platform/providers",
-          "checkedAt": "2026-12-25",
+          "checkedAt": "2026-12-26",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,
-          "planAvailable": true,
+          "planAvailable": false,
           "planNote": null
         },
         "sandbox": {
-          "engine": "standard",
+          "engine": "tangle",
           "isolation": "VM"
-        }
-      }
-    },
-    {
-      "id": "microsandbox",
-      "expect": {
-        "id": "microsandbox",
-        "label": "Microsandbox (Self-hosted)",
-        "description": "Open-source libkrun microVM sandboxes running on your own host or private network.",
-        "category": "sandbox",
-        "website": "https://github.com/microsandbox/microsandbox",
-        "keyUrl": null,
-        "capabilities": [],
-        "baseUrl": "http://127.0.0.1:5555",
-        "editableBaseUrl": true,
-        "keyOptional": true,
-        "fields": [],
-        "connect": null,
-        "billing": {
-          "defaultMode": "free_tier",
-          "freeTierAvailable": true,
-          "freeTierPartial": false,
-          "verified": false,
-          "hasAlwaysFreeModels": false,
-          "note": "Free on your own machine or private network (no external billing). Point Base URL at your Microsandbox server.",
-          "source": "https://github.com/microsandbox/microsandbox",
-          "checkedAt": "2026-12-25",
-          "flatRate": null,
-          "slotWaitMs": 45000,
-          "slotMaxWaitMs": 300000,
-          "planAvailable": true,
-          "planNote": null
-        },
-        "sandbox": {
-          "engine": "standard",
-          "isolation": "libkrun"
         }
       }
     },

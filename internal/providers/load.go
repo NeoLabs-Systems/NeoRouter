@@ -79,7 +79,9 @@ func validateDefinition(def *Definition) []string {
 		add("weather.service: Invalid enum value")
 	}
 	if def.Sandbox != nil {
-		if !oneOf(def.Sandbox.Engine, "freestyle", "daytona", "e2b", "runloop", "standard") {
+		if !oneOf(def.Sandbox.Engine, "freestyle", "daytona", "e2b", "novita", "standard", "upstash", "modal",
+			"agentcore", "vercel", "blaxel", "sprites", "railway", "tensorlake", "digitalocean", "buddy",
+			"createos", "instabox", "briq", "boat", "runtime", "tangle", "promigence", "superserve", "miosa", "groundbox") {
 			add("sandbox.engine: Invalid enum value")
 		}
 		if def.Sandbox.Allowance != nil {

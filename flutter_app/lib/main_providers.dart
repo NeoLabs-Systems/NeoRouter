@@ -905,7 +905,7 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
       _GalleryFilter.payg => item.costKind == 'payg' && const <String>['paid', 'aggregator', 'free', 'sandbox'].contains(item.category),
       _GalleryFilter.tools => item.category == 'search' || item.category == 'weather',
       _GalleryFilter.sandboxes => item.category == 'sandbox',
-      _GalleryFilter.own => item.category == 'local' || item.category == 'custom' || item.id == 'microsandbox' || item.id == 'custom_sandbox',
+      _GalleryFilter.own => item.category == 'local' || item.category == 'custom' || item.id == 'custom_sandbox',
     };
     if (!matchesMain) return false;
     if (_filter != _GalleryFilter.sandboxes) return true;
@@ -1239,6 +1239,8 @@ class _ProviderFormState extends State<_ProviderForm> {
 
   bool get _editing => widget.account != null;
   bool get _custom => widget.definition.editableBaseUrl;
+  // An ID and a secret belong together, in the order the provider shows them.
+  bool get _idFirst => widget.definition.keyLabel != null && widget.definition.fields.isNotEmpty;
   bool get _isCustomProvider => widget.definition.category == 'custom';
 
   @override
@@ -1442,6 +1444,18 @@ class _ProviderFormState extends State<_ProviderForm> {
     final definition = widget.definition;
     const gap = SizedBox(height: AppSpacing.sm);
     final (costLabel, costTone, costIcon) = providerCostTag(t, definition);
+    final keyLabel = definition.keyLabel;
+    final fieldInputs = <Widget>[
+      for (final (index, field) in definition.fields.indexed) ...<Widget>[
+        if (!_idFirst) gap,
+        TextField(
+          controller: _fields[field.key],
+          autofocus: _idFirst && !_editing && index == 0,
+          decoration: InputDecoration(labelText: field.label, hintText: field.placeholder),
+        ),
+        if (_idFirst) gap,
+      ],
+    ];
     return DialogFrame(
       maxWidth: 560,
       leading: ProviderAvatar(label: definition.label, size: 40),
@@ -1536,6 +1550,7 @@ class _ProviderFormState extends State<_ProviderForm> {
           // Nous: signing in is the main way; a pasted API key works too.
           if (!_signInOnly || _nous) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
+            if (_idFirst) ...fieldInputs,
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
@@ -1543,13 +1558,13 @@ class _ProviderFormState extends State<_ProviderForm> {
                   child: TextField(
                     controller: _secret,
                     obscureText: true,
-                    autofocus: !_editing && definition.id != 'openrouter' && !_nous,
+                    autofocus: !_editing && definition.id != 'openrouter' && !_nous && !_idFirst,
                     decoration: InputDecoration(
                       labelText: _editing
-                          ? t.apiKeyKeep
+                          ? (keyLabel == null ? t.apiKeyKeep : t.secretKeep(keyLabel))
                           : definition.keyOptional
                           ? t.apiKeyOptional
-                          : t.apiKey,
+                          : keyLabel ?? t.apiKey,
                     ),
                   ),
                 ),
@@ -1560,13 +1575,7 @@ class _ProviderFormState extends State<_ProviderForm> {
               ],
             ),
           ],
-          for (final field in definition.fields) ...<Widget>[
-            gap,
-            TextField(
-              controller: _fields[field.key],
-              decoration: InputDecoration(labelText: field.label, hintText: field.placeholder),
-            ),
-          ],
+          if (!_idFirst) ...fieldInputs,
           if (_custom) ...<Widget>[
             gap,
             TextField(

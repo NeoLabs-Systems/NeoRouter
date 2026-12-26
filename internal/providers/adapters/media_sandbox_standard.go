@@ -15,8 +15,8 @@ import (
 
 // standardSandboxEngine speaks a clean REST sandbox contract (/sandboxes,
 // /{id}/exec, /{id}/files) with optional pathPrefix from SandboxSpec. It serves
-// ComputeSDK-compatible routers, OpenSandbox / Microsandbox / custom endpoints,
-// and standard HTTP sandbox providers.
+// the custom endpoint a user connects,
+// such as a self-hosted sandbox server.
 type standardSandboxEngine struct{}
 
 func (standardSandboxEngine) prefix(a *SandboxAdapter) string {
@@ -114,7 +114,7 @@ func (e standardSandboxEngine) exec(ctx context.Context, a *SandboxAdapter, upst
 	if req.Timeout > 0 {
 		body["timeout_ms"] = req.Timeout.Milliseconds()
 	}
-	resp, err := a.doPost(ctx, e.prefix(a)+"/sandboxes/"+url.PathEscape(upstreamID)+"/exec", body, sandboxCallTimeout(req.Timeout+5*time.Second, 35*time.Second))
+	resp, err := a.doPost(ctx, e.prefix(a)+"/sandboxes/"+url.PathEscape(upstreamID)+"/exec", body, providers.Call{Timeout: req.Timeout + 5*time.Second})
 	if err != nil {
 		return nil, err
 	}

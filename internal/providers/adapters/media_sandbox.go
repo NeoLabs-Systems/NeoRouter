@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
@@ -21,11 +22,21 @@ type sandboxEngine interface {
 }
 
 var sandboxEngines = map[string]sandboxEngine{
-	"freestyle": freestyleSandboxEngine{},
-	"daytona":   daytonaSandboxEngine{},
-	"e2b":       e2bSandboxEngine{},
-	"runloop":   runloopSandboxEngine{},
-	"standard":  standardSandboxEngine{},
+	"freestyle":    freestyleSandboxEngine{},
+	"daytona":      daytonaSandboxEngine{},
+	"e2b":          e2bSandboxEngine{},
+	"novita":       e2bSandboxEngine{novita: true},
+	"standard":     standardSandboxEngine{},
+	"upstash":      upstashSandboxEngine{},
+	"modal":        modalSandboxEngine{},
+	"agentcore":    agentcoreSandboxEngine{},
+	"vercel":       vercelSandboxEngine{},
+	"blaxel":       blaxelSandboxEngine{},
+	"sprites":      spritesSandboxEngine{},
+	"railway":      railwaySandboxEngine{},
+	"tensorlake":   tensorlakeSandboxEngine{},
+	"digitalocean": digitaloceanSandboxEngine{},
+	"buddy":        buddySandboxEngine{},
 }
 
 // SandboxAdapter speaks one cloud sandbox provider's HTTP API.
@@ -35,7 +46,13 @@ type SandboxAdapter struct {
 
 // NewSandboxAdapter builds the sandbox adapter for def.
 func NewSandboxAdapter(def providers.Definition, deps providers.AdapterDeps) *SandboxAdapter {
-	return &SandboxAdapter{mediaBase: newMediaBase(def, deps)}
+	base := newMediaBase(def, deps)
+	if !def.EditableBaseURL {
+		// The address is the provider's own, so one an older account saved is
+		// out of date.
+		base.baseURL = strings.TrimRight(mediaTemplate(def.BaseURL, base.options), "/")
+	}
+	return &SandboxAdapter{mediaBase: base}
 }
 
 func (a *SandboxAdapter) engine() (sandboxEngine, error) {
@@ -114,7 +131,24 @@ func (a *SandboxAdapter) Exec(ctx context.Context, upstreamID string, req provid
 	if err != nil {
 		return nil, err
 	}
-	return eng.exec(ctx, a, upstreamID, req)
+	started := time.Now()
+	if req.Timeout <= 0 {
+		req.Timeout = 30 * time.Second
+	}
+	// The provider's own timeout should end the command first.
+	ctx, cancel := context.WithTimeout(ctx, req.Timeout+3*time.Second)
+	defer cancel()
+	result, err := eng.exec(ctx, a, upstreamID, req)
+	if providers.KindOf(err) == providers.KindTimeout {
+		result, err = &providers.SandboxExecResult{ExitCode: -1, TimedOut: true}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if result.DurationMS == 0 {
+		result.DurationMS = time.Since(started).Milliseconds()
+	}
+	return result, nil
 }
 
 // ReadFile reads one file from a remote sandbox.
@@ -144,6 +178,35 @@ func (a *SandboxAdapter) DeleteSandbox(ctx context.Context, upstreamID string) e
 	return eng.delete(ctx, a, upstreamID)
 }
 
+// SandboxUsage reads what the provider reports as left on the account.
+func (a *SandboxAdapter) SandboxUsage(ctx context.Context) (*providers.SandboxLiveUsage, error) {
+	eng, err := a.engine()
+	if err != nil {
+		return nil, err
+	}
+	if reporter, ok := eng.(interface {
+		usage(context.Context, *SandboxAdapter) (*providers.SandboxLiveUsage, error)
+	}); ok {
+		return reporter.usage(ctx, a)
+	}
+	return nil, nil
+}
+
+// SandboxCPUSeconds reads the CPU time the provider bills one sandbox for.
+func (a *SandboxAdapter) SandboxCPUSeconds(ctx context.Context, upstreamID string) (float64, bool, error) {
+	eng, err := a.engine()
+	if err != nil {
+		return 0, false, err
+	}
+	if meter, ok := eng.(interface {
+		cpuSeconds(context.Context, *SandboxAdapter, string) (float64, error)
+	}); ok {
+		seconds, err := meter.cpuSeconds(ctx, a, upstreamID)
+		return seconds, true, err
+	}
+	return 0, false, nil
+}
+
 // sandboxDecodeJSON unmarshals a providers.Response body into dst.
 func sandboxDecodeJSON(body any, dst any) error {
 	raw, err := json.Marshal(body)
@@ -151,11 +214,4 @@ func sandboxDecodeJSON(body any, dst any) error {
 		return fmt.Errorf("sandbox: re-encode response: %w", err)
 	}
 	return json.Unmarshal(raw, dst)
-}
-
-func sandboxCallTimeout(d time.Duration, fallback time.Duration) providers.Call {
-	if d > 0 {
-		return providers.Call{Timeout: d}
-	}
-	return providers.Call{Timeout: fallback}
 }

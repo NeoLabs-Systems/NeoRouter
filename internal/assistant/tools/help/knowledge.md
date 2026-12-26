@@ -223,13 +223,23 @@ Rights are set per area: activity (see activity and costs), playground (use it),
 Presets: View (see everything, change nothing), Keys (manage keys plus use the playground) and Full. Members can only change or revoke keys they created themselves.
 
 ## Extensions
-Extensions page (sidebar): optional features that stay out of the way until you want them. They are Privacy shield, Compression, Email, Weather, the Benchmarks page, the AI privacy filter and Subnautica PDA Voice. Each one is set up entirely in its own panel there. "For you" extensions you turn on for your own account; "For everyone on this server" extensions an admin sets up once. Turning an extension off pauses it: what you set up and the key rights stay stored and come back when you turn it on again.
+Extensions page (sidebar): optional features that stay out of the way until you want them. They are Privacy shield, Compression, Email, Weather, Sandboxes, the Benchmarks page, the AI privacy filter and Subnautica PDA Voice. Each one is set up entirely in its own panel there. "For you" extensions you turn on for your own account; "For everyone on this server" extensions an admin sets up once. Turning an extension off pauses it: what you set up and the key rights stay stored and come back when you turn it on again.
 Admins choose per extension, in its panel under "For everyone on this server", who may use it: everyone, only admins, or nobody (Privacy shield is always available). The Server page links to the Extensions page; it has no extension settings of its own.
 
 ## Email for keys (mailboxes)
 Email is an extension: turn it on under Extensions → Email. Then connect mailboxes there over IMAP/SMTP (presets for Gmail, Outlook, iCloud, Yahoo, Fastmail, GMX, WEB.DE, Proton Mail Bridge, or other). Gmail, iCloud, Yahoo and similar need an app password, not your normal one.
 Then allow a key to use mailboxes in its settings under Email (shown once the extension is on), per mailbox with Read, Send, Organize (mark, move, drafts) and Delete. A key starts with no email access.
 Apps use it through /v1/mail/... or the MCP server at <address>/v1/mcp with the router key as Bearer token.
+
+## Cloud sandboxes
+Sandboxes is an extension: turn it on under Extensions → Sandboxes. Then connect a sandbox provider (e.g. Freestyle, Daytona, E2B, Modal, Vercel, Upstash) and allow it on a key under Sandboxes. That key can start isolated machines, run commands and read or write files through /v1/sandboxes or the MCP server at <address>/v1/mcp.
+NeoRouter starts each sandbox where free allowance is left, renewing allowances before one-time credit, then paid providers by price. Idle sandboxes are stopped automatically; the Sandboxes page sets how long to wait and how many may run at once.
+
+## Sandbox credentials with an ID and a secret
+Most sandbox providers need one API key. Some need more, and the connect form asks for each part by the name the provider uses: Modal a token ID and token secret, AWS an access key ID, secret access key and region, Vercel a team ID and project ID next to the access token, Blaxel a workspace, Railway an environment ID, Buddy a workspace and project. If a connection was made before these fields existed, edit it and fill them in.
+
+## Sandbox credit left (reported or estimated)
+The Sandboxes page says for each provider where its figure comes from. "Reported by" means the provider itself told NeoRouter, so usage from elsewhere is included; it is read again every few minutes. "Estimated" means the provider has no way to ask, so NeoRouter counts only the sandboxes started here. When a provider cannot be reached or the key may not read billing, the estimate is shown instead.
 
 ## Account and profile
 Settings → Account: change your display name and email, password (at least 12 characters; signs you out), two-factor authentication with an authenticator app, passkeys and security keys, sessions (sign out devices), export your data, export or import provider keys, and delete your account.

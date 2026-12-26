@@ -38,6 +38,7 @@ var settings = kit.Fields{
 	kit.F("allowedModels", "Allowed models", kit.Strings("Only these model ids (e.g. groq/llama-3.3-70b); empty list allows all.")),
 	kit.F("routingGroup", "Routing group", kit.String("Name of a routing group every request of this key uses; null removes it.")),
 	kit.F("profile", "Routing style", kit.String("What 'auto' optimises for: balanced, fast, smart, or a custom style's id.")),
+	kit.F("allowSandboxes", "Cloud sandboxes", kit.Boolean("Let the key start cloud sandboxes and run commands in them (default off). Needs the Sandboxes extension.")),
 	kit.F("expiresAt", "Expires", kit.String("ISO date-time the key stops working; null for never.")),
 	kit.F("access", "Extension access", map[string]any{
 		"type": "object",
@@ -136,7 +137,7 @@ var lookup = kit.Lookup{What: "key", List: "list_keys", IDs: []string{"id", "pre
 func brief(key map[string]any) map[string]any {
 	out := kit.Pick(key, "id", "name", "prefix", "allowFree", "allowPlan", "allowPaid", "budgetUsd", "budgetPeriod",
 		"spentUsd", "tokenLimit", "tokenPeriod", "rpmLimit", "concurrentLimit", "maxPricePerMillion", "minPrivacyScore",
-		"minCensorship", "maxCensorship", "poolAccess", "priority", "allowedModels", "routingGroup", "profile", "expiresAt", "lastUsedAt", "system")
+		"minCensorship", "maxCensorship", "poolAccess", "priority", "allowedModels", "routingGroup", "profile", "allowSandboxes", "expiresAt", "lastUsedAt", "system")
 	if kit.Bool(key, "revoked") {
 		out["revoked"] = true
 	}

@@ -257,6 +257,14 @@
   "apiKey": "API key",
   "apiKeyOptional": "API key (optional)",
   "apiKeyKeep": "API key (leave empty to keep the current one)",
+  "secretKeep": "{name} (leave empty to keep the current one)",
+  "@secretKeep": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "baseUrl": "Base URL",
   "displayNameLabel": "Display name",
   "slugLabel": "Name in model ids",
@@ -4509,6 +4517,26 @@
       }
     }
   },
+  "sandboxesLeftBalance": "{remaining} left",
+  "@sandboxesLeftBalance": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesReportedBy": "Reported by {provider}, {when}",
+  "@sandboxesReportedBy": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesEstimated": "Estimated from the sandboxes started here",
   "sandboxesStopsInMinutes": "Auto-stops in {minutes}m",
   "@sandboxesStopsInMinutes": {
     "placeholders": {

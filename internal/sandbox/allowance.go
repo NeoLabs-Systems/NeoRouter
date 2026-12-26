@@ -43,6 +43,11 @@ type AllowanceSnapshot struct {
 	MemoryUsedGiBH  float64 `json:"memoryUsedGibHours,omitempty"`
 	HourlyCostUSD   float64 `json:"hourlyCostUsd"`
 	Note            *string `json:"note"`
+	// Source says who the figures come from: provider | estimate.
+	Source string `json:"source"`
+	// CheckedAt is when the provider reported them (unix ms), nil for an
+	// estimate.
+	CheckedAt *int64 `json:"checkedAt"`
 }
 
 // defaultSize returns the effective VM size (vCPUs, memoryMiB) for a request
@@ -76,9 +81,26 @@ func hourlyCost(spec *providers.SandboxSpec, vcpus float64, memoryMiB int) float
 	return vcpus*spec.Rates.VCPUHourUSD + memGiB*spec.Rates.MemoryGiBHourUSD
 }
 
-// snapshotAllowance computes remaining allowance and comparable sandbox-hours for
-// one connected sandbox account.
+// snapshotAllowance is what one connected sandbox account has left: as the
+// provider reports it, or else as estimated from the sandboxes started here.
 func (s *Service) snapshotAllowance(ctx context.Context, acct AccountInfo, reqVCPUs float64, reqMemoryMiB int, now time.Time) (AllowanceSnapshot, error) {
+	snap, err := s.estimateAllowance(ctx, acct, reqVCPUs, reqMemoryMiB, now)
+	if err != nil {
+		return snap, err
+	}
+	if live, readAt := s.liveFor(acct.ID); live != nil {
+		var allowance *providers.SandboxAllowance
+		if acct.Definition.Sandbox != nil {
+			allowance = acct.Definition.Sandbox.Allowance
+		}
+		snap.applyLive(live, readAt, allowance, acct.BillingMode == providers.BillingFreeTier)
+	}
+	return snap, nil
+}
+
+// estimateAllowance computes remaining allowance and comparable sandbox-hours
+// from the usage recorded here.
+func (s *Service) estimateAllowance(ctx context.Context, acct AccountInfo, reqVCPUs float64, reqMemoryMiB int, now time.Time) (AllowanceSnapshot, error) {
 	spec := acct.Definition.Sandbox
 	vcpus, memMiB := defaultSize(spec, reqVCPUs, reqMemoryMiB)
 	memGiB := float64(memMiB) / 1024.0
@@ -86,6 +108,7 @@ func (s *Service) snapshotAllowance(ctx context.Context, acct AccountInfo, reqVC
 
 	snap := AllowanceSnapshot{
 		HourlyCostUSD: round4(costPerHour),
+		Source:        SourceEstimate,
 	}
 	if acct.Definition.Billing.Note != "" {
 		note := acct.Definition.Billing.Note
@@ -146,11 +169,7 @@ func (s *Service) snapshotAllowance(ctx context.Context, acct AccountInfo, reqVC
 		if al.Amount > 0 {
 			snap.RemainingRatio = round4(clamp01(remUSD / al.Amount))
 		}
-		if costPerHour > 0 {
-			snap.EstimatedHours = round4(remUSD / costPerHour)
-		} else {
-			snap.EstimatedHours = round4(remUSD / 0.10)
-		}
+		snap.EstimatedHours = round4(remUSD / fallbackCost(costPerHour))
 		snap.Exhausted = remUSD <= 0.001
 	}
 	return snap, nil

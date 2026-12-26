@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -77,8 +77,7 @@ abstract class AppL10n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppL10n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1140,6 +1137,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'API key (leave empty to keep the current one)'**
   String get apiKeyKeep;
+
+  /// No description provided for @secretKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (leave empty to keep the current one)'**
+  String secretKeep(String name);
 
   /// No description provided for @baseUrl.
   ///
@@ -12630,6 +12633,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{remaining} / {total} left'**
   String sandboxesLeftCreditUsd(String remaining, String total);
+
+  /// No description provided for @sandboxesLeftBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} left'**
+  String sandboxesLeftBalance(String remaining);
+
+  /// No description provided for @sandboxesReportedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by {provider}, {when}'**
+  String sandboxesReportedBy(String provider, String when);
+
+  /// No description provided for @sandboxesEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from the sandboxes started here'**
+  String get sandboxesEstimated;
 
   /// No description provided for @sandboxesStopsInMinutes.
   ///

@@ -545,6 +545,9 @@ func (s *Service) queryRows(ctx context.Context, query string, args ...any) ([]R
 // checked anywhere.
 func validateInput(definition Definition, secret, baseURL string, options map[string]any) error {
 	if !definition.KeyOptional && secret == "" {
+		if definition.Auth.KeyLabel != "" {
+			return httpserver.New(http.StatusBadRequest, "KEY_REQUIRED", definition.Auth.KeyLabel+" is required.")
+		}
 		return httpserver.New(http.StatusBadRequest, "KEY_REQUIRED", definition.Label+" requires an API key.")
 	}
 	if definition.EditableBaseURL && baseURL == "" && definition.BaseURL == "" {

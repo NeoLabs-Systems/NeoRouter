@@ -173,6 +173,9 @@ type Auth struct {
 	Header string `json:"header,omitempty"`
 	// AnonymousKey is sent when the account has no key (keyless providers).
 	AnonymousKey string `json:"anonymousKey,omitempty"`
+	// KeyLabel names the secret when the provider does not call it an API key,
+	// e.g. the secret half of an ID and secret pair.
+	KeyLabel string `json:"keyLabel,omitempty"`
 }
 
 // Auth types.

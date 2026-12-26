@@ -13,6 +13,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools/profile"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools/providers"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools/routing"
+	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools/sandboxes"
 	"github.com/NeoLabs-Systems/neorouter/internal/assistant/tools/teams"
 )
 
@@ -27,5 +28,6 @@ func Register(r *agent.Registry) {
 	pools.Register(r)
 	teams.Register(r)
 	mail.Register(r)
+	sandboxes.Register(r)
 	profile.Register(r)
 }

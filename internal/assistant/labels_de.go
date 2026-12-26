@@ -71,8 +71,10 @@ var german = map[string]string{
 	"Marking a provider fixed": "Provider als behoben markieren",
 	"Reading your usage":       "Nutzung lesen", "Breaking down usage": "Nutzung aufschlüsseln",
 	"Reading what routing learned": "Gelerntes lesen", "Reading failures": "Fehler lesen",
-	"Looking it up":   "Nachschlagen",
-	"Invalid request": "Ungültige Anfrage",
+	"Looking it up":          "Nachschlagen",
+	"Reading your sandboxes": "Sandboxes lesen", "Stopping a sandbox": "Sandbox stoppen",
+	"Changing sandbox rules": "Sandbox-Regeln ändern",
+	"Invalid request":        "Ungültige Anfrage",
 
 	// Step results.
 	"{n} keys": "{n} Keys", "{n} key": "{n} Key", "{n} groups": "{n} Gruppen", "{n} styles": "{n} Stile",
@@ -90,6 +92,7 @@ var german = map[string]string{
 	"Pool privacy saved": "Pool-Datenschutz gespeichert", "Settings saved": "Einstellungen gespeichert",
 	"Smoothing {}": "Glättung {}", "Auto picks {}": "Auto wählt {}",
 	"Shield {}, compression {}": "Schutz {}, Kompression {}", "Two-factor {}": "Zwei-Faktor {}",
+	"{n} running": "{n} laufen", "Stopped {}": "{} gestoppt",
 	"Works": "Funktioniert", "Problem found": "Problem gefunden", "Other": "Andere",
 	"Nothing found": "Nichts gefunden",
 
@@ -164,6 +167,12 @@ var german = map[string]string{
 	"Compression steps": "Kompressionsschritte", "Compress above (tokens)": "Komprimieren ab (Tokens)",
 	"Token target": "Token-Ziel", "Keep recent turns": "Letzte Nachrichten behalten",
 	"Display name": "Anzeigename", "Provider": "Provider",
+	"Stop sandbox": "Sandbox stoppen", "Sandbox rules": "Sandbox-Regeln", "Sandbox": "Sandbox",
+	"Unsaved files in it are lost.": "Nicht gespeicherte Dateien darin gehen verloren.",
+	"Auto-stop":                     "Automatischer Stopp", "Running at once": "Gleichzeitig laufend",
+	"Idle time (seconds)": "Leerlaufzeit (Sekunden)", "Longest run (seconds)": "Längste Laufzeit (Sekunden)",
+	"Cloud sandboxes": "Cloud-Sandboxes",
+	"smart":           "lernend", "fixed": "fest",
 
 	// Cards, tables and charts.
 	"Keys": "Keys", "Open keys": "Keys öffnen",
@@ -195,6 +204,9 @@ var german = map[string]string{
 	"Email":   "E-Mail", "Two-factor": "Zwei-Faktor", "Profile": "Profil",
 	"Recovery codes left": "Übrige Wiederherstellungscodes", "Passkeys": "Passkeys",
 	"Account security": "Kontosicherheit", "Open settings": "Einstellungen öffnen",
+	"Sandbox providers": "Sandbox-Provider", "Running sandboxes": "Laufende Sandboxes", "Open sandboxes": "Sandboxes öffnen",
+	"Left": "Übrig", "Source": "Quelle", "Running": "Laufend",
+	"from the provider": "vom Provider", "estimate": "geschätzt",
 	"Providers": "Provider", "Billing": "Abrechnung", "Privacy": "Datenschutz",
 	"Connect a provider": "Provider verbinden", "Why": "Warum", "Get a key": "Key holen",
 	"Providers to add": "Passende Provider", "Open providers": "Provider öffnen",

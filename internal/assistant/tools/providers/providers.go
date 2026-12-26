@@ -260,7 +260,7 @@ func accountAction(ctx context.Context, args map[string]any, suffix, done string
 // ---- recommendations ---------------------------------------------------------
 
 // skipCategories are definitions that are not AI providers or not addable here.
-var skipCategories = map[string]bool{"search": true, "weather": true, "pool": true, "custom": true}
+var skipCategories = map[string]bool{"search": true, "weather": true, "pool": true, "sandbox": true, "custom": true}
 
 type candidate struct {
 	def   map[string]any

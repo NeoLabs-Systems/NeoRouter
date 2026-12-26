@@ -4,186 +4,262 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"io"
-	"math"
-	"mime/multipart"
 	"net/http"
 	"net/url"
-	"path"
+	"strconv"
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/providers"
 )
 
-// e2bSandboxEngine speaks E2B's REST API (https://api.e2b.app) and compatible
-// self-hosted E2B gateways (e.g. agent-sandbox).
-type e2bSandboxEngine struct{}
+// e2bSandboxEngine speaks E2B's REST API and the agent ("envd") inside each
+// sandbox, which runs commands over Connect streams. Novita is built on the
+// same agent.
+type e2bSandboxEngine struct{ novita bool }
 
-func (e2bSandboxEngine) validate(ctx context.Context, a *SandboxAdapter) error {
-	_, err := a.doGet(ctx, "/sandboxes", providers.Call{Timeout: 20 * time.Second})
-	return err
+const (
+	// e2bLifetime is how long a sandbox lives without being extended, in
+	// seconds: the longest the free plan allows. E2B has no idle timeout, so
+	// NeoRouter stops idle ones and extends busy ones.
+	e2bLifetime     = 3600
+	e2bExtendBefore = 30 * time.Minute
+	e2bEnvdPort     = "49983"
+	e2bUser         = "user"
+
+	novitaBalance = "https://api.novita.ai/openapi/v1/billing/balance/detail"
+)
+
+type e2bSandbox struct {
+	SandboxID    string    `json:"sandboxID"`
+	TemplateID   string    `json:"templateID"`
+	Domain       string    `json:"domain"`
+	State        string    `json:"state"`
+	CPUCount     float64   `json:"cpuCount"`
+	MemoryMB     int       `json:"memoryMB"`
+	EnvdToken    string    `json:"envdAccessToken"`
+	TrafficToken string    `json:"trafficAccessToken"`
+	EndAt        time.Time `json:"endAt"`
 }
 
-func (e2bSandboxEngine) create(ctx context.Context, a *SandboxAdapter, req providers.SandboxCreateRequest) (*providers.SandboxInstance, error) {
-	payload := map[string]any{
-		"templateID": firstNonEmptyStr(req.Image, "base"),
-	}
-	if req.IdleTimeoutSec > 0 {
-		payload["timeout"] = req.IdleTimeoutSec
-	}
+func e2bPath(id string) string { return "/sandboxes/" + url.PathEscape(id) }
+
+func (e2bSandboxEngine) validate(ctx context.Context, a *SandboxAdapter) error {
+	return a.send(ctx, http.MethodGet, "/v2/sandboxes?limit=1", nil, nil, 20*time.Second)
+}
+
+func (e e2bSandboxEngine) create(ctx context.Context, a *SandboxAdapter, req providers.SandboxCreateRequest) (*providers.SandboxInstance, error) {
+	payload := map[string]any{"templateID": firstNonEmptyStr(req.Image, "base"), "timeout": e2bLifetime}
 	if len(req.Env) > 0 {
 		payload["envVars"] = req.Env
 	}
-	resp, err := a.doPost(ctx, "/sandboxes", payload, providers.Call{Timeout: 45 * time.Second})
+	endpoint := "/v2/sandboxes"
+	if e.novita {
+		endpoint = "/sandboxes"
+	}
+	var box e2bSandbox
+	if err := a.send(ctx, http.MethodPost, endpoint, payload, &box, time.Minute); err != nil {
+		return nil, err
+	}
+	if box.SandboxID == "" {
+		return nil, sandboxBadAnswer(a, "sandbox")
+	}
+	return &providers.SandboxInstance{UpstreamID: box.SandboxID, Status: "running", VCPUs: box.CPUCount, MemoryMiB: box.MemoryMB, Image: box.TemplateID}, nil
+}
+
+func (e2bSandboxEngine) read(ctx context.Context, a *SandboxAdapter, id string) (box e2bSandbox, err error) {
+	err = a.send(ctx, http.MethodGet, e2bPath(id), nil, &box, 20*time.Second)
+	return box, err
+}
+
+func (e e2bSandboxEngine) get(ctx context.Context, a *SandboxAdapter, upstreamID string) (*providers.SandboxStatus, error) {
+	box, err := e.read(ctx, a, upstreamID)
 	if err != nil {
 		return nil, err
 	}
-	var parsed struct {
-		SandboxID string  `json:"sandboxID"`
-		ID        string  `json:"id"`
-		ClientID  string  `json:"clientID"`
-		CPUCount  float64 `json:"cpuCount"`
-		MemoryMB  int     `json:"memoryMB"`
-		Template  string  `json:"templateID"`
-	}
-	if err := sandboxDecodeJSON(resp.Data, &parsed); err != nil {
-		return nil, providers.NewError(providers.KindInvalidOutput, "E2B returned an unexpected sandbox response.", providers.ErrorOptions{})
-	}
-	id := firstNonEmptyStr(parsed.SandboxID, parsed.ID)
-	if id == "" {
-		return nil, providers.NewError(providers.KindInvalidOutput, "E2B returned no sandboxID.", providers.ErrorOptions{})
-	}
-	meta := map[string]any{}
-	if parsed.ClientID != "" {
-		meta["clientId"] = parsed.ClientID
-	}
-	return &providers.SandboxInstance{
-		UpstreamID: id,
-		Status:     "running",
-		VCPUs:      parsed.CPUCount,
-		MemoryMiB:  parsed.MemoryMB,
-		Image:      parsed.Template,
-		Meta:       meta,
-		Headers:    resp.Headers,
-	}, nil
+	return &providers.SandboxStatus{Status: normalizeSandboxStatus(box.State)}, nil
 }
 
-func (e2bSandboxEngine) get(ctx context.Context, a *SandboxAdapter, upstreamID string) (*providers.SandboxStatus, error) {
-	resp, err := a.doGet(ctx, "/sandboxes/"+url.PathEscape(upstreamID), providers.Call{Timeout: 20 * time.Second})
+// envd is the address and the credentials of the agent inside a sandbox.
+func (e e2bSandboxEngine) envd(ctx context.Context, a *SandboxAdapter, id string) (string, http.Header, error) {
+	box, err := e.read(ctx, a, id)
+	if err != nil {
+		return "", nil, err
+	}
+	if !box.EndAt.IsZero() && time.Until(box.EndAt) < e2bExtendBefore {
+		// Refused past the plan's limit; the command may still finish in time.
+		_ = a.send(ctx, http.MethodPost, e2bPath(id)+"/timeout", map[string]any{"timeout": e2bLifetime}, nil, 10*time.Second)
+	}
+	headers := http.Header{}
+	headers.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(e2bUser+":")))
+	if box.EnvdToken != "" {
+		headers.Set("X-Access-Token", box.EnvdToken)
+	}
+	domain := firstNonEmptyStr(box.Domain, "e2b.app")
+	if e.novita {
+		domain = firstNonEmptyStr(box.Domain, "us-phx-1.sandbox.novita.ai")
+		headers.Set("Novita-Sandbox-Id", id)
+		headers.Set("Novita-Sandbox-Port", e2bEnvdPort)
+		if box.TrafficToken != "" {
+			headers.Set("E2B-Traffic-Access-Token", box.TrafficToken)
+		}
+	}
+	return e2bEnvdURL(id, domain), headers, nil
+}
+
+// e2bEnvdURL is replaced by tests.
+var e2bEnvdURL = func(id, domain string) string { return "https://" + e2bEnvdPort + "-" + id + "." + domain }
+
+func (e e2bSandboxEngine) exec(ctx context.Context, a *SandboxAdapter, upstreamID string, req providers.SandboxExecRequest) (*providers.SandboxExecResult, error) {
+	base, headers, err := e.envd(ctx, a, upstreamID)
 	if err != nil {
 		return nil, err
 	}
-	var parsed struct {
-		State  string `json:"state"`
-		Status string `json:"status"`
-	}
-	if err := sandboxDecodeJSON(resp.Data, &parsed); err != nil {
-		return nil, providers.NewError(providers.KindInvalidOutput, "E2B returned an unexpected sandbox status.", providers.ErrorOptions{})
-	}
-	return &providers.SandboxStatus{
-		Status: normalizeSandboxStatus(firstNonEmptyStr(parsed.State, parsed.Status, "running")),
-	}, nil
-}
-
-func (e2bSandboxEngine) exec(ctx context.Context, a *SandboxAdapter, upstreamID string, req providers.SandboxExecRequest) (*providers.SandboxExecResult, error) {
-	started := time.Now()
-	body := map[string]any{
-		"cmd":     req.Command,
-		"command": req.Command,
-	}
+	process := map[string]any{"cmd": "/bin/bash", "args": []string{"-l", "-c", req.Command}}
 	if req.Cwd != "" {
-		body["cwd"] = req.Cwd
+		process["cwd"] = req.Cwd
 	}
 	if len(req.Env) > 0 {
-		body["envs"] = req.Env
+		process["envs"] = req.Env
 	}
-	if req.Timeout > 0 {
-		body["timeout"] = int(math.Ceil(req.Timeout.Seconds()))
-	}
-	resp, err := a.doPost(ctx, "/sandboxes/"+url.PathEscape(upstreamID)+"/commands", body, sandboxCallTimeout(req.Timeout+5*time.Second, 35*time.Second))
+	message, err := json.Marshal(map[string]any{"process": process, "stdin": false})
 	if err != nil {
 		return nil, err
 	}
-	var parsed struct {
-		ExitCode int    `json:"exitCode"`
-		Exit     int    `json:"exit_code"`
-		Stdout   string `json:"stdout"`
-		Stderr   string `json:"stderr"`
-	}
-	if err := sandboxDecodeJSON(resp.Data, &parsed); err != nil {
-		return nil, providers.NewError(providers.KindInvalidOutput, "E2B returned an unexpected exec response.", providers.ErrorOptions{})
-	}
-	code := parsed.ExitCode
-	if code == 0 && parsed.Exit != 0 {
-		code = parsed.Exit
-	}
-	return &providers.SandboxExecResult{
-		ExitCode:   code,
-		Stdout:     parsed.Stdout,
-		Stderr:     parsed.Stderr,
-		DurationMS: time.Since(started).Milliseconds(),
-	}, nil
-}
-
-func (e2bSandboxEngine) readFile(ctx context.Context, a *SandboxAdapter, upstreamID, filePath string) ([]byte, error) {
-	endpoint := "/sandboxes/" + url.PathEscape(upstreamID) + "/files?path=" + url.QueryEscape(filePath)
-	rawResp, err := a.doRaw(ctx, endpoint, providers.Request{Method: http.MethodGet}, providers.Call{Timeout: 30 * time.Second})
+	headers.Set("Connect-Protocol-Version", "1")
+	headers.Set("Connect-Timeout-Ms", strconv.FormatInt(req.Timeout.Milliseconds(), 10))
+	stream, err := a.openAt(ctx, base+"/process.Process/Start", providers.Request{
+		Method: http.MethodPost, Headers: headers, Body: connectMessage(message),
+		ContentType: "application/connect+json", Streaming: true,
+	}, 0)
 	if err != nil {
 		return nil, err
 	}
-	defer rawResp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(rawResp.Body, 11<<20))
-	if err != nil {
-		return nil, err
-	}
-	if json.Valid(data) {
-		var wrapped struct {
-			Content  string `json:"content"`
-			Encoding string `json:"encoding"`
+	defer stream.Close()
+	var output sandboxOutput
+	for {
+		last, raw, err := connectRead(stream)
+		if err != nil {
+			return nil, err
 		}
-		if json.Unmarshal(data, &wrapped) == nil && wrapped.Content != "" {
-			if wrapped.Encoding == "base64" {
-				return base64.StdEncoding.DecodeString(wrapped.Content)
+		var frame struct {
+			Error *struct {
+				Code    string `json:"code"`
+				Message string `json:"message"`
+			} `json:"error"`
+			Event struct {
+				Data *struct {
+					Stdout []byte `json:"stdout"`
+					Stderr []byte `json:"stderr"`
+				} `json:"data"`
+				End *struct {
+					// Left out when it is 0.
+					ExitCode int    `json:"exitCode"`
+					Error    string `json:"error"`
+				} `json:"end"`
+			} `json:"event"`
+		}
+		if err := json.Unmarshal(raw, &frame); err != nil {
+			return nil, sandboxBadAnswer(a, "command")
+		}
+		switch {
+		case frame.Error != nil:
+			kind := providers.KindServer
+			if frame.Error.Code == "deadline_exceeded" {
+				kind = providers.KindTimeout
 			}
-			return []byte(wrapped.Content), nil
+			return nil, providers.NewError(kind, firstNonEmptyStr(frame.Error.Message, frame.Error.Code), providers.ErrorOptions{})
+		case last:
+			return nil, sandboxBadAnswer(a, "command")
+		case frame.Event.Data != nil:
+			output.add(false, frame.Event.Data.Stdout)
+			output.add(true, frame.Event.Data.Stderr)
+		case frame.Event.End != nil:
+			return output.result(frame.Event.End.ExitCode), nil
 		}
 	}
-	return data, nil
 }
 
-func (e2bSandboxEngine) writeFile(ctx context.Context, a *SandboxAdapter, upstreamID, filePath string, data []byte) error {
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
-	part, err := writer.CreateFormFile("file", path.Base(filePath))
+func (e e2bSandboxEngine) filesAt(ctx context.Context, a *SandboxAdapter, id, file string) (string, http.Header, error) {
+	base, headers, err := e.envd(ctx, a, id)
+	return base + "/files?username=" + e2bUser + "&path=" + url.QueryEscape(file), headers, err
+}
+
+func (e e2bSandboxEngine) readFile(ctx context.Context, a *SandboxAdapter, upstreamID, file string) ([]byte, error) {
+	endpoint, headers, err := e.filesAt(ctx, a, upstreamID, file)
+	if err != nil {
+		return nil, err
+	}
+	return sandboxFile(a.openAt(ctx, endpoint, providers.Request{Method: http.MethodGet, Headers: headers}, time.Minute))
+}
+
+func (e e2bSandboxEngine) writeFile(ctx context.Context, a *SandboxAdapter, upstreamID, file string, data []byte) error {
+	endpoint, headers, err := e.filesAt(ctx, a, upstreamID, file)
 	if err != nil {
 		return err
 	}
-	if _, err := part.Write(data); err != nil {
+	upload, err := sandboxForm(http.MethodPost, file, data)
+	if err != nil {
 		return err
 	}
-	if err := writer.Close(); err != nil {
-		return err
-	}
-	endpoint := "/sandboxes/" + url.PathEscape(upstreamID) + "/files?path=" + url.QueryEscape(filePath)
-	headers := http.Header{"Content-Type": []string{writer.FormDataContentType()}}
-	_, err = a.do(ctx, endpoint, providers.Request{
-		Method:  http.MethodPost,
-		Headers: headers,
-		Body:    bytes.NewReader(buf.Bytes()),
-	}, providers.Call{Timeout: 30 * time.Second})
-	return err
+	upload.Headers = headers
+	return sandboxDone(a.openAt(ctx, endpoint, upload, time.Minute))
 }
 
 func (e2bSandboxEngine) delete(ctx context.Context, a *SandboxAdapter, upstreamID string) error {
-	_, err := a.do(ctx, "/sandboxes/"+url.PathEscape(upstreamID), providers.Request{
-		Method: http.MethodDelete,
-	}, providers.Call{Timeout: 20 * time.Second})
-	if err != nil {
-		if pe := providers.AsProviderError(err); pe != nil && pe.Kind == providers.KindNotFound {
-			return nil
-		}
-		return err
+	return sandboxRemove(ctx, a, e2bPath(upstreamID))
+}
+
+// usage is Novita's account balance; E2B publishes none.
+func (e e2bSandboxEngine) usage(ctx context.Context, a *SandboxAdapter) (*providers.SandboxLiveUsage, error) {
+	if !e.novita {
+		return nil, nil
 	}
-	return nil
+	body, err := a.openAt(ctx, novitaBalance, providers.Request{
+		Method: http.MethodGet, Headers: http.Header{"Authorization": {"Bearer " + a.secret}},
+	}, 15*time.Second)
+	raw, err := sandboxFile(body, err)
+	if err != nil {
+		return nil, err
+	}
+	var balance struct {
+		Available json.Number `json:"availableBalance"`
+	}
+	if err := json.Unmarshal(raw, &balance); err != nil {
+		return nil, sandboxBadAnswer(a, "balance")
+	}
+	units, err := balance.Available.Float64()
+	if err != nil {
+		return nil, sandboxBadAnswer(a, "balance")
+	}
+	// Amounts are in 1/10000 USD.
+	remaining := units / 10000
+	return &providers.SandboxLiveUsage{RemainingUSD: &remaining}, nil
+}
+
+// connectMessage frames one message of a Connect stream: a flag byte, the
+// length and the JSON.
+func connectMessage(message []byte) io.Reader {
+	framed := make([]byte, 5, 5+len(message))
+	binary.BigEndian.PutUint32(framed[1:], uint32(len(message)))
+	return bytes.NewReader(append(framed, message...))
+}
+
+// connectRead reads one message; last marks the one that ends the stream.
+func connectRead(stream io.Reader) (last bool, message []byte, err error) {
+	var head [5]byte
+	if _, err := io.ReadFull(stream, head[:]); err != nil {
+		return false, nil, providers.FromNetwork(err)
+	}
+	size := binary.BigEndian.Uint32(head[1:])
+	if size > 32<<20 {
+		return false, nil, providers.NewError(providers.KindInvalidOutput, "The sandbox sent an oversized message.", providers.ErrorOptions{})
+	}
+	message = make([]byte, size)
+	if _, err := io.ReadFull(stream, message); err != nil {
+		return false, nil, providers.FromNetwork(err)
+	}
+	return head[0]&2 != 0, message, nil
 }

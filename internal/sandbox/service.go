@@ -156,6 +156,8 @@ type Service struct {
 	// POST /v1/sandboxes requests cannot overshoot MaxConcurrent.
 	startMu  sync.Mutex
 	inFlight map[string]int
+
+	live liveUsage
 }
 
 // New constructs a sandbox Service.
@@ -182,6 +184,7 @@ func New(opts Options) *Service {
 		space:      opts.Space,
 		require:    opts.Require,
 		inFlight:   map[string]int{},
+		live:       liveUsage{entries: map[string]*liveEntry{}},
 	}
 }
 
