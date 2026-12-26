@@ -224,7 +224,7 @@ func TestBudgetRejections(t *testing.T) {
 }
 
 func TestPlanNameAndKindHelpers(t *testing.T) {
-	if !IsAutoModel("auto") || !IsAutoModel("auto-free:fast") || !IsAutoModel("pool:work") {
+	if !IsAutoModel("auto") || !IsAutoModel("auto-free:fast") || !IsAutoModel("auto-free-pool:fast") || !IsAutoModel("auto-pool") || !IsAutoModel("pool:work") {
 		t.Fatalf("auto names")
 	}
 	if IsAutoModel("groq/llama") {
@@ -232,6 +232,12 @@ func TestPlanNameAndKindHelpers(t *testing.T) {
 	}
 	parsed := ParseModel("auto-free:fast")
 	if !parsed.Auto || parsed.Kind != "free" || parsed.Profile != "fast" {
+		t.Fatalf("parsed = %+v", parsed)
+	}
+	if parsed := ParseModel("auto-free-pool:fast"); !parsed.Auto || parsed.Kind != "free-pool" || parsed.Profile != "fast" {
+		t.Fatalf("parsed = %+v", parsed)
+	}
+	if parsed := ParseModel("auto-pool"); !parsed.Auto || parsed.Kind != "pool" || parsed.Profile != "" {
 		t.Fatalf("parsed = %+v", parsed)
 	}
 	if parsed := ParseModel("pool:work"); parsed.Group != "work" {
@@ -245,6 +251,19 @@ func TestPlanNameAndKindHelpers(t *testing.T) {
 	}
 	if got := ModelKind(&Entry{}); got != kindPaid {
 		t.Fatalf("kind = %s", got)
+	}
+	pooled := &Entry{IsFree: true, DefinitionID: peerDefinition}
+	if got := SourceKind(pooled); got != kindPool {
+		t.Fatalf("pooled source kind = %s", got)
+	}
+	if got := SourceKind(&Entry{IsFree: true}); got != kindFree {
+		t.Fatalf("free source kind = %s", got)
+	}
+	if !ScopeAllows("free-pool", pooled) || !ScopeAllows("free-pool", &Entry{IsFree: true}) {
+		t.Fatalf("free-pool scope")
+	}
+	if ScopeAllows("free", pooled) || ScopeAllows("pool", &Entry{IsFree: true}) {
+		t.Fatalf("pool and free scopes must stay apart")
 	}
 	if !GlobToRegExp("groq/*").MatchString("groq/llama") || GlobToRegExp("groq/*").MatchString("openai/gpt") {
 		t.Fatalf("glob")

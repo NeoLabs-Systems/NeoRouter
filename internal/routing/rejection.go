@@ -168,7 +168,7 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	if NeedsCredits(entry) {
 		return "needs_credits"
 	}
-	if ctx.OnlyKind != "" && ModelKind(entry) != ctx.OnlyKind {
+	if ctx.OnlyKind != "" && !ScopeAllows(ctx.OnlyKind, entry) {
 		return "other_kind"
 	}
 	if ctx.Constraints.Kinds != nil && !(ctx.Constraints.Kinds.get(ModelKind(entry)) > 0) {

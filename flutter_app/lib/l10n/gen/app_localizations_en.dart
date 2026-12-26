@@ -3318,6 +3318,12 @@ class AppL10nEn extends AppL10n {
   String get autoKeyDefault => 'Auto (key default)';
 
   @override
+  String get autoFreePool => 'Auto (free and pooled)';
+
+  @override
+  String get autoPool => 'Auto (pooled only)';
+
+  @override
   String get presetBalancedDefault => 'Balanced (default)';
 
   @override

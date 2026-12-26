@@ -13,7 +13,13 @@ import (
 )
 
 // kindLabels are the words an auto variant's name uses.
-var kindLabels = map[string]string{"free": "free models", "plan": "subscriptions", "paid": "paid models"}
+var kindLabels = map[string]string{
+	"free":      "free models",
+	"plan":      "subscriptions",
+	"paid":      "paid models",
+	"pool":      "pooled models",
+	"free-pool": "free and pooled models",
+}
 
 // modelsVisibleTo is modelsVisibleTo: the models of one kind this key may use. A
 // pool partner sees only what this pool is offered.
@@ -135,7 +141,7 @@ func styleKinds(profile *routing.Profile, kinds []string) []any {
 		if weights != nil {
 			weight := weights.Paid
 			switch kind {
-			case "free":
+			case "free", "pool":
 				weight = weights.Free
 			case "plan":
 				weight = weights.Plan
@@ -150,22 +156,35 @@ func styleKinds(profile *routing.Profile, kinds []string) []any {
 }
 
 // autoModels is autoModels: "auto" and one entry per routing profile, over every
-// kind of model the key may use; with more than one kind in reach, the same again
-// limited to each kind ("auto-free:fast", "auto-plan", "auto-paid:best").
+// source the key may use; with more than one source in reach, the same again
+// limited to each source ("auto-free:fast", "auto-plan", "auto-paid:best",
+// "auto-pool", "auto-free-pool:fast").
 func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability string) []*Obj {
-	kinds := make([]string, 0, len(routing.ModelKinds))
-	for _, kind := range routing.ModelKinds {
+	sources := make([]string, 0, 4)
+	for _, source := range []string{"free", "plan", "paid", "pool"} {
 		for _, entry := range entries {
-			if routing.ModelKind(entry) == kind {
-				kinds = append(kinds, kind)
+			if routing.SourceKind(entry) == source {
+				sources = append(sources, source)
 				break
 			}
 		}
 	}
-	scopes := make([]string, 0, len(kinds)+1)
+	hasFree, hasPool := false, false
+	for _, source := range sources {
+		switch source {
+		case "free":
+			hasFree = true
+		case "pool":
+			hasPool = true
+		}
+	}
+	scopes := make([]string, 0, len(sources)+2)
 	scopes = append(scopes, "")
-	if len(kinds) > 1 {
-		scopes = append(scopes, kinds...)
+	if len(sources) > 1 {
+		scopes = append(scopes, sources...)
+	}
+	if hasFree && hasPool {
+		scopes = append(scopes, "free-pool")
 	}
 	list := make([]*Obj, 0, len(scopes)*(len(routing.Presets)+4))
 	userID := key.UserID()
@@ -174,7 +193,7 @@ func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability stri
 		if scope != "" {
 			inScope = make([]*routing.Entry, 0, len(entries))
 			for _, entry := range entries {
-				if routing.ModelKind(entry) == scope {
+				if routing.ScopeAllows(scope, entry) {
 					inScope = append(inScope, entry)
 				}
 			}
@@ -213,8 +232,8 @@ func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability stri
 		}
 		// Plain auto follows the key's own profile; every profile is also listed
 		// by name. An own style already says which kinds of model it uses, so it
-		// gets no free/plan/paid variants (nor does plain auto when it follows
-		// one).
+		// gets no free/plan/paid/pool variants (nor does plain auto when it
+		// follows one).
 		keyProfile := s.opts.Routing.ResolveProfile(userID, key.Row.Profile)
 		if keyProfile == nil {
 			keyProfile = s.opts.Routing.ResolveProfile(userID, "balanced")
@@ -224,7 +243,7 @@ func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability stri
 				"auto", true,
 				"profile", profileID(keyProfile),
 				"keyDefault", true,
-				"kinds", scopeValues(scope, keyProfile, kinds),
+				"kinds", scopeValues(scope, keyProfile, sources),
 			)
 			setAll(neorouter, extra)
 			name := "Auto (key default: " + profileName(keyProfile) + only + ")"
@@ -237,7 +256,7 @@ func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability stri
 			neorouter := newObjOf(
 				"auto", true,
 				"profile", profile.ID,
-				"kinds", scopeValues(scope, profile, kinds),
+				"kinds", scopeValues(scope, profile, sources),
 			)
 			setAll(neorouter, extra)
 			list = append(list, newObjOf("id", base+":"+profile.Slug, "name", "Auto ("+profile.Name+only+")", "neorouter", neorouter))
@@ -246,13 +265,16 @@ func (s *Service) autoModels(key *Key, entries []*routing.Entry, capability stri
 	return list
 }
 
-// scopeValues is the kinds a variant routes over: its single kind, or the
-// style's own kinds.
-func scopeValues(scope string, profile *routing.Profile, kinds []string) []any {
+// scopeValues is the sources a variant routes over: its own scope, or the
+// style's own sources.
+func scopeValues(scope string, profile *routing.Profile, sources []string) []any {
+	if scope == "free-pool" {
+		return []any{"free", "pool"}
+	}
 	if scope != "" {
 		return []any{scope}
 	}
-	return styleKinds(profile, kinds)
+	return styleKinds(profile, sources)
 }
 
 // profileID is a profile's id, "" when there is none.

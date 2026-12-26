@@ -117,6 +117,10 @@ func modelChoice(requested string) string {
 		return "auto_plan"
 	case parsed.Kind == "paid":
 		return "auto_paid"
+	case parsed.Kind == "pool":
+		return "auto_pool"
+	case parsed.Kind == "free-pool":
+		return "auto_free_pool"
 	case parsed.Profile != "":
 		return "auto_profile"
 	}

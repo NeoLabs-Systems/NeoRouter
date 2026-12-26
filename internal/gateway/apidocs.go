@@ -78,8 +78,10 @@ policy are refused or routed around; you cannot widen it from the request.
 
 **Pools.** An owner can share connections with partners in a pool. A key
 allowed to use the pool may be answered by a partner's connection when that
-fits best. If the owner wants it, very sensitive requests stay on the owner's
-own connections (see §X-NeoRouter-Kept-Private§).
+fits best. §auto-free-pool§ routes over your free models and pooled models
+together, §auto-pool§ only over pooled models, and §auto-free§ stays on your
+own free models. If the owner wants it, very sensitive requests stay on the
+owner's own connections (see §X-NeoRouter-Kept-Private§).
 
 ## Choosing a model
 
@@ -89,7 +91,7 @@ The §model§ field accepts:
 |---|---|
 | §auto§ | Let NeoRouter pick, using the key's default routing style. Also §auto:default§. |
 | §auto:<style>§ | Pick with a named style: {{presets}}, or a custom style's name. Older names still work: {{aliases}}. |
-| §auto-free§, §auto-plan§, §auto-paid§ | Like §auto§, but only free models, only models a subscription already covers, or only paid models. Combine with a built-in style: §auto-free:fast§. Custom styles already choose their kinds of model, so they have no such variants. |
+| §auto-free§, §auto-plan§, §auto-paid§, §auto-pool§, §auto-free-pool§ | Like §auto§, but only your free models, only models a subscription already covers, only paid models, only pooled models, or your free and pooled models together. Combine with a built-in style: §auto-free:fast§, §auto-free-pool:fast§. Custom styles already choose their kinds of model, so they have no such variants. |
 | §pool:<name>§ | A routing group the owner set up: its own connections and models, style, minimum intelligence and fallback group. The key must allow the group. |
 | §provider-slug/model-id§ | That exact model first; the same model on the owner's other providers is the fallback. |
 | §model-id§ | Every connected provider that serves this model. |

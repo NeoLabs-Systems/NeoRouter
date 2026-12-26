@@ -996,6 +996,8 @@ S = {
   'presetSmartHint': ('The most capable models, even if they take longer.', 'Die fähigsten Modelle, auch wenn sie länger brauchen.'),
   'presetCheaperNote': ('Whatever the profile, of two models with similar quality the cheaper one is used.', 'Egal welches Profil: Von zwei Modellen mit ähnlicher Qualität wird das günstigere genutzt.'),
   'autoKeyDefault': ('Auto (key default)', 'Auto (Standard des Keys)'),
+  'autoFreePool': ('Auto (free and pooled)', 'Auto (Gratis und Pool)'),
+  'autoPool': ('Auto (pooled only)', 'Auto (nur Pool)'),
   'presetBalancedDefault': ('Balanced (default)', 'Ausgewogen (Standard)'),
   'stylesTitle': ('Routing styles', 'Routing-Stile'),
   'stylesHint': ('Use a style by asking for its model name, e.g. "auto:fast", or choose one per API key.', 'Nutzen Sie einen Stil über seinen Modellnamen, z. B. „auto:fast“, oder wählen Sie ihn pro API-Key.'),

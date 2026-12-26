@@ -11,9 +11,15 @@ const (
 	kindFree = "free"
 	kindPlan = "plan"
 	kindPaid = "paid"
+	// kindPool is a pool partner's model: free to us, but its own source class
+	// for auto scopes.
+	kindPool = "pool"
+	// scopeFreePool is the auto scope over free and pooled models together.
+	scopeFreePool = "free-pool"
 )
 
-// ModelKinds are the kinds an auto variant can be limited to (MODEL_KINDS).
+// ModelKinds are the model kinds a key switches on (MODEL_KINDS). Pooled
+// models are their own source class for auto scopes, governed by pool access.
 var ModelKinds = []string{kindFree, kindPlan, kindPaid}
 
 // Entry is one catalog model as routing sees it. It mirrors a catalog entry;
@@ -109,6 +115,28 @@ func ModelKind(entry *Entry) string {
 		return kindPlan
 	}
 	return kindPaid
+}
+
+// SourceKind is the source class of a model for auto scopes: a pool partner's
+// model is its own class, separate from free models.
+func SourceKind(entry *Entry) string {
+	if entry != nil && entry.DefinitionID == peerDefinition {
+		return kindPool
+	}
+	return ModelKind(entry)
+}
+
+// ScopeAllows reports whether an auto scope admits a model: free, plan, paid,
+// pool, or free-pool (free and pooled models together).
+func ScopeAllows(scope string, entry *Entry) bool {
+	if scope == "" {
+		return true
+	}
+	source := SourceKind(entry)
+	if scope == scopeFreePool {
+		return source == kindFree || source == kindPool
+	}
+	return source == scope
 }
 
 // Needs is what a request needs from a model (capabilities/chat/canonical
