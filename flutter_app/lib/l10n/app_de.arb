@@ -953,6 +953,8 @@
   "presetSmartHint": "Die fähigsten Modelle, auch wenn sie länger brauchen.",
   "presetCheaperNote": "Egal welches Profil: Von zwei Modellen mit ähnlicher Qualität wird das günstigere genutzt.",
   "autoKeyDefault": "Auto (Standard des Keys)",
+  "autoFreePool": "Auto (Gratis und Pool)",
+  "autoPool": "Auto (nur Pool)",
   "presetBalancedDefault": "Ausgewogen (Standard)",
   "stylesTitle": "Routing-Stile",
   "stylesHint": "Nutzen Sie einen Stil über seinen Modellnamen, z. B. „auto:fast“, oder wählen Sie ihn pro API-Key.",

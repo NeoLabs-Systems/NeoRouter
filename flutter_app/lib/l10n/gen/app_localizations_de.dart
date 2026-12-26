@@ -3344,6 +3344,12 @@ class AppL10nDe extends AppL10n {
   String get autoKeyDefault => 'Auto (Standard des Keys)';
 
   @override
+  String get autoFreePool => 'Auto (Gratis und Pool)';
+
+  @override
+  String get autoPool => 'Auto (nur Pool)';
+
+  @override
   String get presetBalancedDefault => 'Ausgewogen (Standard)';
 
   @override

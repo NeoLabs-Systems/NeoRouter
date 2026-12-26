@@ -7,6 +7,14 @@
 - `model-id` or a canonical name — every provider that serves it.
 - `auto` — the key's routing profile. `auto:<profile>` picks a preset
   (`reliable`, `fast`, `balanced`, `best`, `smart`, `cheap`) or a custom profile id.
+- `auto-free`, `auto-plan`, `auto-paid` — only your free models, only models a
+  subscription already covers, or only paid models.
+- `auto-pool` — only pooled models shared by pool partners.
+- `auto-free-pool` — your free models and pooled models together.
+
+Pooled models are offered only when the key may use the pool (`poolAccess: "pool"`)
+and the request is not kept private. `auto-free` stays on your own free models;
+`auto-free-pool` adds pooled models, and `auto-pool` uses only pooled models.
 
 ## Routing groups
 
@@ -14,7 +22,9 @@ Create a named group on **Routing → Routing groups**. Select accounts (all the
 models) and/or model patterns (matched against `provider-slug/model-id`). Members
 are combined as a union. A group can set a routing style, minimum intelligence and
 a fallback group. Names are stable routing identifiers; fallback cycles are rejected.
-These groups are independent of the shared-capacity pools between users.
+These groups are independent of the shared-capacity pools between users:
+`pool:<group-name>` selects a routing group, while `auto-pool` and
+`auto-free-pool` are auto tiers over pooled models.
 
 Select a group with `pool:<group-name>` as the model, `X-NeoRouter-Group` as a
 request header, or the key's default routing group. The model name takes precedence

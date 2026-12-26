@@ -5815,6 +5815,18 @@ abstract class AppL10n {
   /// **'Auto (key default)'**
   String get autoKeyDefault;
 
+  /// No description provided for @autoFreePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (free and pooled)'**
+  String get autoFreePool;
+
+  /// No description provided for @autoPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (pooled only)'**
+  String get autoPool;
+
   /// No description provided for @presetBalancedDefault.
   ///
   /// In en, this message translates to:

@@ -604,6 +604,8 @@ class _KeyFormState extends State<_KeyForm> {
   List<(String, String)> _routes(AppL10n t) => <(String, String)>[
     ('auto', t.autoKeyDefault),
     for (final profile in widget.profiles) ('auto:${profile.slug}', 'Auto (${profileLabel(t, profile)})'),
+    if (widget.controller.inPool) ('auto-free-pool', t.autoFreePool),
+    if (widget.controller.inPool) ('auto-pool', t.autoPool),
     for (final group in _groups) ('pool:${group['name']}', '${group['name']}'),
   ];
 

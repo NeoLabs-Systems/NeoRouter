@@ -133,7 +133,7 @@ func (p *RoutingPlan) Rank(opts RankOptions) []*Candidate {
 			value *= qualityGateFactor
 		}
 		value *= p.svc.planFactor(item.Entry, now)
-		if p.svc.isPeerEntry(item.Entry) {
+		if p.svc.isPeerEntry(item.Entry) && p.parsed.Kind != kindPool {
 			value *= peerFactor
 		}
 		// Far too weak for this task: taken only when nothing better can serve.

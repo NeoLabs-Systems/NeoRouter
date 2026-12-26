@@ -10,7 +10,7 @@ import (
 
 // How a request names a model: an explicit "provider/model", a pool group
 // ("pool:name"), or one of the autos ("auto", "auto:fast", "auto-free",
-// "auto-plan:best").
+// "auto-plan:best", "auto-pool", "auto-free-pool:fast").
 
 // GlobToRegExp turns a model pattern ("groq/*") into a case-insensitive,
 // anchored regular expression.
@@ -222,10 +222,10 @@ type ParsedModel struct {
 	Model   string
 }
 
-var autoPattern = regexp.MustCompile(`(?i)^auto(?:-(free|plan|paid))?(?::(.+))?$`)
+var autoPattern = regexp.MustCompile(`(?i)^auto(?:-(free-pool|free|plan|paid|pool))?(?::(.+))?$`)
 
 // ParseModel reads "auto", "auto:<profile>", "auto-free", "auto-plan:fast",
-// "auto-paid:best" and "pool:<group>".
+// "auto-paid:best", "auto-pool", "auto-free-pool:fast" and "pool:<group>".
 func ParseModel(requested string) ParsedModel {
 	value := strings.TrimSpace(requested)
 	if value == "" {

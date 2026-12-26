@@ -2113,6 +2113,8 @@
   "presetSmartHint": "The most capable models, even if they take longer.",
   "presetCheaperNote": "Whatever the profile, of two models with similar quality the cheaper one is used.",
   "autoKeyDefault": "Auto (key default)",
+  "autoFreePool": "Auto (free and pooled)",
+  "autoPool": "Auto (pooled only)",
   "presetBalancedDefault": "Balanced (default)",
   "stylesTitle": "Routing styles",
   "stylesHint": "Use a style by asking for its model name, e.g. \"auto:fast\", or choose one per API key.",

@@ -49,7 +49,7 @@ events:
         values: [chat, messages, responses, embeddings, images, speech, transcription, moderation, video, search, weather, live, other]
       model:
         label: Model choice
-        values: [auto, auto_free, auto_plan, auto_paid, auto_profile, pool, fixed]
+        values: [auto, auto_free, auto_free_pool, auto_plan, auto_paid, auto_pool, auto_profile, pool, fixed]
       outcome:
         label: Outcome
         values: [ok, error, no_model, refused, client_closed]
