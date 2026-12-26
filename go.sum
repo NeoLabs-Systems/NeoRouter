@@ -1,5 +1,5 @@
-github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261221184752-74f63a7e5a5d h1:fNadBYn3pk/RmN3FixCxpihUICr0sW0gF5Ftyy8ga0M=
-github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261221184752-74f63a7e5a5d/go.mod h1:zLUo6rSOvkCF6/QPkW/++xqtwsSqhZkTRqUKxbC7/54=
+github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261226024519-a1da6352cb58 h1:vlyx1+ZXeFnybdBPLNaJDcGXJvI7VbU0mKsI3yYXYfg=
+github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261226024519-a1da6352cb58/go.mod h1:zLUo6rSOvkCF6/QPkW/++xqtwsSqhZkTRqUKxbC7/54=
 github.com/aristanetworks/gomap v0.0.0-20230726210543-f4e41046dced h1:HxlRMDx/VeRqzj3nvqX9k4tjeBcEIkoNHDJPsS389hs=
 github.com/aristanetworks/gomap v0.0.0-20230726210543-f4e41046dced/go.mod h1:p7lmI+ecoe1RTyD11SPXWsSQ3H+pJ4cp5y7vtKW4QdM=
 github.com/aws/aws-sdk-go-v2 v1.51.2 h1:qctFgj+9zkrTcCOqHm5ZlrXToyVXLPUYF2uFSO4ZGfY=

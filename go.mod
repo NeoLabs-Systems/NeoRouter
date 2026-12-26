@@ -3,7 +3,7 @@ module github.com/NeoLabs-Systems/neorouter
 go 1.27.5
 
 require (
-	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261221184752-74f63a7e5a5d
+	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261226024519-a1da6352cb58
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
 	github.com/aws/aws-sdk-go-v2/service/bedrockagentcore v1.66.0
