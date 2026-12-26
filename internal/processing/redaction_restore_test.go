@@ -26,6 +26,29 @@ func TestPlaceholderIsFoundHoweverAModelWritesIt(t *testing.T) {
 	}
 }
 
+// TestURLEncodedPlaceholderIsRestored covers placeholders inside links, whole
+// and split across stream chunks.
+func TestURLEncodedPlaceholderIsRestored(t *testing.T) {
+	vault := NewVault(nil, map[string]string{"email": "restore"})
+	vault.TokenFor("email", "a b+c@example.com", "")
+	want := "?q=a%20b%2Bc%40example.com&x=1"
+	for _, written := range []string{
+		"%5BEMAIL_1%5D", "%5bemail_1%5d", "%5B%20EMAIL%201%20%5D", "%7BEMAIL_1%7D", "%3CEMAIL_1%3E",
+	} {
+		text := "?q=" + written + "&x=1"
+		if restored := vault.RestoreText(text, false); restored != want {
+			t.Errorf("%s is restored: %q", written, restored)
+		}
+		for cut := 1; cut < len(text); cut++ {
+			stream := NewStreamRestorer(vault)
+			restored := stream.Take("k", text[:cut], false, false) + stream.Take("k", text[cut:], true, false)
+			if restored != want {
+				t.Errorf("%s split at %d: %q", written, cut, restored)
+			}
+		}
+	}
+}
+
 // TestOnlyTheVaultsOwnTokensAreRestored covers look-alikes.
 func TestOnlyTheVaultsOwnTokensAreRestored(t *testing.T) {
 	fixture := loadVaultFixture(t)

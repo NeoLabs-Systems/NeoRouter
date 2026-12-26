@@ -2,6 +2,7 @@ package processing
 
 import (
 	"encoding/json"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -18,10 +19,12 @@ import (
 
 // Models rarely repeat a placeholder letter for letter: they add spaces, change
 // the case, escape the brackets or the underscore the way Markdown does
-// ("\[SECRET\_26\]"), swap the brackets for <>, {} or 【】, or drop them.
+// ("\[SECRET\_26\]"), swap the brackets for <>, {} or 【】, or drop them. Inside a
+// link they percent-encode them ("%5BEMAIL_1%5D").
 const (
-	placeholderOpen  = `(?:\\?\[|[<{【])`
-	placeholderClose = `(?:\\?\]|[>}】])`
+	placeholderOpen  = `(?:\\?\[|[<{【]|%5[Bb]|%7[Bb]|%3[Cc])`
+	placeholderClose = `(?:\\?\]|[>}】]|%5[Dd]|%7[Dd]|%3[Ee])`
+	placeholderSpace = `(?:\s|%20)*`
 )
 
 var (
@@ -29,10 +32,10 @@ var (
 	// (or \[ \] { } 【 】) around the token, or the bare token, which only counts
 	// when it is in the vault. Groups 1 and 2 are the bracketed token and number,
 	// groups 3 and 4 the bare ones.
-	restorePattern = mustJS(placeholderOpen + `\s*([A-Za-z]{2,12})(?:\\?_|[ -])?(\d{1,4})\s*` + placeholderClose + `|` + `(?<![A-Za-z0-9_])([A-Z]{2,12})\\?_(\d{1,4})(?![A-Za-z0-9_])`)
+	restorePattern = mustJS(placeholderOpen + placeholderSpace + `([A-Za-z]{2,12})(?:\\?_|[ -]|%20)?(\d{1,4})` + placeholderSpace + placeholderClose + `|` + `(?<![A-Za-z0-9_])([A-Z]{2,12})\\?_(\d{1,4})(?![A-Za-z0-9_])`)
 	// partialPlaceholderPattern matches text from an unfinished "[" that may still
 	// become a placeholder once more chunks arrive.
-	partialPlaceholderPattern = mustJS(`(?:` + placeholderOpen + `\s*[A-Za-z]{0,12}(?:\\?_|[ -])?\d{0,4}\s*\\?|(?<![A-Za-z0-9_])[A-Z]{1,12}\\?_?\d{0,4}|\\)$`)
+	partialPlaceholderPattern = mustJS(`(?:` + placeholderOpen + placeholderSpace + `[A-Za-z]{0,12}(?:\\?_|[ -]|%20)?\d{0,4}` + placeholderSpace + `(?:\\|%(?:[257]|3)?)?|(?<![A-Za-z0-9_])[A-Z]{1,12}\\?_?\d{0,4}|\\|%(?:[57][Bb]?|3[Cc]?)?)$`)
 )
 
 // mustJS compiles a pattern the packs rely on; a bad one is a programming error.
@@ -191,7 +194,8 @@ func (v *Vault) Findings() []Finding {
 
 // RestoreText puts the real values back, tolerating the changes models make
 // ("[EMAIL 1]", "[ email_1 ]", "\[SECRET\_26\]"). inJSONString escapes values
-// with quotes, backslashes or line breaks so that JSON stays valid.
+// with quotes, backslashes or line breaks so that JSON stays valid. A
+// percent-encoded placeholder gets its value percent-encoded too.
 func (v *Vault) RestoreText(text string, inJSONString bool) string {
 	if text == "" || len(v.byToken) == 0 {
 		return text
@@ -210,6 +214,8 @@ func (v *Vault) RestoreText(text string, inJSONString bool) string {
 		entry, ok := v.lookupFold(name, number)
 		if !ok || !entry.Restore {
 			out.WriteString(text[start:end])
+		} else if strings.HasPrefix(text[start:end], "%") {
+			out.WriteString(strings.ReplaceAll(url.QueryEscape(entry.Value), "+", "%20"))
 		} else if inJSONString {
 			out.WriteString(escapeJSONStringBody(entry.Value))
 		} else {
@@ -403,10 +409,12 @@ func (s *StreamRestorer) track(key string) {
 // partialStart is the byte offset where text from an unfinished "[" starts, or
 // false when the text can be sent as it is.
 func partialStart(buffer string) (int, bool) {
-	for _, loc := range partialPlaceholderPattern.re.FindAllStringSubmatchIndex(buffer, 1) {
-		return loc[0], true
-	}
-	return 0, false
+	start, found := 0, false
+	iteratePattern(partialPlaceholderPattern, buffer, func(loc []int) bool {
+		start, found = loc[0], true
+		return false
+	})
+	return start, found
 }
 
 // Process restores one canonical stream chunk; the final chunk flushes.
