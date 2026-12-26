@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/cli/envfile"
+	"github.com/NeoLabs-Systems/neolabs-go/storekeep"
 	_ "modernc.org/sqlite"
 )
 
@@ -92,7 +93,7 @@ func Create(ctx context.Context, install Install, kind string) (Artifact, error)
 		return Artifact{}, err
 	}
 	if kind != KindMigration {
-		prune(install.Dir, kind, filepath.Base(target))
+		prune(install.Dir, kind)
 	}
 	return artifactOf(target)
 }
@@ -257,23 +258,28 @@ func copyFile(source, target string) error {
 	return nil
 }
 
-// prune keeps the newest Keep snapshots of kind, always including current. It is
-// best effort: it never fails the backup that just succeeded.
-func prune(dir, kind, current string) {
-	items, err := List(dir)
-	if err != nil {
-		return
+// prune keeps the newest Keep snapshots of kind; current, just written, is the
+// newest. It is best effort: it never fails the backup that just succeeded.
+func prune(dir, kind string) {
+	_, _ = storekeep.KeepNewest(dir, OfKind(kind), Keep)
+}
+
+// OfKind matches the snapshot names of kind, the Node.js CLI's included.
+func OfKind(kind string) func(name string) bool {
+	return func(name string) bool {
+		m := keyPattern.FindStringSubmatch(name)
+		return m != nil && m[1] == kind
 	}
-	kept := 1
-	for _, item := range items {
-		switch {
-		case item.Kind != kind || item.Key == current:
-		case kept < Keep:
-			kept++
-		default:
-			_ = os.RemoveAll(item.Path)
-		}
+}
+
+// Rotations are the snapshot folders storage upkeep keeps to Keep each. The
+// pre-migration copy is the only way back to a Node.js install, so it stays.
+func Rotations(dir string) []storekeep.Backups {
+	var out []storekeep.Backups
+	for _, kind := range []string{KindUpdate, KindManual, KindRestore} {
+		out = append(out, storekeep.Backups{Dir: dir, Match: OfKind(kind), Keep: Keep})
 	}
+	return out
 }
 
 // List returns the snapshots in dir, newest first.

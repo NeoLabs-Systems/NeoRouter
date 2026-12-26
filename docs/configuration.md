@@ -22,6 +22,18 @@ process environment. Change values with `neorouter env set KEY value`.
 | `NEOROUTER_MAX_BODY_BYTES` | 32 MiB | Largest request body accepted. |
 | `NEOROUTER_WEB_DEV_URL` | – | Development only: redirect `/app` to a running `flutter run -d web-server`. |
 
+## Storage upkeep
+
+Once a day (first ten minutes after start, with background workers on) the server deletes rows with no
+lasting value and gives the freed space back to the disk: the request log
+(`requests`, 90 days), finished video jobs (`media_jobs`, 180 days) and email
+links 30 days past their expiry (`user_email_tokens`). It also keeps the 3
+newest backups of each kind; the `pre-migration` one from a Node.js install is
+never removed. Budgets, accounts, keys and settings are never pruned.
+
+`NEOROUTER_KEEP_DAYS_<TABLE>` changes an age in days, for example
+`NEOROUTER_KEEP_DAYS_REQUESTS=365`; `0` turns that rule off.
+
 ## Email
 
 Optional. With an SMTP server, a sender and a public address set, the sign-in

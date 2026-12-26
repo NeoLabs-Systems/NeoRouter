@@ -203,27 +203,6 @@ func TestRecordDropsLinksToGoneModels(t *testing.T) {
 	}
 }
 
-func TestPruneKeepsTheRetentionWindow(t *testing.T) {
-	service := testService(t)
-	insertUser(t, service, "u")
-	now := time.Now()
-	for id, at := range map[string]int64{"old": now.Add(-100 * 24 * time.Hour).UnixMilli(), "new": now.Add(-time.Hour).UnixMilli()} {
-		if err := service.Record(Entry{ID: id, UserID: "u", CreatedAt: at, APIFormat: "openai", RequestedModel: "auto", Status: "success"}); err != nil {
-			t.Fatalf("Record: %v", err)
-		}
-	}
-	if err := service.Prune(90, now); err != nil {
-		t.Fatalf("Prune: %v", err)
-	}
-	logs, err := service.Logs("u", LogQuery{})
-	if err != nil {
-		t.Fatalf("Logs: %v", err)
-	}
-	if len(logs) != 1 || logs[0].ID != "new" {
-		t.Fatalf("logs = %+v", logs)
-	}
-}
-
 // providerName is the narrow provider identity the analytics view consumes.
 func providerName(definitionID, slug, label, baseURL string) string {
 	switch definitionID {

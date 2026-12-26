@@ -449,9 +449,6 @@ func (d *deps) buildScheduler() *scheduler.Service {
 		d.Updates.Check(ctx)
 		return nil
 	}
-	svc.PruneLogs = func(ctx context.Context) error {
-		return d.Usage.Prune(logRetentionDays, time.Now())
-	}
 	svc.CheckProxies = func(ctx context.Context) error {
 		_, err := d.Proxies.CheckAll(ctx, d.Proxies.Policy().CheckURL)
 		return err
@@ -465,6 +462,3 @@ func (d *deps) buildScheduler() *scheduler.Service {
 	}
 	return svc
 }
-
-// logRetentionDays is how long usage rows are kept before they are pruned.
-const logRetentionDays = 90

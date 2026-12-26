@@ -1,6 +1,6 @@
 // Package scheduler runs NeoRouter's background workers: key validation,
 // billing checks, model sync, metadata refresh, quota and plan probes, update
-// checks, log pruning, proxy health and pool sync. Package scheduler runs the
+// checks, proxy health and pool sync. Package scheduler runs the
 // background tasks: jittered interval chains (0.8x-1.2x), one run at a time per
 // task, failures logged and survived, and a quota flush every ten seconds even
 // when workers are disabled.
@@ -23,7 +23,6 @@ const (
 	planProbeInterval   = 5 * time.Minute
 	billingInterval     = 6 * time.Hour
 	updateInterval      = 6 * time.Hour
-	pruneInterval       = 24 * time.Hour
 	poolSyncInterval    = 10 * time.Minute
 )
 
@@ -42,7 +41,6 @@ type Service struct {
 	ProbeQuotas     func(ctx context.Context) error
 	ProbePlans      func(ctx context.Context) error
 	CheckUpdates    func(ctx context.Context) error
-	PruneLogs       func(ctx context.Context) error
 	CheckProxies    func(ctx context.Context) error
 	SyncPools       func(ctx context.Context) error
 
@@ -110,7 +108,6 @@ func (s *Service) Start(ctx context.Context) {
 	// Plan allowances move with every request, so plans are checked more often.
 	s.every(ctx, "probe-plans", planProbeInterval, s.ProbePlans, false)
 	s.every(ctx, "check-updates", updateInterval, s.CheckUpdates, true)
-	s.every(ctx, "prune-logs", pruneInterval, s.PruneLogs, false)
 	proxyInterval := 15 * time.Minute
 	if s.ProxyCheckInterval != nil {
 		proxyInterval = s.ProxyCheckInterval()

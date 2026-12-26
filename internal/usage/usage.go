@@ -245,12 +245,3 @@ func nullFloat(v sql.NullFloat64) float64 {
 }
 
 func floatPtr(v float64) *float64 { return &v }
-
-// Prune drops requests older than the retention window.
-func (s *Service) Prune(retentionDays int, now time.Time) error {
-	if _, err := s.DB.W.ExecContext(context.Background(), `DELETE FROM requests WHERE created_at < ?`,
-		now.UnixMilli()-int64(retentionDays)*86_400_000); err != nil {
-		return fmt.Errorf("usage: prune requests: %w", err)
-	}
-	return nil
-}
