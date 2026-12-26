@@ -130,9 +130,11 @@ void main() {
     addTearDown(controller.dispose);
     expect(controller.canOpen(AppPage.weather), isFalse);
     expect(controller.canOpen(AppPage.benchmarks), isFalse);
-    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search']);
+    final menuOff = await groups(tester, controller);
+    expect(menuOff[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Sandboxes']);
+    expect(menuOff[2].items, hasLength(1));
     controller.extensions = _extensions(<String>['weather', 'benchmarks']);
-    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Weather']);
+    expect((await groups(tester, controller))[1].items.map((item) => item.label), <String>['Models', 'Web search', 'Weather', 'Sandboxes']);
   });
 
   testWidgets('a member who may only see routing still reaches it', (tester) async {

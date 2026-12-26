@@ -17,12 +17,14 @@ class ServiceInfo {
   String label(AppL10n t) => switch (id) {
     'search' => t.capSearch,
     'weather' => t.capWeather,
+    'sandbox' => t.navSandboxes,
     _ => t.navModels,
   };
 
   String hint(AppL10n t) => switch (id) {
     'search' => t.serviceSearchHint,
     'weather' => t.serviceWeatherHint,
+    'sandbox' => t.sandboxesDescription,
     _ => t.serviceModelsHint,
   };
 }
@@ -33,6 +35,7 @@ const List<ServiceInfo> kServices = <ServiceInfo>[
   kModelsService,
   ServiceInfo('search', Icons.travel_explore_outlined, AppPage.search),
   ServiceInfo('weather', Icons.wb_sunny_outlined, AppPage.weather),
+  ServiceInfo('sandbox', Icons.terminal_rounded, AppPage.sandboxes),
 ];
 
 /// The service a kind of model or a provider category belongs to.
