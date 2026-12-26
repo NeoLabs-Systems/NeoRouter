@@ -169,6 +169,14 @@ class _ServiceCard extends StatelessWidget {
     return parts.isEmpty ? t.keyServiceOff : parts.join(' · ');
   }
 
+  void _toggle(bool enabled) {
+    if (enabled && !state.allowFree && !state.allowPlan && !state.allowPaid) {
+      onChanged(state.copyWith(enabled: true, allowFree: true));
+    } else {
+      onChanged(state.copyWith(enabled: enabled));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppL10n.of(context);
@@ -186,54 +194,58 @@ class _ServiceCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: on ? palette.accentSoft : palette.surfaceRaised,
-                  borderRadius: BorderRadius.circular(AppRadius.control),
-                ),
-                child: Icon(descriptor.icon, size: 16, color: on ? palette.accent : palette.textMuted),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            descriptor.title,
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? palette.text : palette.textSoft),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _toggle(!on),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: on ? palette.accentSoft : palette.surfaceRaised,
+                          borderRadius: BorderRadius.circular(AppRadius.control),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _tierSummary(t),
-                          style: TextStyle(fontSize: 11.5, color: on ? palette.accent : palette.textMuted, fontWeight: FontWeight.w500),
+                        child: Icon(descriptor.icon, size: 16, color: on ? palette.accent : palette.textMuted),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    descriptor.title,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? palette.text : palette.textSoft),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _tierSummary(t),
+                                  style: TextStyle(fontSize: 11.5, color: on ? palette.accent : palette.textMuted, fontWeight: FontWeight.w500),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              descriptor.hint,
+                              style: TextStyle(fontSize: 11.5, color: palette.textMuted, height: 1.3),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      descriptor.hint,
-                      style: TextStyle(fontSize: 11.5, color: palette.textMuted, height: 1.3),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
               Switch(
                 value: on,
-                onChanged: (enabled) {
-                  if (enabled && !state.allowFree && !state.allowPlan && !state.allowPaid) {
-                    onChanged(state.copyWith(enabled: true, allowFree: true));
-                  } else {
-                    onChanged(state.copyWith(enabled: enabled));
-                  }
-                },
+                onChanged: _toggle,
               ),
             ],
           ),

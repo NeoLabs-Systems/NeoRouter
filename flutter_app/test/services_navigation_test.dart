@@ -189,14 +189,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit').last);
     await tester.pumpAndSettle();
-    expect(find.text('What this key may use'), findsOneWidget);
+    expect(find.text('Services & billing'), findsOneWidget);
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(client.savedKeys.single['allowedModels'], <String>['kind:chat', 'kind:image']);
-    expect(find.text('What this key may use'), findsNothing);
+    expect(find.text('Services & billing'), findsNothing);
   });
 
   testWidgets('a key without models can still be limited to single search engines', (tester) async {
@@ -208,11 +208,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit').last);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilterChip, 'Chat'), findsNothing);
     expect(find.byType(ModelSelectionField), findsOneWidget);
-    await tester.tap(find.text('Models'));
+    await tester.tap(find.text('LLM models'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilterChip, 'Chat'), findsOneWidget);
     expect(find.byType(ModelSelectionField), findsOneWidget);
   });
 

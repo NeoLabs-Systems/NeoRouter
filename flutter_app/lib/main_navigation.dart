@@ -46,7 +46,10 @@ List<NavGroup> navigationGroups(BuildContext context, NeoRouterController contro
     NavGroup(t.navServices, Icons.widgets_outlined, <NavItem>[
       for (final service in kServices) NavItem(service.page, service.label(t), also: service == kModelsService ? kModelPages.sublist(1) : const <AppPage>[]),
     ]),
-    NavGroup(t.navProviders, Icons.power_outlined, <NavItem>[NavItem(AppPage.providers, t.navProviders)]),
+    NavGroup(t.navProviders, Icons.power_outlined, <NavItem>[
+      NavItem(AppPage.providers, t.navProviders),
+      NavItem(AppPage.sandboxes, t.navSandboxes),
+    ]),
     NavGroup(t.groupAccess, Icons.key_outlined, <NavItem>[
       NavItem(AppPage.keys, t.navKeys),
       NavItem(AppPage.team, t.navTeam),

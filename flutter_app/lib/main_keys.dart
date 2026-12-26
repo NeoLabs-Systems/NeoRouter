@@ -591,10 +591,13 @@ class _KeyFormState extends State<_KeyForm> {
   bool get _anyPaid => _visibleServiceIds.any((id) => _tierOf(id).enabled && _tierOf(id).allowPaid);
   bool get _sandboxEnabled => _tierOf('sandbox').enabled;
 
+  bool _servicesEdited = false;
+
   void _applyPreset(KeyAccessPreset preset) {
     final next = presetServiceAccess(preset, hasMedia: _hasMedia, hasSearch: _hasSearch, hasWeather: _hasWeather);
     setState(() {
       _activePreset = preset;
+      _servicesEdited = true;
       _services = <String, ServiceTierAccess>{..._services, ...next};
       _error = null;
     });
@@ -638,7 +641,12 @@ class _KeyFormState extends State<_KeyForm> {
 
   // What gets saved: kind entries when kinds are narrowed or models chosen
   // (so a chosen chat model leaves other kinds open), then models and routings.
+  // If an existing key's services were not edited, keep its original kind:* entries verbatim.
   List<String> _allowedList() {
+    if (!_servicesEdited && widget.existing != null) {
+      final existingKinds = widget.existing!.allowedModels.where((item) => item.startsWith('kind:')).toList();
+      return <String>[...existingKinds, ..._allowed];
+    }
     final enabledCaps = _enabledCapabilities();
     final narrowed = _available.isNotEmpty && enabledCaps.length < _available.length;
     final hasModels = _allowed.any((line) => !RegExp(r'^(?:auto(?:$|[-:*?])|pool:)', caseSensitive: false).hasMatch(line));
@@ -822,6 +830,7 @@ class _KeyFormState extends State<_KeyForm> {
             access: _services,
             onChanged: (id, next) => setState(() {
               _activePreset = null;
+              _servicesEdited = true;
               _services = <String, ServiceTierAccess>{..._services, id: next};
               _error = null;
             }),
