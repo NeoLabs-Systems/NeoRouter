@@ -4467,6 +4467,136 @@
   "privacySourcePerModel": "Varies per model",
   "privacyLabelShort": "Privacy",
   "privacyCensorshipLabelShort": "Privacy | Censorship",
+  "navSandboxes": "Sandboxes",
+  "categorySandbox": "Sandboxes",
+  "permSandboxesManage": "Stop sandboxes and edit rules",
+  "keySandboxesLabel": "Sandboxes",
+  "keySandboxesHint": "Let this key start cloud sandboxes, run commands and read or write files over HTTP and MCP.",
+  "sandboxesTitle": "Sandboxes",
+  "sandboxesDescription": "Route isolated cloud sandboxes across your providers with one key and automatic idle cleanup.",
+  "sandboxesConnectProvider": "Connect provider",
+  "sandboxesEmptyTitle": "No sandbox providers connected",
+  "sandboxesEmptyMessage": "Connect Freestyle or Daytona under Providers to start routing cloud sandboxes across your allowances.",
+  "sandboxesNextLabel": "Next sandbox runs on",
+  "sandboxesNoReadyProvider": "No provider ready",
+  "sandboxesNoReadyProviderHint": "Connected providers are disabled or out of allowance.",
+  "sandboxesActiveSlots": "Running",
+  "sandboxesProvidersTitle": "Providers & allowances",
+  "sandboxesRunningTitle": "Running sandboxes",
+  "sandboxesNoneRunning": "No sandboxes are running right now.",
+  "sandboxesRulesTitle": "Safety rules",
+  "sandboxesPeriodMonthly": "Resets monthly",
+  "sandboxesPeriodOneTime": "One-time credit",
+  "sandboxesLeftVcpuHours": "{remaining} / {total} vCPU-h left",
+  "@sandboxesLeftVcpuHours": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesLeftCreditUsd": "{remaining} / {total} left",
+  "@sandboxesLeftCreditUsd": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesStopsInMinutes": "Auto-stops in {minutes}m",
+  "@sandboxesStopsInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesStop": "Stop",
+  "sandboxesStopped": "Sandbox stopped.",
+  "sandboxesStopConfirmTitle": "Stop sandbox?",
+  "sandboxesStopConfirmBody": "This stops and deletes the running sandbox on {provider}. Unsaved files inside it will be lost.",
+  "@sandboxesStopConfirmBody": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesIdleTimeoutLabel": "Automatic idle cleanup",
+  "sandboxesIdleTimeoutHint": "Unused sandboxes stop automatically after this much inactivity.",
+  "sandboxesMinutesShort": "{minutes} min",
+  "@sandboxesMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesMaxConcurrentLabel": "Max running at once",
+  "sandboxesMaxConcurrentHint": "Total active sandboxes allowed across all router keys.",
+  "sandboxesRulesSaved": "Sandbox rules saved.",
+  "sandboxesIncreaseLimit": "Increase limit",
+  "sandboxesDecreaseLimit": "Decrease limit",
+  "sandboxesSmartTitle": "Smart auto-stop",
+  "sandboxesSmartSubtitle": "Learns each key’s pause cadence to stop idle sandboxes early without cutting active agents short.",
+  "sandboxesModeSmart": "Smart (learning)",
+  "sandboxesModeFixed": "Fixed timer",
+  "sandboxesCeilingLabel": "Safety ceiling",
+  "sandboxesCeilingHint": "Smart auto-stop never waits longer than this.",
+  "sandboxesLearnedBadge": "Learned · {duration}",
+  "@sandboxesLearnedBadge": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesWarmingBadge": "Learning cadence",
+  "sandboxesSavedHours": "{hours} vCPU-h saved",
+  "@sandboxesSavedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesPausesObserved": "{count} pauses observed",
+  "@sandboxesPausesObserved": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sandboxesCardRequired": "Card required",
+  "sandboxesNoCard": "No card",
+  "galleryFilterSandboxes": "Sandboxes",
+  "gallerySandboxAll": "All sandboxes",
+  "gallerySandboxNoCard": "No card",
+  "gallerySandboxPaid": "Paid / self-hosted",
+  "keyPresetsTitle": "Quick presets",
+  "keyPresetFreeChat": "Free chat",
+  "keyPresetCodingAgent": "Coding agent",
+  "keyPresetAssistant": "Assistant",
+  "keyPresetFullAccess": "Full access",
+  "keySectionServices": "Services & billing",
+  "keyServiceLlm": "LLM models",
+  "keyServiceLlmHint": "Chat completions and embeddings.",
+  "keyServiceMedia": "Media",
+  "keyServiceMediaHint": "Images, speech, transcription and video.",
+  "keyServiceSearch": "Web search",
+  "keyServiceSearchHint": "Live web search results for models and agents.",
+  "keyServiceWeather": "Weather",
+  "keyServiceWeatherHint": "Current weather and forecasts.",
+  "keyServiceOff": "Off",
+  "keyPickOneService": "Turn on at least one service.",
+  "keyServiceNeedsTier": "Pick at least one tier (Free, Prepaid or Paid) for every enabled service.",
   "assistTitle": "Assistant",
   "assistSubtitle": "/ neorouter",
   "assistMorning": "Good morning",

@@ -26,7 +26,6 @@ func (s *Service) APIRoutes(mux *http.ServeMux) {
 	mux.Handle("PATCH "+base+"/{id}/messages/{mid}", s.keyed(s.apiUpdate))
 	mux.Handle("POST "+base+"/{id}/drafts", s.keyed(s.apiDraft))
 	mux.Handle("DELETE "+base+"/{id}/messages/{mid}", s.keyed(s.apiDelete))
-	mux.Handle("/v1/mcp", s.keyedHandler(s.mcpHandler()))
 }
 
 // keyCall is one /v1 mail request with its key.

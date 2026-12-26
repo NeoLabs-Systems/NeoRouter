@@ -821,9 +821,13 @@ func (run *executeRun) run(translator Translator) error {
 	run.streaming = stream
 	needs := Requirements(canonical)
 	inputTokens := EstimateInputTokens(canonical)
+	chatKey, allowed := routerKeyForCapability(key, "chat")
+	if !allowed {
+		return httpserver.New(http.StatusForbidden, "SERVICE_FORBIDDEN", "This router key is not allowed to use LLM models.")
+	}
 	planOpts := routing.PlanOptions{
 		UserID:          key.UserID(),
-		Key:             key.Routing,
+		Key:             chatKey,
 		Request:         requestInfoOf(canonical),
 		RequestedModel:  requestedModel,
 		Needs:           routing.Needs{Tools: needs.Tools, Vision: needs.Vision, JSON: needs.JSON, Stream: needs.Stream},

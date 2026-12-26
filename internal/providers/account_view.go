@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/NeoLabs-Systems/neorouter/internal/services"
 )
 
 // Row is one provider_accounts row as stored.
@@ -170,6 +172,7 @@ type PublicAccount struct {
 	Limits            map[string]float64 `json:"limits"`
 	Concurrency       *ConcurrencyLimit  `json:"concurrency"`
 	SharedInPools     []string           `json:"sharedInPools"`
+	PoolShareable     bool               `json:"poolShareable"`
 	Privacy           *PrivacyScore      `json:"privacy"`
 }
 
@@ -235,12 +238,14 @@ func (s *Service) publicAccount(ctx context.Context, row Row) (PublicAccount, er
 		Limits:           limits,
 		Concurrency:      concurrency,
 		SharedInPools:    shared,
+		PoolShareable:    true,
 	}
 	if known {
 		label := definition.Label
 		account.ProviderLabel = label
 		category := string(definition.Category)
 		account.Category = &category
+		account.PoolShareable = services.CategoryPoolShareable(category)
 		if definition.Billing.Plan != nil {
 			account.PlanNote = textOrNil(&definition.Billing.Plan.Note)
 		}

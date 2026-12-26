@@ -17,6 +17,7 @@ import 'main_playground.dart';
 import 'main_providers.dart';
 import 'main_routing.dart';
 import 'main_routing_groups.dart';
+import 'main_sandboxes.dart';
 import 'main_services.dart';
 import 'main_connect_apps.dart';
 import 'main_settings.dart';
@@ -113,6 +114,7 @@ class _NeoRouterShellState extends State<NeoRouterShell> {
         AppPage.models => ModelsScreen(controller: controller),
         AppPage.search || AppPage.weather => ModelsScreen(controller: controller, service: servicePage(page)),
         AppPage.providers => ProvidersScreen(controller: controller),
+        AppPage.sandboxes => SandboxesScreen(controller: controller),
         AppPage.keys => KeysScreen(controller: controller),
         AppPage.extensions => ExtensionsScreen(controller: controller),
         AppPage.routing => RoutingScreen(controller: controller),

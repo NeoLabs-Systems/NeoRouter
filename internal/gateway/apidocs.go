@@ -385,6 +385,30 @@ Video generation is asynchronous.
 §max_results§ is 1–20; §recency§ is §day§, §week§, §month§ or §year§.
 Returns §{"object": "search", "model", "query", "results": [{"title", "url", "snippet", "content", "published"}]}§.
 
+## Sandboxes
+
+Route isolated cloud sandboxes across connected providers (such as Freestyle and
+Daytona). Fallback happens only when starting a sandbox; once running, commands
+and file calls stay pinned to the provider that started it. A key starts with
+sandbox access turned off and must be allowed by its owner.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | §/v1/sandboxes§ | Start a sandbox (optional §provider§, §image§, §vcpus§, §memory_mib§, §idle_timeout_seconds§, §env§) |
+| GET | §/v1/sandboxes§ | List sandboxes started by this key (§?status=running\|all§) |
+| GET | §/v1/sandboxes/{id}§ | Inspect one sandbox |
+| POST | §/v1/sandboxes/{id}/exec§ | Run a command (§{"command", "cwd", "env", "timeout_seconds"}§) |
+| GET | §/v1/sandboxes/{id}/files/{path}§ | Read a file (raw bytes, or JSON with §?format=json§) |
+| PUT | §/v1/sandboxes/{id}/files/{path}§ | Write a file (raw body, or JSON §{"content", "encoding": "utf8"\|"base64"}§) |
+| DELETE | §/v1/sandboxes/{id}§ | Stop and delete the sandbox |
+
+### MCP
+
+§{{base}}/mcp§ is a shared streamable-HTTP MCP server with the same key as a
+Bearer token. It lists only the tools the key may use, including
+§sandbox_start§, §sandbox_list§, §sandbox_exec§, §sandbox_read_file§,
+§sandbox_write_file§ and §sandbox_stop§ (plus mail tools when Email is enabled).
+
 {{extensions}}## Live voice (WebSocket)
 
 Connect to the same path you would use at the provider, with a router key

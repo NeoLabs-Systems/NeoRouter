@@ -16,13 +16,14 @@ const (
 	CategoryCustom     Category = "custom"
 	CategorySearch     Category = "search"
 	CategoryWeather    Category = "weather"
+	CategorySandbox    Category = "sandbox"
 	CategoryPool       Category = "pool"
 )
 
 // Categories lists every accepted category, in order.
 var Categories = []Category{
 	CategoryFree, CategoryPaid, CategoryAggregator, CategoryPlan,
-	CategoryLocal, CategoryCustom, CategorySearch, CategoryWeather, CategoryPool,
+	CategoryLocal, CategoryCustom, CategorySearch, CategoryWeather, CategorySandbox, CategoryPool,
 }
 
 func (c Category) valid() bool {
@@ -45,6 +46,7 @@ const (
 	AdapterCloudflare       AdapterName = "cloudflare"
 	AdapterSearch           AdapterName = "search"
 	AdapterWeather          AdapterName = "weather"
+	AdapterSandbox          AdapterName = "sandbox"
 	AdapterDeepgram         AdapterName = "deepgram"
 	AdapterElevenLabs       AdapterName = "elevenlabs"
 	AdapterCodex            AdapterName = "codex"
@@ -57,7 +59,7 @@ const (
 // Adapters lists every adapter name.
 var Adapters = []AdapterName{
 	AdapterOpenAICompatible, AdapterAnthropic, AdapterGoogleGemini, AdapterCloudflare,
-	AdapterSearch, AdapterWeather, AdapterDeepgram, AdapterElevenLabs, AdapterCodex,
+	AdapterSearch, AdapterWeather, AdapterSandbox, AdapterDeepgram, AdapterElevenLabs, AdapterCodex,
 	AdapterNous, AdapterCopilot, AdapterDevin, AdapterWorkBuddy,
 }
 

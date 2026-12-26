@@ -117,6 +117,9 @@ func (a *baseAdapter) Supports(method providers.Capability) bool {
 	case providers.CapWeather:
 		_, ok := a.self.(providers.Weatherer)
 		return ok
+	case providers.CapSandbox:
+		_, ok := a.self.(providers.Sandboxer)
+		return ok
 	case providers.CapVoices:
 		_, ok := a.self.(providers.Voicer)
 		return ok

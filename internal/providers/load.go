@@ -78,6 +78,22 @@ func validateDefinition(def *Definition) []string {
 	if def.Weather != nil && !oneOf(def.Weather.Service, "open_meteo", "openweathermap", "weatherapi", "tomorrow", "visual_crossing") {
 		add("weather.service: Invalid enum value")
 	}
+	if def.Sandbox != nil {
+		if !oneOf(def.Sandbox.Engine, "freestyle", "daytona", "e2b", "runloop", "standard") {
+			add("sandbox.engine: Invalid enum value")
+		}
+		if def.Sandbox.Allowance != nil {
+			if !oneOfString(def.Sandbox.Allowance.Metric, "vcpu_hours", "credit_usd") {
+				add("sandbox.allowance.metric: Invalid enum value")
+			}
+			if !oneOfString(def.Sandbox.Allowance.Period, "monthly", "one_time") {
+				add("sandbox.allowance.period: Invalid enum value")
+			}
+			if def.Sandbox.Allowance.Amount <= 0 {
+				add("sandbox.allowance.amount: Number must be greater than 0")
+			}
+		}
+	}
 	if def.Website != "" && !isURL(def.Website) {
 		add("website: Invalid url")
 	}

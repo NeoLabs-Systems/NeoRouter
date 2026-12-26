@@ -13,7 +13,7 @@ import 'src/backend_client.dart';
 import 'src/models.dart';
 import 'src/router_api.dart';
 
-enum AppPage { home, playground, models, providers, extensions, keys, activity, routing, groups, team, settings, admin, benchmarks, search, weather }
+enum AppPage { home, playground, models, providers, sandboxes, extensions, keys, activity, routing, groups, team, settings, admin, benchmarks, search, weather }
 
 /// Former pages that are extensions now, by their old name, so bookmarks and
 /// assistant links still land in the right panel.
@@ -34,6 +34,7 @@ const Map<AppPage, String> pagePermissions = <AppPage, String>{
   AppPage.playground: 'playground.use',
   AppPage.models: 'providers.view',
   AppPage.providers: 'providers.view',
+  AppPage.sandboxes: 'sandboxes.view',
   AppPage.keys: 'keys.view',
   AppPage.routing: 'routing.view',
   AppPage.groups: 'routing.view',

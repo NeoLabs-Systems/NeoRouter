@@ -158,6 +158,12 @@ class RouterApi {
   /// Tests settings before they are saved; with an id, changes to that mailbox.
   Future<Map<String, dynamic>> testMailSettings(Map<String, Object?> body) => client.post('$_base/mail/test', _clean(body));
 
+  // ---- sandboxes ------------------------------------------------------------
+  Future<SandboxOverview> sandboxOverview() async => SandboxOverview(await client.get('$_base/sandboxes/overview'));
+  Future<void> stopSandbox(String id) => client.delete('$_base/sandboxes/$id');
+  Future<SandboxRules> updateSandboxRules(Map<String, Object?> body) async =>
+      SandboxRules(Map<String, dynamic>.from((await client.patch('$_base/sandboxes/settings', _clean(body)))['rules'] as Map));
+
   // ---- router keys ----------------------------------------------------------
   Future<List<RouterKey>> keys() async => _list(await client.get('$_base/keys'), 'keys', RouterKey.new);
   Future<({RouterKey key, String secret})> createKey(Map<String, Object?> body) async {

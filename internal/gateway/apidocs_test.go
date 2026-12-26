@@ -47,6 +47,11 @@ func TestReferenceMatchesTheGoldenFiles(t *testing.T) {
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			got := Reference(testCase.origin, testCase.placeholder)
+			if os.Getenv("UPDATE_GOLDEN") == "1" {
+				if err := os.WriteFile(filepath.Join("testdata", testCase.golden), []byte(got), 0o644); err != nil {
+					t.Fatalf("write golden %s: %v", testCase.golden, err)
+				}
+			}
 			want := goldenReference(t, testCase.golden)
 			if got != want {
 				t.Fatalf("Reference(%q, %v) differs from the golden file: %s", testCase.origin, testCase.placeholder, firstDifference(got, want))

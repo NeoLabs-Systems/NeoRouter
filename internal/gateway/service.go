@@ -276,6 +276,36 @@ func routerKeyOf(row *routerkeys.Row) routing.RouterKey {
 	return key
 }
 
+// routerKeyForCapability returns a routing view of key with any per-service
+// billing tier overrides for capability applied. Returns false when the key
+// explicitly disables that service group.
+func routerKeyForCapability(key *Key, capability string) (routing.RouterKey, bool) {
+	if key == nil {
+		return routing.RouterKey{}, true
+	}
+	if key.Row == nil {
+		return key.Routing, true
+	}
+	tiers := key.Row.TiersForCapability(capability)
+	if !tiers.Enabled {
+		return routing.RouterKey{}, false
+	}
+	out := key.Routing
+	allowFree := tiers.AllowFree
+	allowPlan := tiers.AllowPlan
+	out.AllowFree = &allowFree
+	out.AllowPlan = &allowPlan
+	switch {
+	case tiers.AllowPaid && (tiers.AllowFree || tiers.AllowPlan):
+		out.Mode = routerkeys.ModeBoth
+	case tiers.AllowPaid:
+		out.Mode = routerkeys.ModePaid
+	default:
+		out.Mode = routerkeys.ModeFreeOnly
+	}
+	return out, true
+}
+
 // stringOrEmpty is a *string's value, "" when nil.
 func stringOrEmpty(value *string) string {
 	if value == nil {

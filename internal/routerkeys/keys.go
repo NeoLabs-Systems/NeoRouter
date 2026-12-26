@@ -93,7 +93,9 @@ type Input struct {
 	// extension removes its access, extensions left out keep theirs.
 	Access Field[map[string]json.RawMessage] `json:"access"`
 	// MailAccess is the older spelling of access.mail.
-	MailAccess Field[json.RawMessage] `json:"mailAccess"`
+	MailAccess     Field[json.RawMessage]  `json:"mailAccess"`
+	AllowSandboxes Field[bool]             `json:"allowSandboxes"`
+	ServiceAccess  Field[ServiceAccessMap] `json:"serviceAccess"`
 }
 
 // App marks a key made for a connected app ("Connect with NeoRouter"). Origin
@@ -146,7 +148,9 @@ type Row struct {
 	ExtensionAccessJSON *string
 	// SystemRole names a key the server keeps for itself, such as
 	// SystemAssistant; such a key can be changed but not revoked or deleted.
-	SystemRole *string
+	SystemRole        *string
+	SandboxAccessJSON *string
+	ServiceAccessJSON *string
 	// UserDisabled is set by Authenticate: the owner's account is disabled.
 	UserDisabled *string
 }
@@ -156,20 +160,20 @@ const rowColumns = `k.id, k.user_id, k.name, k.prefix, k.key_hash, k.mode, k.bud
 	k.last_used_at, k.created_at, k.created_by_user_id, k.allow_free, k.allow_plan, k.app_name,
 	k.app_origin, k.app_scopes_json, k.token_limit, k.token_period, k.priority, k.max_price_per_million,
 	k.min_privacy_score, k.pool_access, k.peer_link_id, k.routing_group, k.extension_access_json, k.system_role,
-	k.min_censorship, k.max_censorship`
+	k.min_censorship, k.max_censorship, k.sandbox_access_json, k.service_access_json`
 
 // scanRow reads rowColumns, plus the owner's disabled_at when extra is set.
 func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var row Row
 	var budget, maxPrice sql.NullFloat64
 	var rpm, concurrent, tokenLimit, minPrivacy sql.NullInt64
-	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, extAccess, systemRole, minCensorship, maxCensorship sql.NullString
+	var expires, revoked, lastUsed, createdBy, appName, appOrigin, appScopes, peerLink, routingGroup, extAccess, systemRole, minCensorship, maxCensorship, sandboxAccess, serviceAccess sql.NullString
 	dest := []any{&row.ID, &row.UserID, &row.Name, &row.Prefix, &row.KeyHash, &row.Mode, &budget, &row.BudgetPeriod,
 		&rpm, &concurrent, &row.AllowedModels, &row.Profile, &expires, &revoked,
 		&lastUsed, &row.CreatedAt, &createdBy, &row.AllowFree, &row.AllowPlan, &appName,
 		&appOrigin, &appScopes, &tokenLimit, &row.TokenPeriod, &row.Priority, &maxPrice,
 		&minPrivacy, &row.PoolAccess, &peerLink, &routingGroup, &extAccess, &systemRole,
-		&minCensorship, &maxCensorship}
+		&minCensorship, &maxCensorship, &sandboxAccess, &serviceAccess}
 	dest = append(dest, extra...)
 	if err := scan(dest...); err != nil {
 		return nil, err
@@ -193,6 +197,8 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	row.SystemRole = nullString(systemRole)
 	row.MinCensorship = nullString(minCensorship)
 	row.MaxCensorship = nullString(maxCensorship)
+	row.SandboxAccessJSON = nullString(sandboxAccess)
+	row.ServiceAccessJSON = nullString(serviceAccess)
 	return &row, nil
 }
 
@@ -488,6 +494,30 @@ func (k *Keys) Create(userID string, in Input, createdBy string, app *App) (*Pub
 			return nil, "", fmt.Errorf("routerkeys: set extension access: %w", err)
 		}
 	}
+	var serviceAccess any
+	sandboxEnabled := in.AllowSandboxes.Value != nil && *in.AllowSandboxes.Value
+	if in.ServiceAccess.Set && in.ServiceAccess.Value != nil {
+		if serviceAccess, err = encodeServiceAccess(in.ServiceAccess.Value, false); err != nil {
+			return nil, "", err
+		}
+		if sb, ok := (*in.ServiceAccess.Value)[ServiceSandbox]; ok {
+			sandboxEnabled = sb.Enabled && (sb.AllowFree || sb.AllowPlan || sb.AllowPaid)
+		}
+	}
+	if sandboxEnabled {
+		sandboxAccess, err := encodeSandboxAccess(true)
+		if err != nil {
+			return nil, "", err
+		}
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET sandbox_access_json = ? WHERE id = ?`, sandboxAccess, id); err != nil {
+			return nil, "", fmt.Errorf("routerkeys: set sandbox access: %w", err)
+		}
+	}
+	if serviceAccess != nil {
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET service_access_json = ? WHERE id = ?`, serviceAccess, id); err != nil {
+			return nil, "", fmt.Errorf("routerkeys: set service access: %w", err)
+		}
+	}
 	key, err := k.Get(userID, id)
 	if err != nil {
 		return nil, "", err
@@ -698,6 +728,42 @@ func (k *Keys) Update(space Space, id string, in Input) (*PublicKey, error) {
 	if accessChanged {
 		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET extension_access_json = ? WHERE id = ?`, access, id); err != nil {
 			return nil, fmt.Errorf("routerkeys: set extension access: %w", err)
+		}
+	}
+	if in.ServiceAccess.Set {
+		var serviceAccess any
+		if in.ServiceAccess.Value != nil {
+			if serviceAccess, err = encodeServiceAccess(in.ServiceAccess.Value, row.PeerLinkID != nil); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET service_access_json = ? WHERE id = ?`, serviceAccess, id); err != nil {
+			return nil, fmt.Errorf("routerkeys: set service access: %w", err)
+		}
+		if !in.AllowSandboxes.Set && in.ServiceAccess.Value != nil {
+			if sb, ok := (*in.ServiceAccess.Value)[ServiceSandbox]; ok {
+				var sandboxAccess any
+				if row.PeerLinkID == nil && sb.Enabled && (sb.AllowFree || sb.AllowPlan || sb.AllowPaid) {
+					if sandboxAccess, err = encodeSandboxAccess(true); err != nil {
+						return nil, err
+					}
+				}
+				if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET sandbox_access_json = ? WHERE id = ?`, sandboxAccess, id); err != nil {
+					return nil, fmt.Errorf("routerkeys: sync sandbox access: %w", err)
+				}
+			}
+		}
+	}
+	if in.AllowSandboxes.Set {
+		var sandboxAccess any
+		// Keys of pool partners never get sandbox access.
+		if row.PeerLinkID == nil && in.AllowSandboxes.Value != nil && *in.AllowSandboxes.Value {
+			if sandboxAccess, err = encodeSandboxAccess(true); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := k.DB.W.ExecContext(context.Background(), `UPDATE router_keys SET sandbox_access_json = ? WHERE id = ?`, sandboxAccess, id); err != nil {
+			return nil, fmt.Errorf("routerkeys: set sandbox access: %w", err)
 		}
 	}
 	return k.Get(userID, id)

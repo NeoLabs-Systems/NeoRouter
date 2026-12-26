@@ -20,7 +20,7 @@ import 'main_theme.dart';
 import 'src/backend_client.dart';
 import 'src/models.dart';
 
-const List<String> _categoryOrder = <String>['free', 'plan', 'aggregator', 'paid', 'search', 'weather', 'local', 'custom'];
+const List<String> _categoryOrder = <String>['free', 'plan', 'aggregator', 'paid', 'search', 'weather', 'sandbox', 'local', 'custom'];
 
 String categoryLabel(AppL10n t, String category) => switch (category) {
   'free' => t.categoryFree,
@@ -30,6 +30,7 @@ String categoryLabel(AppL10n t, String category) => switch (category) {
   'custom' => t.categoryCustom,
   'search' => t.categorySearch,
   'weather' => t.categoryWeather,
+  'sandbox' => t.categorySandbox,
   'plan' => t.categoryPlan,
   _ => t.categoryCustom,
 };
@@ -171,8 +172,8 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
     showCreator: widget.controller.showCreators,
     canManage: canManage,
     canDelete: widget.controller.can('providers.delete'),
-    // "Share in pool" only while in a pool, for the owner, on connections with free models.
-    canPoolShare: widget.controller.inPool && widget.controller.canManagePool && account.freeModelCount > 0,
+    // "Share in pool" only while in a pool, for the owner, on shareable connections with free models.
+    canPoolShare: widget.controller.inPool && widget.controller.canManagePool && account.poolShareable && account.freeModelCount > 0,
     onToggle: (enabled) => _run(account.id, () async {
       await widget.controller.api.updateAccount(account.id, <String, Object?>{'enabled': enabled});
       return null;
@@ -191,11 +192,16 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   }
 
   Future<void> _add() async {
-    final definition = await showDialog<ProviderDefinition>(
-      context: context,
-      builder: (_) => _ProviderGallery(definitions: _offered, connected: <String>{for (final account in _accounts) account.definitionId}),
+    final added = await showAddProviderDialog(
+      context,
+      widget.controller,
+      definitions: _offered,
+      connected: <String>{for (final account in _accounts) account.definitionId},
     );
-    if (definition != null) await _connect(definition);
+    if (added != null && mounted) {
+      showSnack(context, added);
+      await _load();
+    }
   }
 
   Future<void> _connect(ProviderDefinition definition) async {
@@ -819,15 +825,62 @@ List<ProviderDefinition> _galleryOrder(Iterable<ProviderDefinition> definitions)
   return definitions.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : a.label.toLowerCase().compareTo(b.label.toLowerCase()));
 }
 
-enum _GalleryFilter { all, free, plans, payg, tools, own }
+enum _GalleryFilter { all, free, plans, payg, tools, sandboxes, own }
+
+enum _SandboxSubFilter { all, monthly, oneTime, noCard, paid }
+
+/// Opens the unified Add Provider gallery and connection form, optionally
+/// pre-filtered to Sandboxes (used by both Connections and Sandboxes screens).
+Future<String?> showAddProviderDialog(
+  BuildContext context,
+  NeoRouterController controller, {
+  List<ProviderDefinition>? definitions,
+  Set<String>? connected,
+  bool initialSandboxes = false,
+}) async {
+  var defs = definitions;
+  var conn = connected;
+  if (defs == null || conn == null) {
+    final results = await Future.wait(<Future<Object>>[
+      if (defs == null) controller.api.definitions(),
+      if (conn == null) controller.api.accounts(),
+    ]);
+    var idx = 0;
+    defs ??= results[idx++] as List<ProviderDefinition>;
+    if (conn == null) {
+      final accounts = results[idx] as List<ProviderAccount>;
+      conn = <String>{for (final a in accounts) a.definitionId};
+    }
+  }
+  if (!context.mounted) return null;
+  final definition = await showDialog<ProviderDefinition>(
+    context: context,
+    builder: (_) => _ProviderGallery(
+      definitions: defs!,
+      connected: conn!,
+      initialFilter: initialSandboxes ? _GalleryFilter.sandboxes : _GalleryFilter.all,
+    ),
+  );
+  if (definition == null || !context.mounted) return null;
+  return showDialog<String>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _ProviderForm(controller: controller, definition: definition),
+  );
+}
 
 /// Picking a provider: a search, a few filters and tiles that say at a glance
 /// what each one costs and whether it is connected already.
 class _ProviderGallery extends StatefulWidget {
-  const _ProviderGallery({required this.definitions, required this.connected});
+  const _ProviderGallery({
+    required this.definitions,
+    required this.connected,
+    this.initialFilter = _GalleryFilter.all,
+  });
 
   final List<ProviderDefinition> definitions;
   final Set<String> connected;
+  final _GalleryFilter initialFilter;
 
   @override
   State<_ProviderGallery> createState() => _ProviderGalleryState();
@@ -835,16 +888,29 @@ class _ProviderGallery extends StatefulWidget {
 
 class _ProviderGalleryState extends State<_ProviderGallery> {
   String _query = '';
-  _GalleryFilter _filter = _GalleryFilter.all;
+  late _GalleryFilter _filter = widget.initialFilter;
+  _SandboxSubFilter _sandboxSub = _SandboxSubFilter.all;
 
-  bool _passes(ProviderDefinition item) => switch (_filter) {
-    _GalleryFilter.all => true,
-    _GalleryFilter.free => item.costKind == 'free' || item.costKind == 'free_models',
-    _GalleryFilter.plans => item.category == 'plan',
-    _GalleryFilter.payg => item.costKind == 'payg' && const <String>['paid', 'aggregator', 'free'].contains(item.category),
-    _GalleryFilter.tools => item.category == 'search' || item.category == 'weather',
-    _GalleryFilter.own => item.category == 'local' || item.category == 'custom',
-  };
+  bool _passes(ProviderDefinition item) {
+    final matchesMain = switch (_filter) {
+      _GalleryFilter.all => true,
+      _GalleryFilter.free => item.costKind == 'free' || item.costKind == 'free_models',
+      _GalleryFilter.plans => item.category == 'plan',
+      _GalleryFilter.payg => item.costKind == 'payg' && const <String>['paid', 'aggregator', 'free', 'sandbox'].contains(item.category),
+      _GalleryFilter.tools => item.category == 'search' || item.category == 'weather',
+      _GalleryFilter.sandboxes => item.category == 'sandbox',
+      _GalleryFilter.own => item.category == 'local' || item.category == 'custom' || item.id == 'microsandbox' || item.id == 'custom_sandbox',
+    };
+    if (!matchesMain) return false;
+    if (_filter != _GalleryFilter.sandboxes) return true;
+    return switch (_sandboxSub) {
+      _SandboxSubFilter.all => true,
+      _SandboxSubFilter.monthly => item.sandboxPeriod == 'monthly',
+      _SandboxSubFilter.oneTime => item.sandboxPeriod == 'one_time',
+      _SandboxSubFilter.noCard => item.defaultBillingMode == 'free_tier' && !item.sandboxCardRequired,
+      _SandboxSubFilter.paid => item.defaultBillingMode != 'free_tier' || item.keyOptional,
+    };
+  }
 
   String _label(AppL10n t, _GalleryFilter filter) => switch (filter) {
     _GalleryFilter.all => t.galleryFilterAll,
@@ -852,8 +918,26 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
     _GalleryFilter.plans => t.galleryFilterPlans,
     _GalleryFilter.payg => t.galleryFilterPayg,
     _GalleryFilter.tools => t.galleryFilterTools,
+    _GalleryFilter.sandboxes => t.galleryFilterSandboxes,
     _GalleryFilter.own => t.galleryFilterOwn,
   };
+
+  String _subLabel(AppL10n t, _SandboxSubFilter sub) => switch (sub) {
+    _SandboxSubFilter.all => t.gallerySandboxAll,
+    _SandboxSubFilter.monthly => t.sandboxesPeriodMonthly,
+    _SandboxSubFilter.oneTime => t.sandboxesPeriodOneTime,
+    _SandboxSubFilter.noCard => t.gallerySandboxNoCard,
+    _SandboxSubFilter.paid => t.gallerySandboxPaid,
+  };
+
+  int _sandboxRank(ProviderDefinition item) {
+    if (item.sandboxPeriod == 'monthly' && !item.sandboxCardRequired) return 0;
+    if (item.sandboxPeriod == 'monthly') return 1;
+    if (item.sandboxPeriod == 'one_time' && !item.sandboxCardRequired) return 2;
+    if (item.sandboxPeriod == 'one_time') return 3;
+    if (item.keyOptional) return 4;
+    return 5;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -862,9 +946,20 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
     final query = _query.toLowerCase();
     final matches = _galleryOrder(
       widget.definitions
-          .where((item) => query.isEmpty || item.label.toLowerCase().contains(query) || item.id.contains(query) || item.description.toLowerCase().contains(query))
+          .where((item) =>
+              query.isEmpty ||
+              item.label.toLowerCase().contains(query) ||
+              item.id.contains(query) ||
+              item.description.toLowerCase().contains(query) ||
+              item.sandboxIsolation.toLowerCase().contains(query))
           .where(_passes),
     );
+    if (_filter == _GalleryFilter.sandboxes) {
+      matches.sort((a, b) {
+        final rankCmp = _sandboxRank(a).compareTo(_sandboxRank(b));
+        return rankCmp != 0 ? rankCmp : a.label.toLowerCase().compareTo(b.label.toLowerCase());
+      });
+    }
     return DialogFrame(
       title: t.chooseProvider,
       maxWidth: 820,
@@ -890,6 +985,25 @@ class _ProviderGalleryState extends State<_ProviderGallery> {
               ],
             ),
           ),
+          if (_filter == _GalleryFilter.sandboxes) ...<Widget>[
+            const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  for (final sub in _SandboxSubFilter.values) ...<Widget>[
+                    ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(_subLabel(t, sub), style: const TextStyle(fontSize: 12)),
+                      selected: _sandboxSub == sub,
+                      onSelected: (_) => setState(() => _sandboxSub = sub),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
       bodyPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -939,6 +1053,12 @@ class _ProviderTile extends StatelessWidget {
     final t = AppL10n.of(context);
     final palette = neoRouterPaletteOf(context);
     final (costLabel, costTone, costIcon) = providerCostTag(t, definition);
+    final isSandbox = definition.category == 'sandbox';
+    final periodLabel = definition.sandboxPeriod == 'monthly'
+        ? t.sandboxesPeriodMonthly
+        : definition.sandboxPeriod == 'one_time'
+            ? t.sandboxesPeriodOneTime
+            : null;
     return Material(
       color: palette.surface,
       shape: RoundedRectangleBorder(
@@ -981,7 +1101,16 @@ class _ProviderTile extends StatelessWidget {
                       runSpacing: 6,
                       children: <Widget>[
                         MetaPill(label: costLabel, tone: costTone, icon: costIcon),
-                        MetaPill(label: categoryLabel(t, definition.category)),
+                        if (isSandbox && periodLabel != null)
+                          MetaPill(
+                            label: periodLabel,
+                            tone: definition.sandboxPeriod == 'one_time' ? PillTone.warning : PillTone.accent,
+                          ),
+                        if (isSandbox && definition.defaultBillingMode == 'free_tier')
+                          MetaPill(label: definition.sandboxCardRequired ? t.sandboxesCardRequired : t.sandboxesNoCard),
+                        if (isSandbox && definition.sandboxIsolation.isNotEmpty)
+                          MetaPill(label: definition.sandboxIsolation),
+                        if (!isSandbox) MetaPill(label: categoryLabel(t, definition.category)),
                         if (connected) MetaPill(label: t.costTagConnected, icon: Icons.check_rounded),
                       ],
                     ),

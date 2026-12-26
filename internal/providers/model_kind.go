@@ -59,6 +59,8 @@ func DetectKind(id string, raw map[string]any) string {
 		return KindSearch
 	case declared == "weather":
 		return KindWeather
+	case declared == "sandbox":
+		return KindSandbox
 	case declared == "live":
 		return KindLive
 	case strings.Contains(declared, "image") && !strings.Contains(declared, "text"):

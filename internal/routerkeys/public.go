@@ -46,7 +46,9 @@ type PublicKey struct {
 	// Access is the key's rights on extensions that are on, by extension id.
 	Access map[string]json.RawMessage `json:"access"`
 	// System names a key NeoRouter keeps for itself ("assistant"), nil otherwise.
-	System *string `json:"system"`
+	System         *string          `json:"system"`
+	AllowSandboxes bool             `json:"allowSandboxes"`
+	ServiceAccess  ServiceAccessMap `json:"serviceAccess,omitempty"`
 }
 
 // PublicPace is how a key's budget is pacing, as the keys API shows it.
@@ -106,6 +108,8 @@ func (k *Keys) Public(row *Row) (*PublicKey, error) {
 	}
 	key.Access = k.publicAccess(row)
 	key.System = row.SystemRole
+	key.AllowSandboxes = row.AllowSandboxes()
+	key.ServiceAccess = row.ServiceAccess()
 	if row.AllowedModels != "" {
 		if err := json.Unmarshal([]byte(row.AllowedModels), &key.AllowedModels); err != nil {
 			return nil, fmt.Errorf("routerkeys: read allowed models: %w", err)

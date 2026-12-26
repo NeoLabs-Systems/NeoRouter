@@ -269,7 +269,17 @@ type PublicDefinition struct {
 	Billing         PublicBilling `json:"billing"`
 	// Privacy is the provider's score before anything is connected: its
 	// curated policy for the default billing mode, or per_model.
-	Privacy PrivacyScore `json:"privacy"`
+	Privacy PrivacyScore   `json:"privacy"`
+	Sandbox *PublicSandbox `json:"sandbox,omitempty"`
+}
+
+// PublicSandbox exposes concise sandbox catalog metadata (isolation, period,
+// card policy) to the unified Add Provider UI.
+type PublicSandbox struct {
+	Engine       string `json:"engine"`
+	Isolation    string `json:"isolation,omitempty"`
+	Period       string `json:"period,omitempty"`
+	CardRequired bool   `json:"cardRequired,omitempty"`
 }
 
 // PublicBilling is the billing part of a public definition.
@@ -313,6 +323,19 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 	if def.Billing.Plan != nil {
 		billing.PlanNote = optionalString(def.Billing.Plan.Note)
 	}
+	var pubSandbox *PublicSandbox
+	if def.Sandbox != nil {
+		period := ""
+		if def.Sandbox.Allowance != nil {
+			period = def.Sandbox.Allowance.Period
+		}
+		pubSandbox = &PublicSandbox{
+			Engine:       def.Sandbox.Engine,
+			Isolation:    def.Sandbox.Isolation,
+			Period:       period,
+			CardRequired: def.Sandbox.CardRequired,
+		}
+	}
 	return PublicDefinition{
 		ID:              def.ID,
 		Label:           def.Label,
@@ -328,6 +351,7 @@ func (r *Registry) PublicDefinition(def Definition, waits Waits) PublicDefinitio
 		Connect:         optionalString(def.Connect),
 		Billing:         billing,
 		Privacy:         EvaluateAccountPrivacy(def, string(def.Billing.DefaultMode), ""),
+		Sandbox:         pubSandbox,
 	}
 }
 

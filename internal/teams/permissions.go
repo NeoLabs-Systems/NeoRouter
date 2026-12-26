@@ -27,6 +27,8 @@ var PERMISSIONS = []string{
 	"mail.view",
 	"mail.manage",
 	"mail.delete",
+	"sandboxes.view",
+	"sandboxes.manage",
 	"models.manage",
 	"routing.view",
 	"routing.edit",
@@ -52,7 +54,7 @@ type Presets struct {
 // PermissionPresets are read-only access, the key management set, and
 // everything.
 var PermissionPresets = Presets{
-	View: []string{"activity.view", "keys.view", "providers.view", "mail.view", "routing.view", "processing.view"},
+	View: []string{"activity.view", "keys.view", "providers.view", "mail.view", "sandboxes.view", "routing.view", "processing.view"},
 	Keys: []string{
 		"activity.view", "playground.use", "keys.view", "keys.create", "keys.edit",
 		"keys.delete", "providers.view", "routing.view",

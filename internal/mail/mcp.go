@@ -4,27 +4,17 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"net/http"
 	"time"
 
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
+	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // maxMCPAttachmentBytes caps an attachment handed back inline over MCP.
 const maxMCPAttachmentBytes = 10 << 20
 
-// mcpHandler serves /v1/mcp: a stateless streamable-HTTP MCP server built per
-// request, carrying only the tools the calling key may use.
-func (s *Service) mcpHandler() http.Handler {
-	return sdk.NewStreamableHTTPHandler(func(r *http.Request) *sdk.Server {
-		row, ok := s.KeyAuth.Key(r)
-		if !ok || row == nil {
-			return nil
-		}
-		return s.mcpServer(CallerOf(row))
-	}, &sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
-}
+const mailMCPInstructions = "Email tools for the mailboxes this NeoRouter key may use. Start with mail_list_mailboxes."
 
 // grants reports which permissions the caller holds on at least one mailbox.
 func grants(caller Caller) map[string]bool {
@@ -144,15 +134,18 @@ func mcpDay(value string) (time.Time, error) {
 	return t, nil
 }
 
-// mcpServer is the MCP server one caller sees.
-func (s *Service) mcpServer(caller Caller) *sdk.Server {
-	server := sdk.NewServer(&sdk.Implementation{Name: "neorouter-mail", Title: "NeoRouter Mail", Version: "1"}, &sdk.ServerOptions{
-		Instructions: "Email tools for the mailboxes this NeoRouter key may use. Start with mail_list_mailboxes.",
-	})
+// RegisterMCP adds the mail tools the calling router key may use to server,
+// returning the toolset instructions and the number of registered tools.
+func (s *Service) RegisterMCP(server *sdk.Server, row *routerkeys.Row) (string, int) {
+	if s == nil || row == nil {
+		return "", 0
+	}
+	caller := CallerOf(row)
 	can := grants(caller)
 	if len(can) == 0 {
-		return server
+		return "", 0
 	}
+	count := 0
 	ro := &sdk.ToolAnnotations{ReadOnlyHint: true}
 	sdk.AddTool(server, &sdk.Tool{Name: "mail_list_mailboxes", Description: "List the mailboxes this key may use, with what it may do in each.", Annotations: ro},
 		func(ctx context.Context, _ *sdk.CallToolRequest, _ struct{}) (*sdk.CallToolResult, any, error) {
@@ -162,6 +155,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 			}
 			return nil, map[string]any{"mailboxes": list}, nil
 		})
+	count++
 	if can[PermRead] {
 		sdk.AddTool(server, &sdk.Tool{Name: "mail_list_folders", Description: "List the folders of a mailbox, with their roles (inbox, sent, drafts, trash, junk, archive).", Annotations: ro},
 			func(ctx context.Context, _ *sdk.CallToolRequest, in mailboxArg) (*sdk.CallToolResult, any, error) {
@@ -258,6 +252,7 @@ func (s *Service) mcpServer(caller Caller) *sdk.Server {
 				}
 				return nil, result, nil
 			})
+		count++
 	}
-	return server
+	return mailMCPInstructions, count
 }

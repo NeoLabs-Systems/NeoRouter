@@ -40,11 +40,11 @@ func BaselineVersion() int {
 // Node-era migrations, already part of baseline.sql and therefore no-ops here;
 // real Go migrations are appended after them.
 func Steps() []dbx.Step {
-	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+8)
+	steps := make([]dbx.Step, BaselineVersion(), BaselineVersion()+16)
 	for i := range steps {
 		steps[i] = func(context.Context, *sql.Tx) error { return nil }
 	}
-	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions, keyCensorship, removeDiscoveryNews, privacyFilterExtension)
+	return append(steps, sharedSignIn, providerPrivateAllowed, emailVerified, mailboxes, keyMinPrivacyScore, adminProvisioning, removeLocalModels, streamSpeedEvidence, speedByHour, assistant, keysUsePools, extensions, keyCensorship, removeDiscoveryNews, privacyFilterExtension, sandboxes)
 }
 
 // sharedSignIn (step 42) adds the tables of the shared NeoLabs sign-in packages
@@ -549,6 +549,78 @@ func privacyFilterExtension(ctx context.Context, tx *sql.Tx) error {
 		WHERE key = 'privacy_model_enabled' AND value = 'true';
 		DELETE FROM settings WHERE key = 'privacy_model_enabled'`); err != nil {
 		return fmt.Errorf("move the privacy filter switch: %w", err)
+	}
+	return nil
+}
+
+// sandboxes (step 57) adds cloud sandbox leases, resource-allowance usage
+// tracking (vCPU-hours and USD credit), self-learning auto-stop profiles, and
+// opt-in sandbox / per-service access on router keys.
+func sandboxes(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+CREATE TABLE sandboxes (
+	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	router_key_id TEXT REFERENCES router_keys(id) ON DELETE SET NULL,
+	account_id TEXT REFERENCES provider_accounts(id) ON DELETE SET NULL,
+	definition_id TEXT NOT NULL,
+	upstream_id TEXT NOT NULL,
+	status TEXT NOT NULL,
+	image TEXT NOT NULL DEFAULT '',
+	vcpus REAL NOT NULL DEFAULT 2,
+	memory_mib INTEGER NOT NULL DEFAULT 2048,
+	idle_timeout_sec INTEGER NOT NULL DEFAULT 600,
+	max_lifetime_sec INTEGER NOT NULL DEFAULT 7200,
+	created_at INTEGER NOT NULL,
+	last_activity_at INTEGER NOT NULL,
+	stopped_at INTEGER,
+	last_accrued_at INTEGER NOT NULL,
+	accrued_vcpu_sec REAL NOT NULL DEFAULT 0,
+	accrued_mem_gib_sec REAL NOT NULL DEFAULT 0,
+	accrued_cost_usd REAL NOT NULL DEFAULT 0,
+	is_free INTEGER NOT NULL DEFAULT 1,
+	command_count INTEGER NOT NULL DEFAULT 0,
+	last_exec_duration_ms INTEGER NOT NULL DEFAULT 0,
+	autostop_mode TEXT NOT NULL DEFAULT 'smart',
+	autostop_reason TEXT NOT NULL DEFAULT '',
+	stop_reason TEXT,
+	error_message TEXT,
+	meta_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX idx_sandboxes_user_status ON sandboxes(user_id, status, created_at);
+CREATE INDEX idx_sandboxes_key_status ON sandboxes(router_key_id, status);
+CREATE INDEX idx_sandboxes_active_reap ON sandboxes(status, last_activity_at);
+
+CREATE TABLE account_resource_usage (
+	account_id TEXT NOT NULL REFERENCES provider_accounts(id) ON DELETE CASCADE,
+	period_key TEXT NOT NULL,
+	vcpu_seconds REAL NOT NULL DEFAULT 0,
+	memory_gib_seconds REAL NOT NULL DEFAULT 0,
+	estimated_usd REAL NOT NULL DEFAULT 0,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (account_id, period_key)
+);
+
+CREATE TABLE sandbox_activity_profiles (
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	scope_key TEXT NOT NULL,
+	sample_count INTEGER NOT NULL DEFAULT 0,
+	session_count INTEGER NOT NULL DEFAULT 0,
+	orphan_count INTEGER NOT NULL DEFAULT 0,
+	gap_ewma_sec REAL NOT NULL DEFAULT 0,
+	gap_ewmvar_sec REAL NOT NULL DEFAULT 0,
+	gap_p95_sec REAL NOT NULL DEFAULT 0,
+	avg_cmds_per_session REAL NOT NULL DEFAULT 0,
+	saved_vcpu_sec REAL NOT NULL DEFAULT 0,
+	updated_at INTEGER NOT NULL,
+	PRIMARY KEY (user_id, scope_key)
+);
+
+ALTER TABLE router_keys ADD COLUMN sandbox_access_json TEXT;
+ALTER TABLE router_keys ADD COLUMN service_access_json TEXT;
+`)
+	if err != nil {
+		return fmt.Errorf("schema: sandboxes: %w", err)
 	}
 	return nil
 }

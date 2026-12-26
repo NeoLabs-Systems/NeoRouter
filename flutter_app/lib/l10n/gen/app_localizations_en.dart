@@ -7170,6 +7170,236 @@ class AppL10nEn extends AppL10n {
   String get privacyCensorshipLabelShort => 'Privacy | Censorship';
 
   @override
+  String get navSandboxes => 'Sandboxes';
+
+  @override
+  String get categorySandbox => 'Sandboxes';
+
+  @override
+  String get permSandboxesManage => 'Stop sandboxes and edit rules';
+
+  @override
+  String get keySandboxesLabel => 'Sandboxes';
+
+  @override
+  String get keySandboxesHint =>
+      'Let this key start cloud sandboxes, run commands and read or write files over HTTP and MCP.';
+
+  @override
+  String get sandboxesTitle => 'Sandboxes';
+
+  @override
+  String get sandboxesDescription =>
+      'Route isolated cloud sandboxes across your providers with one key and automatic idle cleanup.';
+
+  @override
+  String get sandboxesConnectProvider => 'Connect provider';
+
+  @override
+  String get sandboxesEmptyTitle => 'No sandbox providers connected';
+
+  @override
+  String get sandboxesEmptyMessage =>
+      'Connect Freestyle or Daytona under Providers to start routing cloud sandboxes across your allowances.';
+
+  @override
+  String get sandboxesNextLabel => 'Next sandbox runs on';
+
+  @override
+  String get sandboxesNoReadyProvider => 'No provider ready';
+
+  @override
+  String get sandboxesNoReadyProviderHint =>
+      'Connected providers are disabled or out of allowance.';
+
+  @override
+  String get sandboxesActiveSlots => 'Running';
+
+  @override
+  String get sandboxesProvidersTitle => 'Providers & allowances';
+
+  @override
+  String get sandboxesRunningTitle => 'Running sandboxes';
+
+  @override
+  String get sandboxesNoneRunning => 'No sandboxes are running right now.';
+
+  @override
+  String get sandboxesRulesTitle => 'Safety rules';
+
+  @override
+  String get sandboxesPeriodMonthly => 'Resets monthly';
+
+  @override
+  String get sandboxesPeriodOneTime => 'One-time credit';
+
+  @override
+  String sandboxesLeftVcpuHours(String remaining, String total) {
+    return '$remaining / $total vCPU-h left';
+  }
+
+  @override
+  String sandboxesLeftCreditUsd(String remaining, String total) {
+    return '$remaining / $total left';
+  }
+
+  @override
+  String sandboxesStopsInMinutes(String minutes) {
+    return 'Auto-stops in ${minutes}m';
+  }
+
+  @override
+  String get sandboxesStop => 'Stop';
+
+  @override
+  String get sandboxesStopped => 'Sandbox stopped.';
+
+  @override
+  String get sandboxesStopConfirmTitle => 'Stop sandbox?';
+
+  @override
+  String sandboxesStopConfirmBody(String provider) {
+    return 'This stops and deletes the running sandbox on $provider. Unsaved files inside it will be lost.';
+  }
+
+  @override
+  String get sandboxesIdleTimeoutLabel => 'Automatic idle cleanup';
+
+  @override
+  String get sandboxesIdleTimeoutHint =>
+      'Unused sandboxes stop automatically after this much inactivity.';
+
+  @override
+  String sandboxesMinutesShort(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sandboxesMaxConcurrentLabel => 'Max running at once';
+
+  @override
+  String get sandboxesMaxConcurrentHint =>
+      'Total active sandboxes allowed across all router keys.';
+
+  @override
+  String get sandboxesRulesSaved => 'Sandbox rules saved.';
+
+  @override
+  String get sandboxesIncreaseLimit => 'Increase limit';
+
+  @override
+  String get sandboxesDecreaseLimit => 'Decrease limit';
+
+  @override
+  String get sandboxesSmartTitle => 'Smart auto-stop';
+
+  @override
+  String get sandboxesSmartSubtitle =>
+      'Learns each key’s pause cadence to stop idle sandboxes early without cutting active agents short.';
+
+  @override
+  String get sandboxesModeSmart => 'Smart (learning)';
+
+  @override
+  String get sandboxesModeFixed => 'Fixed timer';
+
+  @override
+  String get sandboxesCeilingLabel => 'Safety ceiling';
+
+  @override
+  String get sandboxesCeilingHint =>
+      'Smart auto-stop never waits longer than this.';
+
+  @override
+  String sandboxesLearnedBadge(String duration) {
+    return 'Learned · $duration';
+  }
+
+  @override
+  String get sandboxesWarmingBadge => 'Learning cadence';
+
+  @override
+  String sandboxesSavedHours(String hours) {
+    return '$hours vCPU-h saved';
+  }
+
+  @override
+  String sandboxesPausesObserved(String count) {
+    return '$count pauses observed';
+  }
+
+  @override
+  String get sandboxesCardRequired => 'Card required';
+
+  @override
+  String get sandboxesNoCard => 'No card';
+
+  @override
+  String get galleryFilterSandboxes => 'Sandboxes';
+
+  @override
+  String get gallerySandboxAll => 'All sandboxes';
+
+  @override
+  String get gallerySandboxNoCard => 'No card';
+
+  @override
+  String get gallerySandboxPaid => 'Paid / self-hosted';
+
+  @override
+  String get keyPresetsTitle => 'Quick presets';
+
+  @override
+  String get keyPresetFreeChat => 'Free chat';
+
+  @override
+  String get keyPresetCodingAgent => 'Coding agent';
+
+  @override
+  String get keyPresetAssistant => 'Assistant';
+
+  @override
+  String get keyPresetFullAccess => 'Full access';
+
+  @override
+  String get keySectionServices => 'Services & billing';
+
+  @override
+  String get keyServiceLlm => 'LLM models';
+
+  @override
+  String get keyServiceLlmHint => 'Chat completions and embeddings.';
+
+  @override
+  String get keyServiceMedia => 'Media';
+
+  @override
+  String get keyServiceMediaHint => 'Images, speech, transcription and video.';
+
+  @override
+  String get keyServiceSearch => 'Web search';
+
+  @override
+  String get keyServiceSearchHint =>
+      'Live web search results for models and agents.';
+
+  @override
+  String get keyServiceWeather => 'Weather';
+
+  @override
+  String get keyServiceWeatherHint => 'Current weather and forecasts.';
+
+  @override
+  String get keyServiceOff => 'Off';
+
+  @override
+  String get keyPickOneService => 'Turn on at least one service.';
+
+  @override
+  String get keyServiceNeedsTier =>
+      'Pick at least one tier (Free, Prepaid or Paid) for every enabled service.';
+
+  @override
   String get assistTitle => 'Assistant';
 
   @override

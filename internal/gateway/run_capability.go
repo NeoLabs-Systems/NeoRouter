@@ -159,13 +159,17 @@ func (s *Service) RunCapability(run *CapabilityRun) (*CapabilityResult, *routing
 	if err != nil {
 		return nil, nil, err
 	}
+	capKey, allowed := routerKeyForCapability(key, capability)
+	if !allowed {
+		return nil, nil, httpserver.New(http.StatusForbidden, "SERVICE_FORBIDDEN", "This router key is not allowed to use "+capability+".")
+	}
 	reqCensorship, err := extractCensorship(run.R)
 	if err != nil {
 		return nil, nil, err
 	}
 	plan, err := s.opts.Routing.NewPlan(routing.PlanOptions{
 		UserID:          key.UserID(),
-		Key:             key.Routing,
+		Key:             capKey,
 		Request:         routing.RequestInfo{},
 		RequestedModel:  run.RequestedModel,
 		InputTokens:     contextTokens,

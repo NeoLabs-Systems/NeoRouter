@@ -31,6 +31,7 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/httpserver"
 	"github.com/NeoLabs-Systems/neorouter/internal/live"
 	"github.com/NeoLabs-Systems/neorouter/internal/mail"
+	"github.com/NeoLabs-Systems/neorouter/internal/mcp"
 	"github.com/NeoLabs-Systems/neorouter/internal/media"
 	"github.com/NeoLabs-Systems/neorouter/internal/oauth"
 	"github.com/NeoLabs-Systems/neorouter/internal/pdavoice"
@@ -44,8 +45,10 @@ import (
 	"github.com/NeoLabs-Systems/neorouter/internal/routerkeys"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing/task"
+	"github.com/NeoLabs-Systems/neorouter/internal/sandbox"
 	"github.com/NeoLabs-Systems/neorouter/internal/scheduler"
 	"github.com/NeoLabs-Systems/neorouter/internal/secrets"
+	servicereg "github.com/NeoLabs-Systems/neorouter/internal/services"
 	"github.com/NeoLabs-Systems/neorouter/internal/settings"
 	"github.com/NeoLabs-Systems/neorouter/internal/status"
 	"github.com/NeoLabs-Systems/neorouter/internal/teams"
@@ -76,6 +79,8 @@ type services struct {
 	Gateway     *gateway.Service
 	Media       *media.Service
 	Mail        *mail.Service
+	Sandbox     *sandbox.Service
+	MCP         *mcp.Service
 	PDAVoice    *pdavoice.Service
 	Extensions  *extensions.Registry
 	Live        *live.Service
@@ -329,6 +334,13 @@ func (d *deps) build(ctx context.Context) error {
 	poolsSvc.SetSetting = func(ctx context.Context, userID, key string, value any) error {
 		return settingsSvc.SetUserSetting(ctx, userID, key, value)
 	}
+	poolsSvc.AccountShareable = func(definitionID string) bool {
+		def, ok := registry.Get(definitionID)
+		if !ok {
+			return true
+		}
+		return servicereg.CategoryPoolShareable(string(def.Category))
+	}
 	d.transports["relay:"] = poolsSvc.RelayTransport
 	d.Pools = poolsSvc
 
@@ -473,6 +485,32 @@ func (d *deps) build(ctx context.Context) error {
 	}
 	registry.Register(pdaSvc.ProviderDefinition(), pdaSvc.AdapterFactory())
 	d.PDAVoice = pdaSvc
+
+	// ---- sandboxes: routed cloud sandboxes over HTTP and MCP --------------
+	sandboxSvc := sandbox.New(sandbox.Options{
+		DB:         d.db,
+		Log:        d.log,
+		Now:        d.now,
+		Accounts:   sandboxAccounts{accounts: accounts, registry: registry},
+		Settings:   sandboxSettings{svc: settingsSvc},
+		Budget:     sandboxBudget{svc: d.Budget},
+		Usage:      sandboxUsage{svc: usageSvc},
+		KeyAuth:    mediaKeyAuth{gateway: gatewaySvc},
+		ConsumeRPM: keys.ConsumeRPM,
+		KeyName:    sandboxKeyName(d.db),
+		Space:      sandboxSpace,
+		Require:    requirePermissionFunc(),
+	})
+	d.Sandbox = sandboxSvc
+
+	// ---- shared /v1/mcp server -------------------------------------------
+	mcpSvc := mcp.New(d.log)
+	mcpSvc.KeyAuth = mediaKeyAuth{gateway: gatewaySvc}
+	mcpSvc.ConsumeRPM = keys.ConsumeRPM
+	mcpSvc.Now = d.now
+	mcpSvc.Register(mcp.ProviderFunc{ProviderName: "mail", Fn: mailSvc.RegisterMCP})
+	mcpSvc.Register(mcp.ProviderFunc{ProviderName: "sandbox", Fn: sandboxSvc.RegisterMCP})
+	d.MCP = mcpSvc
 
 	liveSvc := live.New(live.Options{
 		Routing:         routingSvc,

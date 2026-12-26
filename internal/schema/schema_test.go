@@ -38,10 +38,10 @@ func TestEnsureFreshAndIdempotent(t *testing.T) {
 	if want := len(Steps()); uv != want {
 		t.Fatalf("user_version = %d, want %d", uv, want)
 	}
-	if uv != 56 || BaselineVersion() != 41 {
-		t.Fatalf("baseline version = %d (steps %d), want 41 and 56", BaselineVersion(), uv)
+	if uv != 57 || BaselineVersion() != 41 {
+		t.Fatalf("baseline version = %d (steps %d), want 41 and 57", BaselineVersion(), uv)
 	}
-	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings"} {
+	for _, table := range []string{"users", "user_sessions", "schema_migrations", "settings", "sandboxes", "account_resource_usage"} {
 		var name string
 		err := db.R.QueryRowContext(ctx, `SELECT name FROM sqlite_schema WHERE type='table' AND name=?`, table).Scan(&name)
 		if err != nil {
@@ -84,8 +84,8 @@ func TestEnsureLegacyNodeDatabase(t *testing.T) {
 	if err := legacy.R.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&uv); err != nil {
 		t.Fatal(err)
 	}
-	if uv != 56 {
-		t.Fatalf("user_version = %d after sync, want 56", uv)
+	if uv != 57 {
+		t.Fatalf("user_version = %d after sync, want 57", uv)
 	}
 	if err := Verify(ctx, legacy.R); err != nil {
 		t.Fatalf("Verify after sync: %v", err)

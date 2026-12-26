@@ -6,6 +6,7 @@ import (
 
 	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorouter/internal/routing"
+	"github.com/NeoLabs-Systems/neorouter/internal/services"
 	"github.com/NeoLabs-Systems/neorouter/internal/usage"
 )
 
@@ -82,25 +83,9 @@ func (r *Reporter) Attempt(entry *routing.Entry, kind routing.Kind) {
 }
 
 // requestKind is what a request asked for: the dialect of a chat request,
-// otherwise its capability.
+// otherwise its capability from the shared service registry.
 func requestKind(capability, format string) string {
-	switch capability {
-	case "", "chat":
-		switch format {
-		case "anthropic_messages":
-			return "messages"
-		case "openai_responses":
-			return "responses"
-		}
-		return "chat"
-	case "embedding":
-		return "embeddings"
-	case "image":
-		return "images"
-	case "speech", "transcription", "moderation", "video", "search", "weather", "live":
-		return capability
-	}
-	return "other"
+	return services.TelemetryKind(capability, format)
 }
 
 // modelChoice is how a request named its model, never the name itself.
