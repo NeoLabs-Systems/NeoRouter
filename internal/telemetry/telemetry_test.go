@@ -254,7 +254,7 @@ func TestReporterOnlySendsDeclaredValues(t *testing.T) {
 	num := func(v int64) *int64 { return &v }
 	capabilities := []string{"", "chat", "embedding", "image", "speech", "transcription", "moderation", "video", "search", "weather", "live", "rerank"}
 	formats := []string{"openai_chat", "anthropic_messages", "openai_responses", "openai", "pcm", "web_search_tool"}
-	models := []string{"", "auto", "auto:fast", "auto-free", "auto-plan:best", "auto-paid", "pool:team", "groq/llama-3.3-70b", "My Secret Model"}
+	models := []string{"", "auto", "auto:fast", "auto-free", "auto-plan:best", "auto-paid", "auto-pool", "auto-free-pool:fast", "pool:team", "groq/llama-3.3-70b", "My Secret Model"}
 	failures := []usage.Entry{
 		{Status: "success", LatencyMS: num(420), Attempts: 1},
 		{Status: "success", LatencyMS: num(45_000), Attempts: 3, Stream: true, RedactedCount: 2, KeptPrivate: str("sensitive"), CompressionSavedTokens: 10},
@@ -389,6 +389,19 @@ func TestChannel(t *testing.T) {
 	for version, want := range map[string]string{"0.2.2-beta.9": "beta", "1.0.0": "stable", "": "dev", "0.3.0-dev": "dev"} {
 		if got := Channel(version); got != want {
 			t.Fatalf("Channel(%q) = %q, want %q", version, got, want)
+		}
+	}
+}
+
+func TestModelChoiceNamesPoolScopes(t *testing.T) {
+	for model, want := range map[string]string{
+		"auto-free-pool":      "auto_free_pool",
+		"auto-free-pool:fast": "auto_free_pool",
+		"auto-pool":           "auto_pool",
+		"auto-pool:smart":     "auto_pool",
+	} {
+		if got := modelChoice(model); got != want {
+			t.Errorf("modelChoice(%q) = %q, want %q", model, got, want)
 		}
 	}
 }

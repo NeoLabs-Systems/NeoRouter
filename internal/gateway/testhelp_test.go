@@ -221,6 +221,7 @@ func newFixture(t *testing.T, overrides map[string]string) *fixture {
 		Keys:        f.keys,
 		Concurrency: f.concurrency,
 		Adapters:    f,
+		IsPeerEntry: func(entry *routing.Entry) bool { return entry.DefinitionID == "neorouter_peer" },
 		SearchWeb: func(ctx context.Context, call SearchCall) (*providers.SearchResult, error) {
 			if f.search == nil {
 				return nil, httpserver.New(http.StatusServiceUnavailable, "NO_MODEL_AVAILABLE", "No search engine answered.")

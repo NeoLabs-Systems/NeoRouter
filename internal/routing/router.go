@@ -294,8 +294,8 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 	}
 	plan.Group, plan.Alias = group, alias
 	profileRef := ""
-	if group != nil && group.Profile != nil {
-		profileRef = *group.Profile
+	if group != nil {
+		profileRef = groupProfileRef(group)
 	}
 	if profileRef == "" {
 		profileRef = named

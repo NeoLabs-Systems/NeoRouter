@@ -151,6 +151,9 @@ func (s *Service) SaveGroup(userID string, input GroupInput, id *string) (*Group
 		profileID := profile.ID
 		config.Profile = &profileID
 	}
+	if err := s.checkAutoMemberStyles(userID, config); err != nil {
+		return nil, err
+	}
 	var previous *Group
 	if id != nil {
 		for _, group := range all {
@@ -356,7 +359,8 @@ func (s *Service) GroupStatuses(userID string, now time.Time) []*GroupStatus {
 
 // Contains is groups.contains: whether a model is in a group. Membership is a
 // union: an account includes all its models; model patterns can also include
-// models across accounts. Key policy still applies separately.
+// models across accounts; auto tiers include the models they route over. Key
+// policy still applies separately.
 func (s *Service) Contains(group *Group, entry *Entry) bool {
 	if group == nil || entry == nil {
 		return false
@@ -367,11 +371,64 @@ func (s *Service) Contains(group *Group, entry *Entry) bool {
 		}
 	}
 	for _, pattern := range group.Models {
-		if GlobToRegExp(pattern).MatchString(entry.ID) {
+		if member := ParseModel(pattern); isAutoMember(member) {
+			if ScopeAllows(member.Scope, entry) {
+				return true
+			}
+		} else if GlobToRegExp(pattern).MatchString(entry.ID) {
 			return true
 		}
 	}
 	return false
+}
+
+// isAutoMember reports whether a group's model entry names an auto tier rather
+// than models: "auto-<scope>" limits membership to what that tier routes over,
+// plain "auto" includes every model, and either may name a style.
+func isAutoMember(member ParsedModel) bool { return member.Auto && member.Group == "" }
+
+// memberStyle is the routing style an auto member names, "" for none.
+func memberStyle(pattern string) string {
+	member := ParseModel(pattern)
+	if !isAutoMember(member) || member.Profile == "default" {
+		return ""
+	}
+	return member.Profile
+}
+
+// groupProfileRef is the style a group routes with: its own, else the one an
+// auto member names. "" leaves the choice to the request and key.
+func groupProfileRef(group *Group) string {
+	if group.Profile != nil && *group.Profile != "" {
+		return *group.Profile
+	}
+	for _, pattern := range group.Models {
+		if style := memberStyle(pattern); style != "" {
+			return style
+		}
+	}
+	return ""
+}
+
+// checkAutoMemberStyles refuses unknown member styles, and members that
+// disagree when the group sets no style of its own.
+func (s *Service) checkAutoMemberStyles(userID string, group *Group) error {
+	first := ""
+	for _, pattern := range group.Models {
+		style := memberStyle(pattern)
+		if style == "" {
+			continue
+		}
+		profile := s.ResolveProfile(userID, style)
+		if profile == nil {
+			return httpserver.New(400, "UNKNOWN_PROFILE", fmt.Sprintf("Unknown routing profile %q in %q.", style, pattern))
+		}
+		if group.Profile == nil && first != "" && first != profile.ID {
+			return httpserver.New(400, "VALIDATION_ERROR", "Auto members use different routing styles; set the group style explicitly.")
+		}
+		first = profile.ID
+	}
+	return nil
 }
 
 // validateGroupInput is groups.schema.

@@ -564,6 +564,7 @@ class _GroupEditorState extends State<_GroupEditor> {
     title: t.routingGroupPickModels,
     emptyHint: '',
     value: _models,
+    routes: autoTierRoutes(t, inPool: widget.controller.inPool),
     onChanged: (value) => setState(() => _models
       ..clear()
       ..addAll(value)),

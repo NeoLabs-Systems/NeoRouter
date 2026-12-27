@@ -15,9 +15,13 @@ const (
 	kindFree = "free"
 	kindPlan = "plan"
 	kindPaid = "paid"
+	// kindPool is a pool partner's model: free to us, but its own source class
+	// for auto scopes.
+	kindPool = "pool"
 )
 
-// ModelKinds are the kinds an auto variant can be limited to (MODEL_KINDS).
+// ModelKinds are the model kinds a key switches on (MODEL_KINDS). Pooled
+// models are their own source class for auto scopes, governed by pool access.
 var ModelKinds = []string{kindFree, kindPlan, kindPaid}
 
 // Entry is one catalog model as routing sees it. It mirrors a catalog entry;
