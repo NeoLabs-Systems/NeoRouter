@@ -938,7 +938,7 @@ func TestOpenCodeZenResponsesIncompleteToolCallKeepsLength(t *testing.T) {
 		case "/v1/responses":
 			chatSSE(w, []string{
 				`{"type":"response.output_item.added","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"bash"}}`,
-				`{"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{"command":"ls"}"}`,
+				`{"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{\"command\":\"ls\"}"}`,
 				`{"type":"response.incomplete","response":{"usage":{"input_tokens":1,"output_tokens":1}}}`,
 			}, false)
 			return true
@@ -959,6 +959,16 @@ func TestOpenCodeZenResponsesIncompleteToolCallKeepsLength(t *testing.T) {
 	choice, _ := choices[0].(map[string]any)
 	if choice["finish_reason"] != "length" {
 		t.Fatalf("finish_reason = %v, want length for an incomplete tool response", choice["finish_reason"])
+	}
+	message, _ := choice["message"].(map[string]any)
+	calls, _ := message["tool_calls"].([]any)
+	if len(calls) != 1 {
+		t.Fatalf("tool_calls = %v, want one forwarded call", message["tool_calls"])
+	}
+	call, _ := calls[0].(map[string]any)
+	fn, _ := call["function"].(map[string]any)
+	if fn["arguments"] != `{"command":"ls"}` {
+		t.Fatalf("arguments = %v, want the forwarded argument delta", fn["arguments"])
 	}
 }
 

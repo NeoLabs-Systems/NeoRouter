@@ -34,7 +34,7 @@ func (d *dispatcher) tlsClient(hello func(serverName string) *utls.ClientHelloSp
 		ForceAttemptHTTP2:     false,
 		DisableKeepAlives:     true,
 	}
-	return &http.Client{Transport: transport}
+	return &http.Client{Transport: transport, CheckRedirect: noRedirects}
 }
 
 // directTLSClient builds a one-request client for a direct fallback. It reuses
@@ -57,8 +57,12 @@ func (s *Service) directTLSClient(hello func(serverName string) *utls.ClientHell
 		ForceAttemptHTTP2:   false,
 		DisableKeepAlives:   true,
 	}
-	return &http.Client{Transport: transport}
+	return &http.Client{Transport: transport, CheckRedirect: noRedirects}
 }
+
+// noRedirects hands every redirect back to the provider HTTP layer, which
+// re-checks the destination and proxy policy on each hop.
+func noRedirects(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // tlsConfigFor is the uTLS configuration for one server name. Tests replace it
 // to trust a loopback certificate.
