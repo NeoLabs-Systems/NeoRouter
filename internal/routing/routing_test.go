@@ -328,6 +328,15 @@ func TestRoutingEntriesInAKeysAllowedListLimitWhichAutosItMayAskFor(t *testing.T
 	if !f.svc.RouteAllowedByKey("auto-free:smart", key([]string{"auto*"}, "")) {
 		t.Fatalf("auto-free:smart matched auto*")
 	}
+	if !f.svc.RouteAllowedByKey("auto-free-pool:smart", key([]string{"auto-free-pool*"}, "")) {
+		t.Fatalf("auto-free-pool:smart did not match auto-free-pool*")
+	}
+	if f.svc.RouteAllowedByKey("auto-free-pool:smart", key([]string{"auto-free"}, "")) {
+		t.Fatalf("auto-free-pool:smart matched auto-free")
+	}
+	if !f.svc.RouteAllowedByKey("auto-pool", key([]string{"auto-pool"}, "")) {
+		t.Fatalf("auto-pool did not match auto-pool")
+	}
 	if f.svc.RouteAllowedByKey("groq/llama", key([]string{"auto"}, "")) {
 		t.Fatalf("routing only must not allow models named directly")
 	}

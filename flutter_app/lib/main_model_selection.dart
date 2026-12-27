@@ -8,6 +8,16 @@ import 'main_model_picker.dart';
 import 'main_shared.dart';
 import 'main_theme.dart';
 
+/// The limited auto tiers a picker offers (id, label); pooled ones only for
+/// someone in a pool.
+List<(String, String)> autoTierRoutes(AppL10n t, {required bool inPool}) => <(String, String)>[
+  ('auto-free', t.autoFree),
+  if (inPool) ('auto-free-pool', t.autoFreePool),
+  if (inPool) ('auto-pool', t.autoPool),
+  ('auto-plan', t.autoPlan),
+  ('auto-paid', t.autoPaid),
+];
+
 /// A saved set of models and routings ("DeepSeek + Qwen Max") that every
 /// model selector can add in one tap.
 class ModelPreset {

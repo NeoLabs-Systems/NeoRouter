@@ -17,7 +17,7 @@ type PlanContext struct {
 	AccountFailures   map[string]int
 	ModelFailures     map[string]int
 	TokenLimitReached bool
-	OnlyKind          string
+	OnlyScope         string
 	Key               RouterKey
 	Needs             Needs
 	InputTokens       int
@@ -70,7 +70,7 @@ func (p *RoutingPlan) Context() *PlanContext {
 		AccountFailures:   p.AccountFailures,
 		ModelFailures:     p.ModelFailures,
 		TokenLimitReached: p.TokenLimitReached,
-		OnlyKind:          p.parsed.Kind,
+		OnlyScope:         p.parsed.Scope,
 		Key:               p.Key,
 		Needs:             p.Needs,
 		InputTokens:       p.InputTokens,
@@ -168,7 +168,7 @@ func (s *Service) Rejection(entry *Entry, ctx *PlanContext, now time.Time) strin
 	if NeedsCredits(entry) {
 		return "needs_credits"
 	}
-	if ctx.OnlyKind != "" && ModelKind(entry) != ctx.OnlyKind {
+	if !ScopeAllows(ctx.OnlyScope, entry) {
 		return "other_kind"
 	}
 	if ctx.Constraints.Kinds != nil && !(ctx.Constraints.Kinds.get(ModelKind(entry)) > 0) {

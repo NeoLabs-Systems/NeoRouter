@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	neoanalytics "github.com/NeoLabs-Systems/neolabs-go/telemetry"
@@ -111,12 +112,8 @@ func modelChoice(requested string) string {
 		return "fixed"
 	case parsed.Group != "":
 		return "pool"
-	case parsed.Kind == "free":
-		return "auto_free"
-	case parsed.Kind == "plan":
-		return "auto_plan"
-	case parsed.Kind == "paid":
-		return "auto_paid"
+	case parsed.Scope != "":
+		return "auto_" + strings.ReplaceAll(parsed.Scope, "-", "_")
 	case parsed.Profile != "":
 		return "auto_profile"
 	}

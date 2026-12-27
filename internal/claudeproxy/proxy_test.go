@@ -46,6 +46,8 @@ func TestClassifyModel(t *testing.T) {
 		{"auto", TargetNeoRouter},
 		{"auto:fast", TargetNeoRouter},
 		{"auto-free:best", TargetNeoRouter},
+		{"auto-free-pool:fast", TargetNeoRouter},
+		{"auto-pool", TargetNeoRouter},
 		{"pool:coding", TargetNeoRouter},
 		{"qwen-coder", TargetNeoRouter},
 		{"gpt-oss", TargetNeoRouter},
@@ -78,6 +80,8 @@ func TestResolveNeoRouterModel(t *testing.T) {
 	}{
 		{"auto", "auto"},
 		{"auto:fast", "auto:fast"},
+		{"auto-free-pool:fast", "auto-free-pool:fast"},
+		{"auto-pool", "auto-pool"},
 		{"pool:dev", "pool:dev"},
 		{"ollama/qwen-coder", "ollama/qwen-coder"},
 		{"qwen-coder", "ollama/qwen-coder"},
@@ -91,6 +95,28 @@ func TestResolveNeoRouterModel(t *testing.T) {
 		if got := ResolveNeoRouterModel(tc.in, catalog); got != tc.want {
 			t.Errorf("ResolveNeoRouterModel(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestPickerOffersPoolAutoTiers(t *testing.T) {
+	catalog := []CatalogModel{
+		{ID: "auto", Name: "Auto", Auto: true, KeyDefault: true},
+		{ID: "auto-free-pool", Name: "Auto (free and pooled)", Auto: true},
+		{ID: "auto-pool", Name: "Auto (pooled only)", Auto: true},
+		{ID: "auto-free-pool:fast", Name: "Auto (Fast, free and pooled models only)", Auto: true},
+	}
+	options := SelectPickerOptions(Config{}, catalog)
+	got := map[string]bool{}
+	for _, option := range options {
+		got[option.Model] = true
+	}
+	for _, want := range []string{"auto", "auto-free-pool", "auto-pool"} {
+		if !got[want] {
+			t.Errorf("picker missing %q: %+v", want, options)
+		}
+	}
+	if got["auto-free-pool:fast"] {
+		t.Errorf("picker included a combinatorial variant: %+v", options)
 	}
 }
 
