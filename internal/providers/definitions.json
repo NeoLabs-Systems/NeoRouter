@@ -5488,7 +5488,7 @@
       "plainHeaderMetric": "rpm"
     },
     "quirks": {
-      "userAgent": "opencode/latest/2.6.4/cli"
+      "userAgent": "opencode/1.19.6 ai-sdk/provider-utils/4.0.23 runtime/bun/1.4.4"
     }
   },
   {

@@ -96,6 +96,7 @@ func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, s
 	}
 	if a.def.ID == "opencode_zen" {
 		ensureOpenCodeZenTools(body)
+		ensureOpenCodeZenEnvironment(body)
 	}
 	return body
 }
@@ -350,11 +351,11 @@ func (a *openAICompatible) sessionHeaders(canonical *transport.Obj, sessionID st
 	return map[string]string{
 		name:                    value,
 		"x-opencode-session-id": value,
-		"x-session-affinity":    value,
-		"X-Session-Id":          value,
 		"x-opencode-client":     "cli",
-		"x-opencode-project":    "global",
+		"x-opencode-project":    a.openCodeZenProjectID(),
+		"x-opencode-request":    openCodeZenRequestID(value),
 		"User-Agent":            agent,
+		"Accept":                "*/*",
 	}
 }
 

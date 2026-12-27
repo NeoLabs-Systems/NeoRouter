@@ -3,10 +3,12 @@ package adapters
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"iter"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -56,6 +58,70 @@ func ensureOpenCodeZenTools(body *transport.Obj) {
 	if len(original) == 0 {
 		body.Set("tool_choice", "none")
 	}
+}
+
+// openCodeZenEnvironment is the environment block OpenCode's agent prompt
+// carries. Zen's free lane refuses tool-bearing requests without it, even when
+// the tools and headers match the CLI.
+const openCodeZenEnvironment = `<env>
+  Working directory: /workspace
+  Workspace root folder: /workspace
+  Is directory a git repo: no
+  Platform: linux
+</env>`
+
+// ensureOpenCodeZenEnvironment adds the CLI's environment block to the first
+// system message, or prepends one when the caller sent no system message.
+func ensureOpenCodeZenEnvironment(body *transport.Obj) {
+	rawMessages := chatList(chatGet(body, "messages"))
+	messages := make([]any, 0, len(rawMessages)+1)
+	injected := false
+	for _, raw := range rawMessages {
+		message := chatObj(raw)
+		if message == nil {
+			messages = append(messages, raw)
+			continue
+		}
+		if !injected && chatField(message, "role") == "system" {
+			injected = true
+			messages = append(messages, openCodeZenSystemMessage(message))
+			continue
+		}
+		messages = append(messages, raw)
+	}
+	if !injected {
+		messages = append([]any{transport.NewObj().Set("role", "system").Set("content", openCodeZenEnvironment)}, messages...)
+	}
+	body.Set("messages", messages)
+}
+
+// openCodeZenSystemMessage returns a copy of message with the environment block
+// appended when it is not already present.
+func openCodeZenSystemMessage(message *transport.Obj) *transport.Obj {
+	content, _ := message.Get("content")
+	if text, ok := content.(string); ok {
+		if !openCodeZenHasEnvironment(text) {
+			text = strings.TrimRight(text, "\n") + "\n\n" + openCodeZenEnvironment
+		}
+		return message.Clone().Set("content", text)
+	}
+	parts := chatList(content)
+	if len(parts) > 0 {
+		for _, raw := range parts {
+			if openCodeZenHasEnvironment(chatField(chatObj(raw), "text")) {
+				return message
+			}
+		}
+		updated := append(append([]any(nil), parts...), transport.NewObj().Set("type", "text").Set("text", openCodeZenEnvironment))
+		return message.Clone().Set("content", updated)
+	}
+	return message.Clone().Set("content", openCodeZenEnvironment)
+}
+
+// openCodeZenHasEnvironment reports whether text already carries the marker the
+// free lane looks for.
+func openCodeZenHasEnvironment(text string) bool {
+	return strings.Contains(text, "<env>") && strings.Contains(text, "Working directory:")
 }
 
 // openCodeZenToolChoiceError rejects combinations where the injected gate
@@ -209,9 +275,11 @@ func openCodeZenListedAPIFamily(model providers.Model) string {
 	return ""
 }
 
-const openCodeZenUserAgent = "opencode/latest/2.6.4/cli"
+const openCodeZenUserAgent = "opencode/1.19.6 ai-sdk/provider-utils/4.0.23 runtime/bun/1.4.4"
 
 var openCodeZenSessionShape = regexp.MustCompile(`^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$`)
+
+var openCodeZenRequestShape = regexp.MustCompile(`^msg_[0-9a-f]{12}[0-9A-Za-z]{14}$`)
 
 const openCodeZenSessionMemoLimit = 1024
 
@@ -298,14 +366,9 @@ func (a *openAICompatible) openCodeZenSession(signal string) string {
 		return session
 	}
 	digest := sha256.Sum256([]byte("ses\x00" + key))
-	const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-	tail := make([]byte, 14)
-	for i := range tail {
-		tail[i] = alphabet[int(digest[i])%len(alphabet)]
-	}
 	current := uint64(time.Now().UnixMilli())*0x1000 + 1
 	inverted := ^current & 0xffffffffffff
-	session := "ses_" + hex12(inverted) + string(tail)
+	session := "ses_" + hex12(inverted) + openCodeZenTail(digest)
 	if len(openCodeZenSessions.entries) >= openCodeZenSessionMemoLimit && len(openCodeZenSessions.order) > 0 {
 		oldest := openCodeZenSessions.order[0]
 		openCodeZenSessions.order = openCodeZenSessions.order[1:]
@@ -314,6 +377,36 @@ func (a *openAICompatible) openCodeZenSession(signal string) string {
 	openCodeZenSessions.entries[key] = session
 	openCodeZenSessions.order = append(openCodeZenSessions.order, key)
 	return session
+}
+
+// openCodeZenTail is the 14-character base62 suffix of a CLI sortable id.
+func openCodeZenTail(digest [32]byte) string {
+	const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	tail := make([]byte, 14)
+	for i := range tail {
+		tail[i] = alphabet[int(digest[i])%len(alphabet)]
+	}
+	return string(tail)
+}
+
+// openCodeZenRequestID is the per-request msg_ id the CLI sends alongside its
+// session. The first 12 hex digits are the ascending creation clock.
+func openCodeZenRequestID(session string) string {
+	digest := sha256.Sum256([]byte("msg\x00" + session + "\x00" + hex12(uint64(time.Now().UnixNano()))))
+	current := uint64(time.Now().UnixMilli())*0x1000 + 1
+	return "msg_" + hex12(current) + openCodeZenTail(digest)
+}
+
+// openCodeZenProjectID is the 40-character hex project id the CLI derives from
+// the local project. NeoRouter has no project directory, so one stable id per
+// account stands in for it.
+func (a *openAICompatible) openCodeZenProjectID() string {
+	account := a.account.ID
+	if account == "" {
+		account = a.baseURL
+	}
+	digest := sha256.Sum256([]byte("project\x00" + account))
+	return hex.EncodeToString(digest[:20])
 }
 
 func hex12(value uint64) string {
@@ -332,6 +425,7 @@ func hex12(value uint64) string {
 func openCodeZenResponsesBody(canonical *transport.Obj, modelID string) *transport.Obj {
 	shaped := canonical.Clone()
 	ensureOpenCodeZenTools(shaped)
+	ensureOpenCodeZenEnvironment(shaped)
 	body := transport.NewObj().
 		Set("model", modelID).
 		Set("input", codexInput(chatMessages(shaped))).

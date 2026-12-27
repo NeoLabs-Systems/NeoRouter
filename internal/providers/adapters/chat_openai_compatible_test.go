@@ -606,6 +606,17 @@ func TestOpenCodeZenListsOnlyFreeChatModelsOnSupportedAPIs(t *testing.T) {
 	}
 }
 
+func TestOpenCodeZenRequestsUseBunClientHello(t *testing.T) {
+	zen := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{}.deps())
+	if zen.prepare(providers.Request{}, 0).TLSClientHello == nil {
+		t.Fatal("opencode_zen requests do not carry the Bun ClientHello")
+	}
+	other := newOpenAICompatible(chatDefinition(t, "custom_openai"), chatDeps{}.deps())
+	if other.prepare(providers.Request{}, 0).TLSClientHello != nil {
+		t.Fatal("an unrelated provider picked up the Zen ClientHello")
+	}
+}
+
 func TestOpenCodeZenPlainChatUsesTheFreeLaneShape(t *testing.T) {
 	upstream := openAIFake(t)
 	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
@@ -643,8 +654,11 @@ func TestOpenCodeZenPlainChatUsesTheFreeLaneShape(t *testing.T) {
 	if got := sent.headers.Get("Authorization"); got != "Bearer public" {
 		t.Errorf("authorization = %q", got)
 	}
-	if got := sent.headers.Get("User-Agent"); !strings.HasPrefix(got, "opencode/") {
-		t.Errorf("user agent = %q", got)
+	if got := sent.headers.Get("User-Agent"); got != openCodeZenUserAgent {
+		t.Errorf("user agent = %q, want %q", got, openCodeZenUserAgent)
+	}
+	if got := sent.headers.Get("Accept"); got != "*/*" {
+		t.Errorf("Accept = %q, want */*", got)
 	}
 	session := sent.headers.Get("x-opencode-session")
 	if !openCodeZenSessionShape.MatchString(session) {
@@ -665,19 +679,33 @@ func TestOpenCodeZenPlainChatUsesTheFreeLaneShape(t *testing.T) {
 	if diff > 5000 && clockBits-diff > 5000 {
 		t.Errorf("session timestamp = %d, want the current clock modulo 2^36 ms (now %d)", timestamp, now)
 	}
-	for _, name := range []string{"x-opencode-session-id", "x-session-affinity", "X-Session-Id"} {
-		if got := sent.headers.Get(name); got != session {
-			t.Errorf("%s = %q, want %q", name, got, session)
+	if got := sent.headers.Get("x-opencode-session-id"); got != session {
+		t.Errorf("x-opencode-session-id = %q, want %q", got, session)
+	}
+	for _, name := range []string{"x-session-affinity", "X-Session-Id"} {
+		if got := sent.headers.Get(name); got != "" {
+			t.Errorf("%s = %q, want no non-CLI affinity header", name, got)
 		}
 	}
 	if got := sent.headers.Get("x-opencode-client"); got != "cli" {
 		t.Errorf("client header = %q", got)
 	}
-	if got := sent.headers.Get("x-opencode-project"); got != "global" {
-		t.Errorf("project header = %q", got)
+	if got := sent.headers.Get("x-opencode-project"); len(got) != 40 || strings.Trim(got, "0123456789abcdef") != "" {
+		t.Errorf("project header = %q, want a 40-character hex id", got)
 	}
-	if got := sent.headers.Get("x-opencode-request"); got != "" {
-		t.Errorf("legacy request header must not be sent, got %q", got)
+	if got := sent.headers.Get("x-opencode-request"); !openCodeZenRequestShape.MatchString(got) {
+		t.Errorf("request header = %q, want the canonical msg shape", got)
+	}
+	messages, _ := sent.body["messages"].([]any)
+	if len(messages) != 2 {
+		t.Fatalf("messages = %v, want the injected system message and the caller's message", sent.body["messages"])
+	}
+	system, _ := messages[0].(map[string]any)
+	if system["role"] != "system" {
+		t.Errorf("first message role = %v, want system", system["role"])
+	}
+	if content, _ := system["content"].(string); !strings.Contains(content, "<env>") || !strings.Contains(content, "Working directory:") {
+		t.Errorf("system prompt lacks the CLI environment block: %q", content)
 	}
 
 	completion := decodedChatResult(t, result.Body)
@@ -693,6 +721,40 @@ func TestOpenCodeZenPlainChatUsesTheFreeLaneShape(t *testing.T) {
 	usage, _ := completion["usage"].(map[string]any)
 	if usage["total_tokens"] != float64(18) {
 		t.Errorf("usage = %v", completion["usage"])
+	}
+}
+
+func TestOpenCodeZenAppendsEnvironmentToCallerSystemPrompt(t *testing.T) {
+	upstream := openAIFake(t)
+	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
+	body := `{"messages":[{"role":"system","content":"be brief"},{"role":"user","content":"hi"}]}`
+	if _, err := adapter.Chat(context.Background(), chatRequest(t, body), providers.Call{ModelID: "big-pickle"}); err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	sent := upstream.last(t)
+	messages, _ := sent.body["messages"].([]any)
+	if len(messages) != 2 {
+		t.Fatalf("messages = %v, want the caller's system and user messages", sent.body["messages"])
+	}
+	system, _ := messages[0].(map[string]any)
+	content, _ := system["content"].(string)
+	if !strings.HasPrefix(content, "be brief") || !strings.Contains(content, "<env>") || !strings.Contains(content, "Working directory:") {
+		t.Errorf("system prompt = %q, want the caller's prompt plus the environment block", content)
+	}
+	if strings.Count(content, "<env>") != 1 {
+		t.Errorf("environment block was duplicated: %q", content)
+	}
+
+	already := `{"messages":[{"role":"system","content":"be brief\n\n<env>\n  Working directory: /caller\n</env>"},{"role":"user","content":"hi"}]}`
+	if _, err := adapter.Chat(context.Background(), chatRequest(t, already), providers.Call{ModelID: "big-pickle"}); err != nil {
+		t.Fatalf("chat with existing env: %v", err)
+	}
+	sent = upstream.last(t)
+	messages, _ = sent.body["messages"].([]any)
+	system, _ = messages[0].(map[string]any)
+	content, _ = system["content"].(string)
+	if strings.Count(content, "<env>") != 1 || !strings.Contains(content, "Working directory: /caller") {
+		t.Errorf("existing environment block was changed: %q", content)
 	}
 }
 
@@ -747,6 +809,11 @@ func TestOpenCodeZenResponsesModelUsesTheResponsesEndpoint(t *testing.T) {
 	first, _ := input[0].(map[string]any)
 	if first["role"] != "developer" {
 		t.Errorf("system role became %v", first["role"])
+	}
+	parts, _ := first["content"].([]any)
+	part, _ := parts[0].(map[string]any)
+	if content, _ := part["text"].(string); !strings.Contains(content, "<env>") || !strings.Contains(content, "Working directory:") {
+		t.Errorf("Responses system prompt lacks the CLI environment block: %q", content)
 	}
 	if chatPath(t, sent.body, "reasoning", "effort") != "low" {
 		t.Errorf("reasoning = %v", sent.body["reasoning"])

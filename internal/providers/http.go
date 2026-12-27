@@ -3,15 +3,20 @@ package providers
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
 	"github.com/NeoLabs-Systems/neorouter/internal/config"
+	utls "github.com/refraction-networking/utls"
 )
 
 // Proxy is the SOCKS outbound pool: a configured deployment sends public
@@ -116,6 +121,9 @@ func manualRedirects(client *http.Client) *http.Client {
 	return &copied
 }
 
+// TLSClientHelloFunc builds the TLS ClientHello for one HTTPS server name.
+type TLSClientHelloFunc func(serverName string) *utls.ClientHelloSpec
+
 // Request is one upstream call.
 type Request struct {
 	Method  string
@@ -134,6 +142,9 @@ type Request struct {
 	// PublicOnly refuses local and private destinations, on every redirect hop:
 	// set it for accounts the instance admin did not create.
 	PublicOnly bool
+	// TLSClientHello replaces Go's TLS ClientHello on HTTPS calls, for providers
+	// that gate on the client's TLS fingerprint.
+	TLSClientHello TLSClientHelloFunc
 	// Owner is the person the call is made for.
 	Owner string
 }
@@ -264,7 +275,7 @@ func (c *Client) send(ctx context.Context, rawURL string, prepared *http.Request
 		return transport(ctx, rawURL, prepared, TransportInfo{Owner: req.Owner})
 	}
 	proxyEnabled := c.proxy != nil && c.proxy.Enabled()
-	if !req.PublicOnly && !proxyEnabled {
+	if req.TLSClientHello == nil && !req.PublicOnly && !proxyEnabled {
 		return c.direct.Do(prepared)
 	}
 	current := prepared
@@ -281,6 +292,11 @@ func (c *Client) send(ctx context.Context, rawURL string, prepared *http.Request
 		var response *http.Response
 		var err error
 		switch {
+		case req.TLSClientHello != nil && current.URL.Scheme == "https":
+			// The shared proxy pool uses Go's TLS stack, which cannot carry the
+			// required ClientHello, so fingerprint-bound calls dial directly under
+			// the same public-only guard.
+			response, err = c.tlsDo(ctx, current, req)
 		case proxyEnabled && !private:
 			response, err = c.proxy.Do(current)
 		case req.PublicOnly:
@@ -317,6 +333,78 @@ func (c *Client) send(ctx context.Context, rawURL string, prepared *http.Request
 		}
 		current = redirected
 	}
+}
+
+// tlsDo performs one HTTPS hop with the caller's ClientHello. The transport is
+// per call and closes its connection after the response, so a streamed body
+// stays readable without leaving idle connections behind.
+func (c *Client) tlsDo(ctx context.Context, prepared *http.Request, req Request) (*http.Response, error) {
+	transport := &http.Transport{
+		Proxy:               nil,
+		TLSHandshakeTimeout: 10 * time.Second,
+		ForceAttemptHTTP2:   false,
+		DisableKeepAlives:   true,
+		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			addresses, err := c.resolveHost(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			var lastErr error
+			for _, address := range addresses {
+				if req.PublicOnly && checkPrivate(address.Unmap()) {
+					lastErr = ssrf.ErrBlocked
+					continue
+				}
+				conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, net.JoinHostPort(address.String(), port))
+				if err != nil {
+					lastErr = err
+					continue
+				}
+				uconn := utls.UClient(conn, &utls.Config{ServerName: host, MinVersion: tls.VersionTLS12}, utls.HelloCustom)
+				if err := uconn.ApplyPreset(req.TLSClientHello(host)); err != nil {
+					conn.Close()
+					return nil, err
+				}
+				if err := uconn.HandshakeContext(ctx); err != nil {
+					conn.Close()
+					return nil, err
+				}
+				return uconn, nil
+			}
+			if lastErr == nil {
+				lastErr = fmt.Errorf("no addresses for %s", host)
+			}
+			return nil, lastErr
+		},
+	}
+	client := &http.Client{
+		Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	response, err := client.Do(prepared)
+	if err != nil {
+		transport.CloseIdleConnections()
+		return nil, err
+	}
+	return response, nil
+}
+
+// resolveHost resolves one host for the TLS dialer, accepting an IP literal.
+func (c *Client) resolveHost(ctx context.Context, host string) ([]netip.Addr, error) {
+	if address, err := netip.ParseAddr(host); err == nil {
+		return []netip.Addr{address}, nil
+	}
+	resolve := c.resolve
+	if resolve == nil {
+		resolve = lookupHost
+	}
+	return resolve(ctx, host)
 }
 
 // privateRefusal is the answer to a public-only call that points inwards.
