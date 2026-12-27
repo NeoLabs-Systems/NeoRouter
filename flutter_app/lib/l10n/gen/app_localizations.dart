@@ -5815,6 +5815,12 @@ abstract class AppL10n {
   /// **'Auto (key default)'**
   String get autoKeyDefault;
 
+  /// No description provided for @autoFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (free only)'**
+  String get autoFree;
+
   /// No description provided for @autoFreePool.
   ///
   /// In en, this message translates to:
@@ -5826,6 +5832,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Auto (pooled only)'**
   String get autoPool;
+
+  /// No description provided for @autoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (plan only)'**
+  String get autoPlan;
+
+  /// No description provided for @autoPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (paid only)'**
+  String get autoPaid;
 
   /// No description provided for @presetBalancedDefault.
   ///
@@ -10768,7 +10786,7 @@ abstract class AppL10n {
   /// No description provided for @routingGroupModelsHint.
   ///
   /// In en, this message translates to:
-  /// **'Single models from any account. A pattern with * takes several, e.g. groq/*.'**
+  /// **'Single models from any account, or auto tiers such as auto-free or auto-free-pool. A pattern with * takes several, e.g. groq/*.'**
   String get routingGroupModelsHint;
 
   /// No description provided for @routingGroupPickModels.

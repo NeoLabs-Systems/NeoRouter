@@ -3318,10 +3318,19 @@ class AppL10nEn extends AppL10n {
   String get autoKeyDefault => 'Auto (key default)';
 
   @override
+  String get autoFree => 'Auto (free only)';
+
+  @override
   String get autoFreePool => 'Auto (free and pooled)';
 
   @override
   String get autoPool => 'Auto (pooled only)';
+
+  @override
+  String get autoPlan => 'Auto (plan only)';
+
+  @override
+  String get autoPaid => 'Auto (paid only)';
 
   @override
   String get presetBalancedDefault => 'Balanced (default)';
@@ -6174,7 +6183,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get routingGroupModelsHint =>
-      'Single models from any account. A pattern with * takes several, e.g. groq/*.';
+      'Single models from any account, or auto tiers such as auto-free or auto-free-pool. A pattern with * takes several, e.g. groq/*.';
 
   @override
   String get routingGroupPickModels => 'Choose models';

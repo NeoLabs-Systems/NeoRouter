@@ -19,9 +19,20 @@ and the request is not kept private. `auto-free` stays on your own free models;
 ## Routing groups
 
 Create a named group on **Routing → Routing groups**. Select accounts (all their
-models) and/or model patterns (matched against `provider-slug/model-id`). Members
-are combined as a union. A group can set a routing style, minimum intelligence and
-a fallback group. Names are stable routing identifiers; fallback cycles are rejected.
+models), model patterns (matched against `provider-slug/model-id`), and/or auto
+tiers. Members are combined as a union. A group can set a routing style, minimum
+intelligence and a fallback group. Names are stable routing identifiers; fallback
+cycles are rejected.
+
+Auto tiers as members select the models they route over: `auto-free` (your free
+models), `auto-plan` (models a subscription covers), `auto-paid` (paid models),
+`auto-pool` (pooled models) and `auto-free-pool` (your free and pooled models).
+The colon aliases `auto:free`, `auto:plan`, `auto:paid`, `auto:pool` and
+`auto:free-pool` work too. `auto` and `auto:<style>` include all models; when the
+group has no explicit style, an auto member's style sets it. Conflicting auto
+styles are rejected, as is an unknown style. Pooled tiers still require the key
+to allow the pool and the request is not kept private.
+
 These groups are independent of the shared-capacity pools between users:
 `pool:<group-name>` selects a routing group, while `auto-pool` and
 `auto-free-pool` are auto tiers over pooled models.

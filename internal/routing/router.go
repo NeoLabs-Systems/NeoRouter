@@ -284,6 +284,9 @@ func (s *Service) NewPlan(opts PlanOptions) (*RoutingPlan, error) {
 	if profileRef == "" {
 		profileRef = named
 	}
+	if profileRef == "" && group != nil {
+		profileRef = groupAutoProfileRef(group.Models)
+	}
 	if profileRef == "" {
 		profileRef = opts.Key.Profile
 	}

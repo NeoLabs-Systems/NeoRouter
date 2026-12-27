@@ -142,6 +142,26 @@ func (s *Service) SaveGroup(userID string, input GroupInput, id *string) (*Group
 		profileID := profile.ID
 		config.Profile = &profileID
 	}
+	autoProfile := ""
+	for _, pattern := range config.Models {
+		_, memberProfile, ok := groupAutoMember(pattern)
+		if !ok || memberProfile == "" {
+			continue
+		}
+		profile := s.ResolveProfile(userID, memberProfile)
+		if profile == nil {
+			return nil, httpserver.New(400, "UNKNOWN_PROFILE", fmt.Sprintf("Unknown routing profile %q in %q.", memberProfile, pattern))
+		}
+		if config.Profile == nil {
+			if autoProfile != "" && autoProfile != profile.ID {
+				return nil, httpserver.New(400, "VALIDATION_ERROR", "Auto members use different routing styles; set the group style explicitly.")
+			}
+			autoProfile = profile.ID
+		}
+	}
+	if config.Profile == nil && autoProfile != "" {
+		config.Profile = &autoProfile
+	}
 	var previous *Group
 	if id != nil {
 		for _, group := range all {
@@ -344,7 +364,8 @@ func (s *Service) GroupStatuses(userID string, now time.Time) []*GroupStatus {
 
 // Contains is groups.contains: whether a model is in a group. Membership is a
 // union: an account includes all its models; model patterns can also include
-// models across accounts. Key policy still applies separately.
+// models across accounts; auto tiers include the models they route over. Key
+// policy still applies separately.
 func (s *Service) Contains(group *Group, entry *Entry) bool {
 	if group == nil || entry == nil {
 		return false
@@ -355,11 +376,52 @@ func (s *Service) Contains(group *Group, entry *Entry) bool {
 		}
 	}
 	for _, pattern := range group.Models {
+		if scope, _, ok := groupAutoMember(pattern); ok {
+			if scope == "" || ScopeAllows(scope, entry) {
+				return true
+			}
+			continue
+		}
 		if GlobToRegExp(pattern).MatchString(entry.ID) {
 			return true
 		}
 	}
 	return false
+}
+
+// groupAutoMember reports the auto scope and style a group model entry names.
+// "auto-free", "auto-free-pool", "auto-pool", "auto-plan", "auto-paid" and
+// their colon forms restrict membership; "auto" and "auto:<style>" include
+// every model and may set the group's style.
+func groupAutoMember(pattern string) (scope, profile string, ok bool) {
+	parsed := ParseModel(pattern)
+	if !parsed.Auto || parsed.Group != "" {
+		return "", "", false
+	}
+	scope = parsed.Kind
+	profile = parsed.Profile
+	if scope == "" && profile != "" {
+		switch strings.ToLower(profile) {
+		case kindFree, kindPlan, kindPaid, kindPool, scopeFreePool:
+			scope = strings.ToLower(profile)
+			profile = ""
+		}
+	}
+	if profile == "default" {
+		profile = ""
+	}
+	return scope, profile, true
+}
+
+// groupAutoProfileRef returns the routing style an auto member names, "" when
+// none does. The first one wins for groups saved before styles were derived.
+func groupAutoProfileRef(models []string) string {
+	for _, pattern := range models {
+		if _, profile, ok := groupAutoMember(pattern); ok && profile != "" {
+			return profile
+		}
+	}
+	return ""
 }
 
 // validateGroupInput is groups.schema.

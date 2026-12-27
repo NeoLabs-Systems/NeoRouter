@@ -217,6 +217,10 @@ func (p *RoutingPlan) setGroup(group *Group) {
 		if resolved := p.svc.ResolveProfile(p.UserID, *group.Profile); resolved != nil {
 			p.Profile = resolved
 		}
+	} else if ref := groupAutoProfileRef(group.Models); ref != "" {
+		if resolved := p.svc.ResolveProfile(p.UserID, ref); resolved != nil {
+			p.Profile = resolved
+		}
 	}
 	p.Weights = AdaptWeights(p.Profile.Weights, p.Complexity, p.Profile.Constraints.Adaptive)
 	if p.pacing != nil && p.pacing.CostShift != 1 {
@@ -265,6 +269,10 @@ func (p *RoutingPlan) queueContexts() []*PlanContext {
 		profile := p.InitialProfile
 		if group.Profile != nil {
 			if resolved := p.svc.ResolveProfile(p.UserID, *group.Profile); resolved != nil {
+				profile = resolved
+			}
+		} else if ref := groupAutoProfileRef(group.Models); ref != "" {
+			if resolved := p.svc.ResolveProfile(p.UserID, ref); resolved != nil {
 				profile = resolved
 			}
 		}

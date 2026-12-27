@@ -3344,10 +3344,19 @@ class AppL10nDe extends AppL10n {
   String get autoKeyDefault => 'Auto (Standard des Keys)';
 
   @override
+  String get autoFree => 'Auto (nur Gratis)';
+
+  @override
   String get autoFreePool => 'Auto (Gratis und Pool)';
 
   @override
   String get autoPool => 'Auto (nur Pool)';
+
+  @override
+  String get autoPlan => 'Auto (nur Plan)';
+
+  @override
+  String get autoPaid => 'Auto (nur Bezahlt)';
 
   @override
   String get presetBalancedDefault => 'Ausgewogen (Standard)';
@@ -6220,7 +6229,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get routingGroupModelsHint =>
-      'Einzelne Modelle aus beliebigen Konten. Ein Muster mit * nimmt mehrere, z. B. groq/*.';
+      'Einzelne Modelle aus beliebigen Konten oder Auto-Stufen wie auto-free oder auto-free-pool. Ein Muster mit * nimmt mehrere, z. B. groq/*.';
 
   @override
   String get routingGroupPickModels => 'Modelle wählen';

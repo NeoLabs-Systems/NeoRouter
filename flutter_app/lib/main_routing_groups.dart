@@ -557,11 +557,20 @@ class _GroupEditorState extends State<_GroupEditor> {
     );
   }
 
+  List<(String, String)> _autoRoutes(AppL10n t) => <(String, String)>[
+    ('auto-free', t.autoFree),
+    if (widget.controller.inPool) ('auto-free-pool', t.autoFreePool),
+    if (widget.controller.inPool) ('auto-pool', t.autoPool),
+    ('auto-plan', t.autoPlan),
+    ('auto-paid', t.autoPaid),
+  ];
+
   Widget _modelList(AppL10n t) => ModelSelectionField(
     controller: widget.controller,
     title: t.routingGroupPickModels,
     emptyHint: '',
     value: _models,
+    routes: _autoRoutes(t),
     onChanged: (value) => setState(() => _models
       ..clear()
       ..addAll(value)),
