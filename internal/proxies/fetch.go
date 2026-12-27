@@ -10,12 +10,18 @@ import (
 	"math/rand"
 	"net/http"
 	"time"
+
+	utls "github.com/refraction-networking/utls"
 )
 
 // Fetch sends req through the rotation, or directly when the policy is off or no
 // healthy proxy is left and the policy allows a direct fallback. The caller owns
 // the returned response and must close its body, which releases the lease.
 func (s *Service) Fetch(ctx context.Context, req *http.Request) (*http.Response, error) {
+	return s.fetch(ctx, req, nil)
+}
+
+func (s *Service) fetch(ctx context.Context, req *http.Request, hello func(serverName string) *utls.ClientHelloSpec) (*http.Response, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -24,6 +30,9 @@ func (s *Service) Fetch(ctx context.Context, req *http.Request) (*http.Response,
 		return nil, err
 	}
 	if !policy.Enabled {
+		if hello != nil {
+			return s.directTLSClient(hello).Do(req)
+		}
 		return s.Direct.Do(req)
 	}
 	rows, err := s.enabledRows(ctx)
@@ -69,7 +78,11 @@ func (s *Service) Fetch(ctx context.Context, req *http.Request) (*http.Response,
 				return
 			}
 			consumed = true
-			resp, err := dispatcher.client.Do(outbound)
+			client := dispatcher.client
+			if hello != nil {
+				client = dispatcher.tlsClient(hello)
+			}
+			resp, err := client.Do(outbound)
 			if err != nil {
 				if ctxErr := ctx.Err(); ctxErr != nil {
 					attemptErr = ctxErr
@@ -103,6 +116,9 @@ func (s *Service) Fetch(ctx context.Context, req *http.Request) (*http.Response,
 			if outbound == nil {
 				return nil, ErrTransportFailed
 			}
+		}
+		if hello != nil {
+			return s.directTLSClient(hello).Do(outbound)
 		}
 		return s.Direct.Do(outbound)
 	}

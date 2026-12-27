@@ -208,6 +208,7 @@ func responsesChunks(body io.Reader, modelID string, failureOf func(*transport.O
 		calls := map[string]int{}
 		started := false
 		sawTools := false
+		terminal := false
 		var usage *transport.Obj
 		var finish any = "stop"
 		chunk := func(delta *transport.Obj, finishReason any) *transport.Obj {
@@ -268,6 +269,7 @@ func responsesChunks(body io.Reader, modelID string, failureOf func(*transport.O
 					}
 				}
 			case "response.completed", "response.incomplete":
+				terminal = true
 				if raw := chatObj(chatGet(chatObj(chatGet(payload, "response")), "usage")); raw != nil {
 					usage = chatNormalizeUsage(raw)
 				}
@@ -279,8 +281,12 @@ func responsesChunks(body io.Reader, modelID string, failureOf func(*transport.O
 				return
 			}
 		}
+		if !terminal {
+			yield(nil, providers.NewError(providers.KindNetwork, "The provider closed the stream before finishing.", providers.ErrorOptions{}))
+			return
+		}
 		finalFinish := finish
-		if sawTools {
+		if sawTools && finalFinish != "length" {
 			finalFinish = "tool_calls"
 		}
 		if !yield(chatEmit(chunk(transport.NewObj(), finalFinish))) {

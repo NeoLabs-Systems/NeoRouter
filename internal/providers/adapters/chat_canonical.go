@@ -410,6 +410,9 @@ func (s *chatStreamAccumulator) message() *transport.Obj {
 	return message
 }
 
+// finished reports whether the stream named a finish reason.
+func (s *chatStreamAccumulator) finished() bool { return s.finish != nil }
+
 // finishReason is the completion's finish reason, "stop" when the stream named
 // none.
 func (s *chatStreamAccumulator) finishReason() string {

@@ -133,6 +133,23 @@ func TestRequestSpecificBadRequestsDoNotCooldownOrPenalize(t *testing.T) {
 	if row.CooldownUntil == 0 || row.CooldownReason == nil || *row.CooldownReason != "incompatible" {
 		t.Fatalf("repeated general bad requests did not cool the model: %+v", row)
 	}
+
+	mixed := f.entry("m3", "a")
+	f.svc.OnFailure(mixed, Failure{Kind: KindBadRequest, Message: "unsupported tool choice", RequestSpecific: true}, FailureOptions{Now: now})
+	f.svc.OnFailure(mixed, Failure{Kind: KindBadRequest, Message: "unsupported input"}, FailureOptions{Now: now})
+	row = f.svc.stats.snapshot(mixed.Ref, now)
+	if row.CooldownUntil != 0 {
+		t.Fatalf("a request-specific refusal seeded a cooldown: %+v", row)
+	}
+
+	history := f.entry("m4", "a")
+	f.svc.OnFailure(history, Failure{Kind: KindBadRequest, Message: "unsupported input"}, FailureOptions{Now: now})
+	f.svc.OnFailure(history, Failure{Kind: KindBadRequest, Message: "unsupported tool choice", RequestSpecific: true}, FailureOptions{Now: now})
+	f.svc.OnFailure(history, Failure{Kind: KindBadRequest, Message: "unsupported input"}, FailureOptions{Now: now})
+	row = f.svc.stats.snapshot(history.Ref, now)
+	if row.CooldownUntil == 0 || row.CooldownReason == nil || *row.CooldownReason != "incompatible" {
+		t.Fatalf("a request-specific refusal hid the general bad-request history: %+v", row)
+	}
 }
 
 func TestPenaltiesDecayOverTime(t *testing.T) {

@@ -107,9 +107,9 @@ func (a *openAICompatible) Validate(ctx context.Context) (providers.Validation, 
 	if a.def.ID == "opencode_zen" {
 		// The free lane is anonymous: a live free chat model in the public
 		// listing proves the connection without spending its small inference quota.
-		listed, err := a.ListModels(ctx)
+		listed, err := a.listModels(ctx, false)
 		if err != nil {
-			return validationVerdict(err, true)
+			return validationVerdict(err, false)
 		}
 		if len(listed) == 0 {
 			return providers.UnknownKey("OpenCode Zen listed no free chat models."), nil
@@ -174,6 +174,10 @@ func (a *openAICompatible) Validate(ctx context.Context) (providers.Validation, 
 // ListModels reads the provider's listing, its extra listings and the models
 // the definition adds itself, then drops the ones the definition excludes.
 func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, error) {
+	return a.listModels(ctx, true)
+}
+
+func (a *openAICompatible) listModels(ctx context.Context, includeManual bool) ([]providers.Model, error) {
 	spec := a.def.Models
 	if len(spec.Static) > 0 {
 		models := make([]providers.Model, 0, len(spec.Static))
@@ -185,8 +189,10 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 	// Models the user typed in for endpoints whose /models is missing or
 	// incomplete.
 	var manual []providers.Model
-	for _, id := range a.account.OptionStrings("manualModels") {
-		manual = append(manual, providers.NormalizeModel(map[string]any{"id": id}, providers.ModelOverrides{}))
+	if includeManual {
+		for _, id := range a.account.OptionStrings("manualModels") {
+			manual = append(manual, providers.NormalizeModel(map[string]any{"id": id}, providers.ModelOverrides{}))
+		}
 	}
 	var listed []providers.Model
 	path := a.optionString("modelsPath")
@@ -454,6 +460,9 @@ func (a *openAICompatible) Stream(ctx context.Context, req json.RawMessage, call
 					return
 				}
 			}
+			if call.OnDone != nil {
+				call.OnDone()
+			}
 			return
 		}
 		for event, streamErr := range providers.SSE(response.Body) {
@@ -462,6 +471,9 @@ func (a *openAICompatible) Stream(ctx context.Context, req json.RawMessage, call
 				return
 			}
 			if event.Data == "[DONE]" {
+				if call.OnDone != nil {
+					call.OnDone()
+				}
 				return
 			}
 			decoded, decodeErr := chatDecodeJSON([]byte(event.Data))

@@ -30,6 +30,13 @@ type Proxy interface {
 	Do(req *http.Request) (*http.Response, error)
 }
 
+// TLSProxy is a Proxy that can carry a custom TLS ClientHello through its
+// tunnels. A pool that cannot do so must not be bypassed for fingerprint-bound
+// calls.
+type TLSProxy interface {
+	DoTLS(req *http.Request, hello TLSClientHelloFunc) (*http.Response, error)
+}
+
 // TransportInfo is what a scheme transport needs to know about the call.
 type TransportInfo struct {
 	// Owner is the person the call is made for (a relayed pool partner needs it).
@@ -280,7 +287,7 @@ func (c *Client) send(ctx context.Context, rawURL string, prepared *http.Request
 	}
 	current := prepared
 	for hop := 0; ; hop++ {
-		private, lookupErr := CheckDestination(ctx, current.URL.String(), c.resolve)
+		private, lookupErr := CheckDestination(current.Context(), current.URL.String(), c.resolve)
 		if req.PublicOnly {
 			if lookupErr != nil {
 				return nil, NewError(KindNetwork, "The provider's address could not be resolved.", ErrorOptions{})
@@ -293,10 +300,15 @@ func (c *Client) send(ctx context.Context, rawURL string, prepared *http.Request
 		var err error
 		switch {
 		case req.TLSClientHello != nil && current.URL.Scheme == "https":
-			// The shared proxy pool uses Go's TLS stack, which cannot carry the
-			// required ClientHello, so fingerprint-bound calls dial directly under
-			// the same public-only guard.
-			response, err = c.tlsDo(ctx, current, req)
+			if proxyEnabled && !private {
+				tlsProxy, ok := c.proxy.(TLSProxy)
+				if !ok {
+					return nil, NewError(KindBadRequest, "The configured outbound proxy cannot carry this provider's TLS fingerprint.", ErrorOptions{})
+				}
+				response, err = tlsProxy.DoTLS(current, req.TLSClientHello)
+			} else {
+				response, err = c.tlsDo(current.Context(), current, req)
+			}
 		case proxyEnabled && !private:
 			response, err = c.proxy.Do(current)
 		case req.PublicOnly:
@@ -369,7 +381,10 @@ func (c *Client) tlsDo(ctx context.Context, prepared *http.Request, req Request)
 					conn.Close()
 					return nil, err
 				}
-				if err := uconn.HandshakeContext(ctx); err != nil {
+				handshakeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+				err = uconn.HandshakeContext(handshakeCtx)
+				cancel()
+				if err != nil {
 					conn.Close()
 					return nil, err
 				}

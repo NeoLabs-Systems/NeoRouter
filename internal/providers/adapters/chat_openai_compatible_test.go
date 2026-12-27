@@ -758,6 +758,8 @@ func TestOpenCodeZenAppendsEnvironmentToCallerSystemPrompt(t *testing.T) {
 	}
 }
 
+const zenGateToolsJSON = `[{"type":"function","function":{"name":"bash","description":"bash","parameters":{"type":"object","properties":{"command":{"type":"string"}}}}},{"type":"function","function":{"name":"read","description":"read","parameters":{"type":"object","properties":{"filePath":{"type":"string"}}}}}]`
+
 func TestOpenCodeZenResponsesModelUsesTheResponsesEndpoint(t *testing.T) {
 	upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
 		switch r.URL.Path {
@@ -780,7 +782,8 @@ func TestOpenCodeZenResponsesModelUsesTheResponsesEndpoint(t *testing.T) {
 	}
 	adapter := newOpenAICompatible(definition, deps)
 
-	result, err := adapter.Chat(context.Background(), chatRequest(t, `{"messages":[{"role":"system","content":"be brief"},{"role":"user","content":"Reply with exactly: ZEN-OK"}],"max_tokens":8,"temperature":0.2,"reasoning_effort":"low","response_format":{"type":"json_object"}}`), providers.Call{ModelID: "muse-ember-1.1-free"})
+	body := `{"messages":[{"role":"system","content":"be brief"},{"role":"user","content":"Reply with exactly: ZEN-OK"}],"max_tokens":8,"temperature":0.2,"reasoning_effort":"low","response_format":{"type":"json_object"},"tools":` + zenGateToolsJSON + `}`
+	result, err := adapter.Chat(context.Background(), chatRequest(t, body), providers.Call{ModelID: "muse-ember-1.1-free"})
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
@@ -851,6 +854,111 @@ func TestOpenCodeZenResponsesModelUsesTheResponsesEndpoint(t *testing.T) {
 	usage, _ := completion["usage"].(map[string]any)
 	if usage["total_tokens"] != float64(18) {
 		t.Errorf("usage = %v", completion["usage"])
+	}
+}
+
+func TestOpenCodeZenResponsesRejectsMissingGateTools(t *testing.T) {
+	upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
+		if r.URL.Path != "/v1/models" {
+			return false
+		}
+		chatJSON(w, http.StatusOK, `{"data":[{"id":"muse-ember-1.1-free","type":"chat","cost":{"text":{"input":{"price":0},"output":{"price":0}}},"api":{"responses":{}}}]}`)
+		return true
+	})
+	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
+	if _, err := adapter.ListModels(context.Background()); err != nil {
+		t.Fatalf("list models: %v", err)
+	}
+	for _, body := range []string{
+		`{"messages":[{"role":"user","content":"hi"}]}`,
+		`{"messages":[{"role":"user","content":"hi"}],"tools":[{"type":"function","function":{"name":"lookup","parameters":{"type":"object","properties":{"q":{"type":"string"}}}}}]}`,
+		`{"messages":[{"role":"user","content":"hi"}],"tools":[{"type":"function","function":{"name":"bash","parameters":{"type":"object","properties":{"command":{"type":"string"}}}}}]}`,
+	} {
+		_, err := adapter.Chat(context.Background(), chatRequest(t, body), providers.Call{ModelID: "muse-ember-1.1-free"})
+		if providers.KindOf(err) != providers.KindBadRequest {
+			t.Fatalf("kind = %q, want bad_request: %v", providers.KindOf(err), err)
+		}
+		if classified := providers.AsProviderError(err); classified == nil || !classified.RequestSpecific {
+			t.Fatalf("request-specific = %v, want the missing tools not to count against the model", classified)
+		}
+	}
+	for _, call := range upstream.all() {
+		if call.method == http.MethodPost {
+			t.Fatalf("unsafe Responses request reached upstream: %+v", call)
+		}
+	}
+}
+
+func TestOpenCodeZenPlainChatRejectsPrematureEOF(t *testing.T) {
+	upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
+		if r.URL.Path != "/v1/chat/completions" {
+			return false
+		}
+		chatSSE(w, []string{
+			`{"id":"cmpl-1","object":"chat.completion.chunk","created":1,"model":"big-pickle","choices":[{"index":0,"delta":{"role":"assistant","content":"partial"},"finish_reason":null}]}`,
+		}, false)
+		return true
+	})
+	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
+	_, err := adapter.Chat(context.Background(), chatRequest(t, `{"messages":[{"role":"user","content":"hi"}]}`), providers.Call{ModelID: "big-pickle"})
+	if providers.KindOf(err) != providers.KindNetwork {
+		t.Fatalf("kind = %q, want network: %v", providers.KindOf(err), err)
+	}
+}
+
+func TestOpenCodeZenResponsesRejectsPrematureEOF(t *testing.T) {
+	upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
+		switch r.URL.Path {
+		case "/v1/models":
+			chatJSON(w, http.StatusOK, `{"data":[{"id":"muse-ember-1.1-free","type":"chat","cost":{"text":{"input":{"price":0},"output":{"price":0}}},"api":{"responses":{}}}]}`)
+			return true
+		case "/v1/responses":
+			chatSSE(w, []string{`{"type":"response.output_text.delta","delta":"partial"}`}, false)
+			return true
+		}
+		return false
+	})
+	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
+	if _, err := adapter.ListModels(context.Background()); err != nil {
+		t.Fatalf("list models: %v", err)
+	}
+	body := `{"messages":[{"role":"user","content":"hi"}],"tools":` + zenGateToolsJSON + `}`
+	_, err := adapter.Chat(context.Background(), chatRequest(t, body), providers.Call{ModelID: "muse-ember-1.1-free"})
+	if providers.KindOf(err) != providers.KindNetwork {
+		t.Fatalf("kind = %q, want network: %v", providers.KindOf(err), err)
+	}
+}
+
+func TestOpenCodeZenResponsesIncompleteToolCallKeepsLength(t *testing.T) {
+	upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
+		switch r.URL.Path {
+		case "/v1/models":
+			chatJSON(w, http.StatusOK, `{"data":[{"id":"muse-ember-1.1-free","type":"chat","cost":{"text":{"input":{"price":0},"output":{"price":0}}},"api":{"responses":{}}}]}`)
+			return true
+		case "/v1/responses":
+			chatSSE(w, []string{
+				`{"type":"response.output_item.added","item":{"id":"fc_1","type":"function_call","call_id":"call_1","name":"bash"}}`,
+				`{"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{"command":"ls"}"}`,
+				`{"type":"response.incomplete","response":{"usage":{"input_tokens":1,"output_tokens":1}}}`,
+			}, false)
+			return true
+		}
+		return false
+	})
+	adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1"}.deps())
+	if _, err := adapter.ListModels(context.Background()); err != nil {
+		t.Fatalf("list models: %v", err)
+	}
+	body := `{"messages":[{"role":"user","content":"hi"}],"tools":` + zenGateToolsJSON + `}`
+	result, err := adapter.Chat(context.Background(), chatRequest(t, body), providers.Call{ModelID: "muse-ember-1.1-free"})
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	completion := decodedChatResult(t, result.Body)
+	choices, _ := completion["choices"].([]any)
+	choice, _ := choices[0].(map[string]any)
+	if choice["finish_reason"] != "length" {
+		t.Fatalf("finish_reason = %v, want length for an incomplete tool response", choice["finish_reason"])
 	}
 }
 
@@ -1022,5 +1130,36 @@ func TestOpenCodeZenValidateUsesTheFreeCatalogWithoutAProbe(t *testing.T) {
 		if call.path == "/v1/chat/completions" {
 			t.Fatal("validation spent inference quota on a chat probe")
 		}
+	}
+}
+
+func TestOpenCodeZenValidateRequiresCatalog(t *testing.T) {
+	cases := []struct {
+		name    string
+		status  int
+		body    string
+		options map[string]any
+	}{
+		{"server error with manual model", http.StatusServiceUnavailable, `{"error":{"message":"down"}}`, map[string]any{"manualModels": []string{"big-pickle"}}},
+		{"missing catalog", http.StatusNotFound, `{"error":{"message":"not found"}}`, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := openAIFake(t, func(w http.ResponseWriter, r *http.Request, call chatCall) bool {
+				if r.URL.Path != "/v1/models" {
+					return false
+				}
+				chatJSON(w, tc.status, tc.body)
+				return true
+			})
+			adapter := newOpenAICompatible(chatDefinition(t, "opencode_zen"), chatDeps{baseURL: upstream.url() + "/v1", options: tc.options}.deps())
+			validation, err := adapter.Validate(context.Background())
+			if err != nil {
+				t.Fatalf("validate: %v", err)
+			}
+			if validation.Status != providers.ValidationUnknown {
+				t.Fatalf("validation = %+v, want unknown", validation)
+			}
+		})
 	}
 }

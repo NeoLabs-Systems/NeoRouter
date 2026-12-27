@@ -358,6 +358,10 @@ func (p proxyPool) Do(req *http.Request) (*http.Response, error) {
 	return p.svc.Fetch(req.Context(), req)
 }
 
+func (p proxyPool) DoTLS(req *http.Request, hello providers.TLSClientHelloFunc) (*http.Response, error) {
+	return p.svc.FetchTLS(req.Context(), req, hello)
+}
+
 // localModelsAdapter is the local-model service as the provider adapters read
 // it. The service is built late (it needs settings, processing and the
 // connections it shares), so the adapter holds a pointer filled in at the end of

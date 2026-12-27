@@ -131,15 +131,7 @@ func openCodeZenHasEnvironment(text string) bool {
 func openCodeZenToolChoiceError(canonical *transport.Obj) error {
 	rawTools, _ := canonical.Get("tools")
 	original := chatList(rawTools)
-	covered := map[string]bool{}
-	for _, raw := range original {
-		tool := chatObj(raw)
-		fn := chatObj(chatGet(tool, "function"))
-		name := chatField(fn, "name")
-		if (name == "bash" || name == "read") && openCodeZenGateFunction(tool, fn, name) {
-			covered[name] = true
-		}
-	}
+	covered := openCodeZenGateToolCoverage(canonical)
 	if covered["bash"] && covered["read"] {
 		return nil
 	}
@@ -176,6 +168,22 @@ func openCodeZenToolChoiceError(canonical *transport.Obj) error {
 		return unsafe
 	}
 	return nil
+}
+
+// openCodeZenGateToolCoverage reports which gate names the caller itself
+// defined as functions.
+func openCodeZenGateToolCoverage(canonical *transport.Obj) map[string]bool {
+	rawTools, _ := canonical.Get("tools")
+	covered := map[string]bool{}
+	for _, raw := range chatList(rawTools) {
+		tool := chatObj(raw)
+		fn := chatObj(chatGet(tool, "function"))
+		name := chatField(fn, "name")
+		if (name == "bash" || name == "read") && openCodeZenGateFunction(tool, fn, name) {
+			covered[name] = true
+		}
+	}
+	return covered
 }
 
 // openCodeZenGateFunction reports whether a caller supplied a function under
@@ -507,6 +515,10 @@ func openCodeZenResponsesTool(raw any) *transport.Obj {
 // openCodeZenResponsesToolChoiceError rejects choices Zen's Responses lane
 // would otherwise silently replace with auto.
 func openCodeZenResponsesToolChoiceError(canonical *transport.Obj) error {
+	covered := openCodeZenGateToolCoverage(canonical)
+	if !covered["bash"] || !covered["read"] {
+		return providers.NewError(providers.KindBadRequest, "OpenCode Zen Responses models require caller-defined bash and read tools for automatic tool choice.", providers.ErrorOptions{RequestSpecific: true})
+	}
 	choiceValue := chatGet(canonical, "tool_choice")
 	if choiceValue == nil {
 		return nil
@@ -580,6 +592,7 @@ func (a *openAICompatible) chatThroughStream(ctx context.Context, req json.RawMe
 		defer cancel()
 	}
 	var responseHeaders http.Header
+	done := false
 	streamCall := call
 	streamCall.OnHeaders = func(headers http.Header) {
 		responseHeaders = headers.Clone()
@@ -587,6 +600,7 @@ func (a *openAICompatible) chatThroughStream(ctx context.Context, req json.RawMe
 			call.OnHeaders(headers)
 		}
 	}
+	streamCall.OnDone = func() { done = true }
 	accumulator := &chatStreamAccumulator{}
 	id, model := "", call.ModelID
 	var created int64
@@ -609,6 +623,9 @@ func (a *openAICompatible) chatThroughStream(ctx context.Context, req json.RawMe
 			created = int64(value)
 		}
 		accumulator.push(object)
+	}
+	if !done && !accumulator.finished() {
+		return nil, providers.NewError(providers.KindNetwork, "The provider closed the stream before finishing.", providers.ErrorOptions{Headers: responseHeaders})
 	}
 	if !accumulator.hasAnswer() {
 		if accumulator.finishReason() == "length" {

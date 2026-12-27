@@ -42,7 +42,6 @@ func (s *Service) OnFailure(entry *Entry, failure Failure, opts FailureOptions) 
 	message := string(failure.Kind) + ": " + failure.Message
 	softFailure := FailureRecord{Message: &message, CountsForBreaker: false}
 	if (opts.RequestSpecific || failure.RequestSpecific) && failure.Kind == KindBadRequest {
-		s.stats.recordFailure(entry.Ref, softFailure, now)
 		return policy
 	}
 	if isTaskFailure(failure.Kind) && !(failure.Kind == KindTruncated && opts.MaxTokens != nil && !opts.Boosted) {

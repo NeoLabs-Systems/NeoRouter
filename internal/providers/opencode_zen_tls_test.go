@@ -3,8 +3,11 @@ package providers
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"net/netip"
 	"reflect"
+	"strings"
 	"testing"
 
 	utls "github.com/refraction-networking/utls"
@@ -75,5 +78,70 @@ func TestTLSClientHelloRefusesReboundPrivateDestination(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("resolver calls = %d, want preflight and dial-time checks", calls)
+	}
+}
+
+type fakeTLSProxy struct {
+	fakeProxy
+	tlsCalls int
+	hello    TLSClientHelloFunc
+}
+
+func (p *fakeTLSProxy) DoTLS(req *http.Request, hello TLSClientHelloFunc) (*http.Response, error) {
+	p.tlsCalls++
+	p.hello = hello
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{},
+		Body:       io.NopCloser(strings.NewReader(`{"ok":true}`)),
+		Request:    req,
+	}, nil
+}
+
+func TestTLSClientHelloUsesTLSProxyWhenConfigured(t *testing.T) {
+	proxy := &fakeTLSProxy{}
+	client := NewClient(Options{
+		Proxy: proxy,
+		Resolve: func(context.Context, string) ([]netip.Addr, error) {
+			return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
+		},
+	})
+	response, err := client.Request(context.Background(), "https://opencode.ai/inference/openai/v1/chat/completions", Request{
+		Method:         http.MethodPost,
+		PublicOnly:     true,
+		TLSClientHello: OpenCodeZenClientHello,
+	})
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	if proxy.tlsCalls != 1 || proxy.hello == nil {
+		t.Fatalf("TLS proxy calls = %d, hello = %v", proxy.tlsCalls, proxy.hello)
+	}
+	if len(proxy.requests) != 0 {
+		t.Fatalf("the plain proxy path saw %d requests", len(proxy.requests))
+	}
+	if object(response.Data)["ok"] != true {
+		t.Fatalf("data = %#v", response.Data)
+	}
+}
+
+func TestTLSClientHelloRefusesProxyWithoutTLSSupport(t *testing.T) {
+	proxy := &fakeProxy{}
+	client := NewClient(Options{
+		Proxy: proxy,
+		Resolve: func(context.Context, string) ([]netip.Addr, error) {
+			return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
+		},
+	})
+	_, err := client.Request(context.Background(), "https://opencode.ai/inference/openai/v1/chat/completions", Request{
+		Method:         http.MethodPost,
+		PublicOnly:     true,
+		TLSClientHello: OpenCodeZenClientHello,
+	})
+	if KindOf(err) != KindBadRequest {
+		t.Fatalf("kind = %q, want bad_request: %v", KindOf(err), err)
+	}
+	if len(proxy.requests) != 0 {
+		t.Fatalf("the proxy was bypassed with %d plain requests", len(proxy.requests))
 	}
 }
