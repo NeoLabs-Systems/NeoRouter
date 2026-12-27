@@ -42,11 +42,8 @@ func TestGroupContainsAutoTiers(t *testing.T) {
 		want   map[*Entry]bool
 	}{
 		{"auto-free", []string{"auto-free"}, map[*Entry]bool{ownFree: true, ownPlan: false, ownPaid: false, pooled: false}},
-		{"auto:free alias", []string{"auto:free"}, map[*Entry]bool{ownFree: true, ownPlan: false, ownPaid: false, pooled: false}},
 		{"auto-free-pool", []string{"auto-free-pool"}, map[*Entry]bool{ownFree: true, ownPlan: false, ownPaid: false, pooled: true}},
-		{"auto:free-pool alias", []string{"auto:free-pool"}, map[*Entry]bool{ownFree: true, ownPlan: false, ownPaid: false, pooled: true}},
 		{"auto-pool", []string{"auto-pool"}, map[*Entry]bool{ownFree: false, ownPlan: false, ownPaid: false, pooled: true}},
-		{"auto:pool alias", []string{"auto:pool"}, map[*Entry]bool{ownFree: false, ownPlan: false, ownPaid: false, pooled: true}},
 		{"auto-plan", []string{"auto-plan"}, map[*Entry]bool{ownFree: false, ownPlan: true, ownPaid: false, pooled: false}},
 		{"auto-paid", []string{"auto-paid"}, map[*Entry]bool{ownFree: false, ownPlan: false, ownPaid: true, pooled: false}},
 		{"auto", []string{"auto"}, map[*Entry]bool{ownFree: true, ownPlan: true, ownPaid: true, pooled: true}},
@@ -68,15 +65,22 @@ func TestGroupAutoMembersSetStyle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("save: %v", err)
 	}
-	if group.Profile == nil || *group.Profile != "fast" {
-		t.Fatalf("profile = %v, want fast", group.Profile)
+	if group.Profile != nil || groupProfileRef(group) != "fast" {
+		t.Fatalf("stored %v, routes with %q; want nothing stored and fast", group.Profile, groupProfileRef(group))
 	}
 	group, err = f.svc.SaveGroup("u", GroupInput{Name: "fast-all", Models: []string{"auto:fast"}}, nil)
 	if err != nil {
 		t.Fatalf("save: %v", err)
 	}
-	if group.Profile == nil || *group.Profile != "fast" {
-		t.Fatalf("profile = %v, want fast", group.Profile)
+	if group.Profile != nil || groupProfileRef(group) != "fast" {
+		t.Fatalf("stored %v, routes with %q; want nothing stored and fast", group.Profile, groupProfileRef(group))
+	}
+	swapped, err := f.svc.SaveGroup("u", GroupInput{Name: "fast-all", Models: []string{"auto:smart"}, Profile: group.Profile}, &group.ID)
+	if err != nil {
+		t.Fatalf("swap: %v", err)
+	}
+	if got := groupProfileRef(swapped); got != "smart" {
+		t.Fatalf("after swapping the member, routes with %q, want smart", got)
 	}
 	group, err = f.svc.SaveGroup("u", GroupInput{Name: "explicit", Models: []string{"auto-free:fast"}, Profile: strPtr("smart")}, nil)
 	if err != nil {
@@ -135,10 +139,10 @@ func TestGroupAutoMembersRoute(t *testing.T) {
 }
 
 func TestGroupAutoProfileRef(t *testing.T) {
-	if got := groupAutoProfileRef([]string{"groq/*", "auto-free:fast"}); got != "fast" {
+	if got := groupProfileRef(&Group{Models: []string{"groq/*", "auto-free:fast"}}); got != "fast" {
 		t.Fatalf("profile = %q, want fast", got)
 	}
-	if got := groupAutoProfileRef([]string{"auto-free", "auto-pool"}); got != "" {
+	if got := groupProfileRef(&Group{Models: []string{"auto-free", "auto-pool"}}); got != "" {
 		t.Fatalf("profile = %q, want empty", got)
 	}
 }

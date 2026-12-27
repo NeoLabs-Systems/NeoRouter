@@ -231,13 +231,13 @@ func TestPlanNameAndKindHelpers(t *testing.T) {
 		t.Fatalf("an explicit model is not auto")
 	}
 	parsed := ParseModel("auto-free:fast")
-	if !parsed.Auto || parsed.Kind != "free" || parsed.Profile != "fast" {
+	if !parsed.Auto || parsed.Scope != "free" || parsed.Profile != "fast" {
 		t.Fatalf("parsed = %+v", parsed)
 	}
-	if parsed := ParseModel("auto-free-pool:fast"); !parsed.Auto || parsed.Kind != "free-pool" || parsed.Profile != "fast" {
+	if parsed := ParseModel("auto-free-pool:fast"); !parsed.Auto || parsed.Scope != "free-pool" || parsed.Profile != "fast" {
 		t.Fatalf("parsed = %+v", parsed)
 	}
-	if parsed := ParseModel("auto-pool"); !parsed.Auto || parsed.Kind != "pool" || parsed.Profile != "" {
+	if parsed := ParseModel("auto-pool"); !parsed.Auto || parsed.Scope != "pool" || parsed.Profile != "" {
 		t.Fatalf("parsed = %+v", parsed)
 	}
 	if parsed := ParseModel("pool:work"); parsed.Group != "work" {

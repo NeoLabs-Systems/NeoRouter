@@ -213,11 +213,7 @@ func (p *RoutingPlan) advanceGroup() bool {
 func (p *RoutingPlan) setGroup(group *Group) {
 	p.Group = group
 	p.Profile = p.InitialProfile
-	if group.Profile != nil {
-		if resolved := p.svc.ResolveProfile(p.UserID, *group.Profile); resolved != nil {
-			p.Profile = resolved
-		}
-	} else if ref := groupAutoProfileRef(group.Models); ref != "" {
+	if ref := groupProfileRef(group); ref != "" {
 		if resolved := p.svc.ResolveProfile(p.UserID, ref); resolved != nil {
 			p.Profile = resolved
 		}
@@ -267,11 +263,7 @@ func (p *RoutingPlan) queueContexts() []*PlanContext {
 	for group != nil && !seen[group.Name] {
 		seen[group.Name] = true
 		profile := p.InitialProfile
-		if group.Profile != nil {
-			if resolved := p.svc.ResolveProfile(p.UserID, *group.Profile); resolved != nil {
-				profile = resolved
-			}
-		} else if ref := groupAutoProfileRef(group.Models); ref != "" {
+		if ref := groupProfileRef(group); ref != "" {
 			if resolved := p.svc.ResolveProfile(p.UserID, ref); resolved != nil {
 				profile = resolved
 			}
