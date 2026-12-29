@@ -10,7 +10,7 @@ import (
 
 // How a request names a model: an explicit "provider/model", a pool group
 // ("pool:name"), or one of the autos ("auto", "auto:fast", "auto-free",
-// "auto-plan:best").
+// "auto-plan:best", "auto-pool", "auto-free-pool:fast").
 
 // GlobToRegExp turns a model pattern ("groq/*") into a case-insensitive,
 // anchored regular expression.
@@ -169,8 +169,8 @@ func (s *Service) RouteAllowedByKey(requested string, key RouterKey) bool {
 		return len(models) > 0
 	}
 	base := "auto"
-	if parsed.Kind != "" {
-		base = "auto-" + parsed.Kind
+	if parsed.Scope != "" {
+		base = "auto-" + parsed.Scope
 	}
 	named := parsed.Profile
 	if named == "default" {
@@ -217,15 +217,15 @@ func anyGlobMatches(patterns []string, value string) bool {
 type ParsedModel struct {
 	Auto    bool
 	Profile string
-	Kind    string
+	Scope   string
 	Group   string
 	Model   string
 }
 
-var autoPattern = regexp.MustCompile(`(?i)^auto(?:-(free|plan|paid))?(?::(.+))?$`)
+var autoPattern = regexp.MustCompile(`(?i)^auto(?:-(` + scopeAlternation() + `))?(?::(.+))?$`)
 
 // ParseModel reads "auto", "auto:<profile>", "auto-free", "auto-plan:fast",
-// "auto-paid:best" and "pool:<group>".
+// "auto-paid:best", "auto-pool", "auto-free-pool:fast" and "pool:<group>".
 func ParseModel(requested string) ParsedModel {
 	value := strings.TrimSpace(requested)
 	if value == "" {
@@ -235,7 +235,7 @@ func ParseModel(requested string) ParsedModel {
 		return ParsedModel{Auto: true, Group: value[5:]}
 	}
 	if match := autoPattern.FindStringSubmatch(value); match != nil {
-		return ParsedModel{Auto: true, Kind: strings.ToLower(match[1]), Profile: match[2]}
+		return ParsedModel{Auto: true, Scope: strings.ToLower(match[1]), Profile: match[2]}
 	}
 	return ParsedModel{Model: value}
 }

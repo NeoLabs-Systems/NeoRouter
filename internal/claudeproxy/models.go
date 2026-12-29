@@ -351,14 +351,15 @@ func SelectPickerOptions(cfg Config, catalog []CatalogModel) []PickerOption {
 		return out
 	}
 
-	// 1. Primary auto route + key routing groups (pool:*).
+	// 1. Primary auto route, pool auto tiers and key routing groups (pool:*).
 	for _, entry := range catalog {
-		if entry.ID == "auto" || entry.KeyDefault || entry.Group != "" {
+		if entry.ID == "auto" || entry.ID == "auto-free-pool" || entry.ID == "auto-pool" || entry.KeyDefault || entry.Group != "" {
 			push(entry.ID, entry.Name)
 		}
 	}
 	// 2. Preset auto profiles (auto:fast, auto:best, auto:cheap, ...), skipping
-	// combinatorial auto-free:* / auto-paid:* variants to keep /model tidy.
+	// combinatorial auto-free:* / auto-paid:* / auto-free-pool:* variants to
+	// keep /model tidy.
 	for _, entry := range catalog {
 		if entry.Auto && strings.HasPrefix(entry.ID, "auto:") {
 			push(entry.ID, entry.Name)
