@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show
         NeoAuthBackdrop,
+        NeoFestiveSurface,
         NeoSettingsCard,
         NeoSettingsGroup,
         NeoSettingsHeading,
@@ -84,16 +85,19 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = neoRouterPaletteOf(context);
-    return Container(
-      width: width,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: borderRadius,
-        border: Border.all(color: palette.border),
-        boxShadow: <BoxShadow>[BoxShadow(color: palette.shadow, blurRadius: 32, offset: const Offset(0, 12))],
+    return NeoFestiveSurface(
+      cornerInset: borderRadius.topLeft.x,
+      child: Container(
+        width: width,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: borderRadius,
+          border: Border.all(color: palette.border),
+          boxShadow: <BoxShadow>[BoxShadow(color: palette.shadow, blurRadius: 32, offset: const Offset(0, 12))],
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }
@@ -380,19 +384,22 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = neoRouterPaletteOf(context);
     final radius = BorderRadius.circular(AppRadius.card);
-    return Material(
-      color: palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: palette.border),
+    return NeoFestiveSurface(
+      cornerInset: AppRadius.card,
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: palette.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                child: Padding(padding: padding, child: child),
+              ),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? Padding(padding: padding, child: child)
-          : InkWell(
-              onTap: onTap,
-              child: Padding(padding: padding, child: child),
-            ),
     );
   }
 }
