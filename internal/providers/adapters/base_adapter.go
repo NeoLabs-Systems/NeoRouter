@@ -251,6 +251,9 @@ func (a *baseAdapter) prepare(req providers.Request, timeout time.Duration) prov
 	req.Timeout = timeout
 	req.PublicOnly = a.account.PublicOnly
 	req.Owner = a.account.UserID
+	if a.def.ID == "opencode_zen" {
+		req.TLSClientHello = providers.OpenCodeZenClientHello
+	}
 	return req
 }
 

@@ -46,6 +46,10 @@ func (a *openAICompatible) chatPath() string {
 // caller's own fields, then this provider's quirks.
 func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, stream bool, minPrivacy *int) *transport.Obj {
 	quirks := a.def.Quirks
+	if a.def.ID == "opencode_zen" {
+		// Zen's anonymous free lane only serves the streaming agent shape.
+		stream = true
+	}
 	body := canonical.Clone()
 	body.Set("model", modelID).Set("stream", stream)
 	// streamUsage defaults to on: the usage block of the last chunk is what
@@ -104,12 +108,28 @@ func (a *openAICompatible) buildBody(canonical *transport.Obj, modelID string, s
 		}
 		body.Set("provider", providerObj)
 	}
+	if a.def.ID == "opencode_zen" {
+		ensureOpenCodeZenTools(body)
+		ensureOpenCodeZenEnvironment(body)
+	}
 	return body
 }
 
 // Validate checks the key. A provider whose /models is public proves nothing
 // with a GET, so those definitions opt into a 1-token chat probe instead.
 func (a *openAICompatible) Validate(ctx context.Context) (providers.Validation, error) {
+	if a.def.ID == "opencode_zen" {
+		// The free lane is anonymous: a live free chat model in the public
+		// listing proves the connection without spending its small inference quota.
+		listed, err := a.listModels(ctx, false)
+		if err != nil {
+			return validationVerdict(err, false)
+		}
+		if len(listed) == 0 {
+			return providers.UnknownKey("OpenCode Zen listed no free chat models."), nil
+		}
+		return providers.ValidKey(), nil
+	}
 	spec := a.def.Validate
 	if spec == nil || !spec.ChatProbe {
 		return a.baseAdapter.Validate(ctx)
@@ -168,6 +188,10 @@ func (a *openAICompatible) Validate(ctx context.Context) (providers.Validation, 
 // ListModels reads the provider's listing, its extra listings and the models
 // the definition adds itself, then drops the ones the definition excludes.
 func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, error) {
+	return a.listModels(ctx, true)
+}
+
+func (a *openAICompatible) listModels(ctx context.Context, includeManual bool) ([]providers.Model, error) {
 	spec := a.def.Models
 	if len(spec.Static) > 0 {
 		models := make([]providers.Model, 0, len(spec.Static))
@@ -179,8 +203,10 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 	// Models the user typed in for endpoints whose /models is missing or
 	// incomplete.
 	var manual []providers.Model
-	for _, id := range a.account.OptionStrings("manualModels") {
-		manual = append(manual, providers.NormalizeModel(map[string]any{"id": id}, providers.ModelOverrides{}))
+	if includeManual {
+		for _, id := range a.account.OptionStrings("manualModels") {
+			manual = append(manual, providers.NormalizeModel(map[string]any{"id": id}, providers.ModelOverrides{}))
+		}
 	}
 	var listed []providers.Model
 	path := a.optionString("modelsPath")
@@ -244,6 +270,12 @@ func (a *openAICompatible) ListModels(ctx context.Context) ([]providers.Model, e
 	}
 	kept := make([]providers.Model, 0, len(listed))
 	for _, model := range listed {
+		if a.def.ID == "opencode_zen" {
+			rememberOpenCodeZenAPIFamily(a.baseURL, model)
+			if !openCodeZenChatModel(model) {
+				continue
+			}
+		}
 		if spec.ExcludeFree && model.PriceKnown && model.FreeHint {
 			continue
 		}
@@ -349,11 +381,30 @@ func (a *openAICompatible) sessionHeaders(canonical *transport.Obj, sessionID st
 		}
 		value = providers.DerivedSession(raw, salt)
 	}
-	return map[string]string{name: value}
+	if a.def.ID != "opencode_zen" {
+		return map[string]string{name: value}
+	}
+	value = a.openCodeZenSession(value)
+	agent := a.def.Quirks.UserAgent
+	if agent == "" {
+		agent = openCodeZenUserAgent
+	}
+	return map[string]string{
+		name:                    value,
+		"x-opencode-session-id": value,
+		"x-opencode-client":     "cli",
+		"x-opencode-project":    a.openCodeZenProjectID(),
+		"x-opencode-request":    openCodeZenRequestID(value),
+		"User-Agent":            agent,
+		"Accept":                "*/*",
+	}
 }
 
 // Chat sends one canonical request and returns the provider's answer unchanged.
 func (a *openAICompatible) Chat(ctx context.Context, req json.RawMessage, call providers.Call) (*providers.ChatResult, error) {
+	if a.def.ID == "opencode_zen" {
+		return a.chatThroughStream(ctx, req, call)
+	}
 	canonical, err := chatParseBody(req)
 	if err != nil {
 		return nil, err
@@ -385,6 +436,25 @@ func (a *openAICompatible) Stream(ctx context.Context, req json.RawMessage, call
 		if err != nil {
 			yield(nil, err)
 			return
+		}
+		if a.def.ID == "opencode_zen" {
+			family, familyErr := a.openCodeZenAPIFamily(ctx, call.ModelID)
+			if familyErr != nil {
+				yield(nil, familyErr)
+				return
+			}
+			if family == "responses" {
+				for chunk, streamErr := range a.streamOpenCodeZenResponses(ctx, canonical, call) {
+					if !yield(chunk, streamErr) {
+						return
+					}
+				}
+				return
+			}
+			if shapeErr := openCodeZenToolChoiceError(canonical); shapeErr != nil {
+				yield(nil, shapeErr)
+				return
+			}
 		}
 		a.streamChat(ctx, call, chatStream{
 			headers: a.headers(chatMerge(map[string]string{"Accept": "text/event-stream"}, a.sessionHeaders(canonical, call.SessionID))),
@@ -458,6 +528,9 @@ func (a *openAICompatible) streamChat(ctx context.Context, call providers.Call, 
 				return
 			}
 		}
+		if call.OnDone != nil {
+			call.OnDone()
+		}
 		return
 	}
 	for event, streamErr := range providers.SSE(response.Body) {
@@ -466,6 +539,9 @@ func (a *openAICompatible) streamChat(ctx context.Context, call providers.Call, 
 			return
 		}
 		if event.Data == "[DONE]" {
+			if call.OnDone != nil {
+				call.OnDone()
+			}
 			return
 		}
 		decoded, decodeErr := chatDecodeJSON([]byte(event.Data))

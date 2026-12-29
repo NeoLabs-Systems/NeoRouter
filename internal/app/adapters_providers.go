@@ -357,3 +357,7 @@ func (p proxyPool) Enabled() bool {
 func (p proxyPool) Do(req *http.Request) (*http.Response, error) {
 	return p.svc.Fetch(req.Context(), req)
 }
+
+func (p proxyPool) DoTLS(req *http.Request, hello providers.TLSClientHelloFunc) (*http.Response, error) {
+	return p.svc.FetchTLS(req.Context(), req, hello)
+}

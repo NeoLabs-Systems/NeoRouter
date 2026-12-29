@@ -32,6 +32,8 @@ type dispatcher struct {
 	usedAt    time.Time
 	client    *http.Client
 	transport *http.Transport
+	connect   time.Duration
+	dial      func(ctx context.Context, network, address string) (net.Conn, error)
 }
 
 // close releases the proxy's idle connections. In-flight streams are not
@@ -56,18 +58,19 @@ func (s *Service) newDispatcher(row proxyRow) (*dispatcher, error) {
 	}
 	p := s.pol
 	connect := p.connectDuration()
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		began := time.Now()
+		conn, err := dialThroughProxy(ctx, target, address, connect)
+		if err != nil {
+			return nil, err
+		}
+		s.recordLatency(row.ID, float64(time.Since(began).Microseconds())/1000)
+		return conn, nil
+	}
 
 	transport := &http.Transport{
-		Proxy: nil, // the pool is the only proxy, and it must not consult the environment
-		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-			began := time.Now()
-			conn, err := dialThroughProxy(ctx, target, address, connect)
-			if err != nil {
-				return nil, err
-			}
-			s.recordLatency(row.ID, float64(time.Since(began).Microseconds())/1000)
-			return conn, nil
-		},
+		Proxy:                 nil, // the pool is the only proxy, and it must not consult the environment
+		DialContext:           dial,
 		TLSHandshakeTimeout:   connect,
 		ResponseHeaderTimeout: 0, // streams may think for a long time before the first byte
 		ExpectContinueTimeout: time.Second,
@@ -80,6 +83,8 @@ func (s *Service) newDispatcher(row proxyRow) (*dispatcher, error) {
 		usedAt:    time.Now(),
 		client:    &http.Client{Transport: transport},
 		transport: transport,
+		connect:   connect,
+		dial:      dial,
 	}, nil
 }
 
