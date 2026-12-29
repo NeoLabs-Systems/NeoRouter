@@ -211,12 +211,19 @@ func codexRandomUUID() string {
 
 // codexChunks reads the Responses event stream as canonical chunks.
 func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, error] {
+	return responsesChunks(body, modelID, codexFailure)
+}
+
+// responsesChunks reads one Responses event stream as canonical chunks, with
+// the provider-specific embedded-error classifier.
+func responsesChunks(body io.Reader, modelID string, failureOf func(*transport.Obj) error) iter.Seq2[json.RawMessage, error] {
 	return func(yield func(json.RawMessage, error) bool) {
 		id := chatCompletionID()
 		created := chatNowSeconds()
 		calls := map[string]int{}
 		started := false
 		sawTools := false
+		terminal := false
 		var usage *transport.Obj
 		var finish any = "stop"
 		chunk := func(delta *transport.Obj, finishReason any) *transport.Obj {
@@ -234,7 +241,7 @@ func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, erro
 			payload := chatObj(decoded)
 			eventType := chatField(payload, "type")
 			if eventType == "response.failed" || eventType == "error" {
-				yield(nil, codexFailure(payload))
+				yield(nil, failureOf(payload))
 				return
 			}
 			if !started {
@@ -282,6 +289,7 @@ func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, erro
 					}
 				}
 			case "response.completed", "response.incomplete":
+				terminal = true
 				if raw := chatObj(chatGet(chatObj(chatGet(payload, "response")), "usage")); raw != nil {
 					usage = chatNormalizeUsage(raw)
 				}
@@ -290,8 +298,12 @@ func codexChunks(body io.Reader, modelID string) iter.Seq2[json.RawMessage, erro
 				}
 			}
 		}
+		if !terminal {
+			yield(nil, providers.NewError(providers.KindNetwork, "The provider closed the stream before finishing.", providers.ErrorOptions{}))
+			return
+		}
 		finalFinish := finish
-		if sawTools {
+		if sawTools && finalFinish != "length" {
 			finalFinish = "tool_calls"
 		}
 		if !yield(chatEmit(chunk(transport.NewObj(), finalFinish))) {

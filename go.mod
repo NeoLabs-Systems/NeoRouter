@@ -17,6 +17,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/modal-labs/modal-client/go v0.12.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
+	github.com/refraction-networking/utls v1.8.2
 	github.com/wneessen/go-mail v0.8.2
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/crypto v0.60.0
@@ -28,6 +29,7 @@ require (
 )
 
 require (
+	github.com/andybalholm/brotli v1.2.7 // indirect
 	github.com/aristanetworks/gomap v0.0.0-20230726210543-f4e41046dced // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.2 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20 // indirect
@@ -41,6 +43,7 @@ require (
 	github.com/google/go-tpm v0.9.8 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/kisielk/og-rek v1.3.0 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
