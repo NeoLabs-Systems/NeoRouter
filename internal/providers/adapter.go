@@ -186,6 +186,8 @@ type Call struct {
 	// OnHeaders receives the upstream response headers as soon as they are
 	// read, for calls whose result comes from headers (a stream's usage block).
 	OnHeaders func(http.Header)
+	// OnDone is called when the upstream stream sends its terminal marker.
+	OnDone func()
 }
 
 // ValidationStatus is what a key check concluded.
