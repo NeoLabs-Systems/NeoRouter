@@ -135,6 +135,9 @@ func validateDefinition(def *Definition) []string {
 		if field.Label == "" {
 			add("fields.label: Required")
 		}
+		if _, err := regexp.Compile(field.Pattern); err != nil {
+			add("fields.pattern: Invalid regular expression")
+		}
 	}
 	if def.Validate != nil && !def.Validate.Disabled && def.Validate.Path != "" && !strings.HasPrefix(def.Validate.Path, "/") && !isURL(def.Validate.Path) {
 		add("validate.path: Invalid path")

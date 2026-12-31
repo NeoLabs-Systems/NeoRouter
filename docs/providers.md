@@ -51,7 +51,8 @@ add one there too. These are the fields you normally change:
   `pool` is `model` or `account` (limits shared by all models).
 
 Optional fields: `auth` (`bearer`, `header` + `header`, `none`, `anonymousKey`),
-`keyOptional`, `fields` (extra account inputs templated into `baseUrl` as `{key}`),
+`keyOptional`, `fields` (extra account inputs templated into `baseUrl` as `{key}`; one that names a
+host needs a `pattern`, because it decides where the key is sent),
 `headers`, `chatPath`, `models.path` / `models.static` / `models.facts`, `validate` (`{ path }`,
 `{ chatProbe: true }` or `false`), `quota.headerPeriods`, `quota.probe`
 (`{ path, parse }`, where `parse` names a parser in

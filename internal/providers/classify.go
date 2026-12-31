@@ -21,6 +21,8 @@ var (
 		regexp.MustCompile(`(?i)usage\s+limit\s+(has\s+been\s+)?(reached|exceeded)`),
 		regexp.MustCompile(`(?i)(hit|reached)\s+(your\s+|the\s+)?(current\s+)?usage\s+(limit|cap)`),
 		regexp.MustCompile(`(?i)usage\s+cap`),
+		// Neon AI Gateway: no retry helps until credits are added.
+		regexp.MustCompile(`(?i)credit balance is below`),
 	}
 	quotaErrorTypes = map[string]bool{
 		"usage_limit_reached":  true,
@@ -43,7 +45,7 @@ var (
 	// allowanceUsedUp: the plan's included usage is used up and returns when the
 	// window renews.
 	allowanceUsedUp  = regexp.MustCompile(`(?i)add (usage )?credits or (subscribe|upgrade)|(session|hourly|daily|weekly|monthly) usage limit`)
-	needsPayment     = regexp.MustCompile(`(?i)(active|valid).{0,40}subscription is required|insufficient (account )?(funds|balance|credits?)`)
+	needsPayment     = regexp.MustCompile(`(?i)(active|valid).{0,40}subscription is required|not enabled on this account's current plan|insufficient (account )?(funds|balance|credits?)`)
 	regionRefusal    = regexp.MustCompile(`(?i)region|country|location|not available in your|not (yet )?available to you|being rolled out|no access to (this )?model`)
 	learnedLimit     = regexp.MustCompile(`(?i)limit[^0-9]{0,20}(\d[\d,]*)`)
 	announcedMinutes = regexp.MustCompile(`(?i)back in (?:about |around |~)?(\d{1,3}) ?min`)
