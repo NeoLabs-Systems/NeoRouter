@@ -62,6 +62,7 @@ var ChatAdapterNames = []providers.AdapterName{
 	providers.AdapterCopilot,
 	providers.AdapterDevin,
 	providers.AdapterWorkBuddy,
+	providers.AdapterNeon,
 }
 
 // AdapterFactory is the factory in the shape providers.Registry wants.
@@ -88,6 +89,8 @@ func (f *Factory) NewAdapter(def providers.Definition, deps providers.AdapterDep
 		return newDevin(def, deps, f.Devin), nil
 	case providers.AdapterWorkBuddy:
 		return newWorkBuddy(def, deps), nil
+	case providers.AdapterNeon:
+		return newNeon(def, deps), nil
 	case providers.AdapterNous:
 		isSignedIn := f.NousIsSignedIn
 		if isSignedIn == nil {

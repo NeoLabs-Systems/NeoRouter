@@ -1011,6 +1011,84 @@
     }
   },
   {
+    "id": "neon",
+    "label": "Neon AI Gateway",
+    "description": "Claude, GPT, Gemini and open models through your Neon project, at list price.",
+    "category": "aggregator",
+    "website": "https://neon.com/ai-gateway",
+    "keyUrl": "https://console.neon.tech",
+    "adapter": "neon",
+    "capabilities": [
+      "chat"
+    ],
+    "media": {
+      "embed": "/v1/embeddings",
+      "decide": "/typesafe/v1/systemone"
+    },
+    "live": [],
+    "baseUrl": "https://{host}",
+    "editableBaseUrl": false,
+    "baseUrlSchemes": [
+      "http",
+      "https"
+    ],
+    "auth": {
+      "type": "bearer",
+      "keyLabel": "AI Gateway token"
+    },
+    "keyOptional": false,
+    "fields": [
+      {
+        "key": "host",
+        "label": "Branch host",
+        "required": true,
+        "placeholder": "br-…-api.ai.c-2.us-east-2.aws.neon.tech",
+        "pattern": "(https://)?br-[a-z0-9-]+-api\\.ai\\.([a-z0-9-]+\\.)+neon\\.tech(/v1)?/?"
+      }
+    ],
+    "headers": {},
+    "chatPath": "/v1/chat/completions",
+    "models": {
+      "path": "/v1/models",
+      "extraPaths": [],
+      "optIn": []
+    },
+    "extraModels": [],
+    "billing": {
+      "defaultMode": "paid",
+      "freeTierAll": false,
+      "freeTierModels": [],
+      "localOnly": false,
+      "keylessOnly": false,
+      "source": "https://neon.com/docs/ai-gateway/models#pricing",
+      "checkedAt": "2026-12-31",
+      "alwaysFree": [],
+      "trustListingFree": true,
+      "note": "Prepaid credits (1 credit = 1 USD, 5 USD minimum) at the model providers' list prices, on any Neon plan. Requests stop below a 2 USD balance, and models priced at 0 still need credits on the account."
+    },
+    "limits": {
+      "pool": "model",
+      "account": {},
+      "defaults": {},
+      "models": []
+    },
+    "quota": {
+      "headerPeriods": {
+        "requests": "minute",
+        "tokens": "minute"
+      },
+      "plainHeaderMetric": "rpm"
+    },
+    "quirks": {},
+    "privacy": {
+      "trainsOnData": false,
+      "retention": "bounded",
+      "retentionDays": 30,
+      "policyUrl": "https://neon.com/docs/ai-gateway/data-retention",
+      "notes": "Models run on Databricks, which does not train on prompts and may keep them up to 30 days in the request's region to detect abuse. OpenAI and Anthropic may keep flagged or Fable-class content longer; Jev runs at TypeSafe AI, which states no fixed period."
+    }
+  },
+  {
     "id": "cloudflare",
     "label": "Cloudflare Workers AI",
     "description": "Serverless models on Cloudflare with a daily free allowance.",

@@ -1,6 +1,38 @@
 {
   "classify": [
     {
+      "status": 403,
+      "body": {
+        "error": {
+          "message": "AI Gateway is not enabled on this account's current plan"
+        }
+      },
+      "headers": {},
+      "expect": {
+        "kind": "payment",
+        "message": "AI Gateway is not enabled on this account's current plan",
+        "retryAfterMs": null,
+        "needsAction": false,
+        "learned": null
+      }
+    },
+    {
+      "status": 429,
+      "body": {
+        "error_code": "REQUEST_LIMIT_EXCEEDED",
+        "message": "AI Gateway credit balance is below the required minimum. Add credits to continue.",
+        "unavailable_reason": "credits_required"
+      },
+      "headers": {},
+      "expect": {
+        "kind": "quota_exhausted",
+        "message": "AI Gateway credit balance is below the required minimum. Add credits to continue.",
+        "retryAfterMs": null,
+        "needsAction": false,
+        "learned": null
+      }
+    },
+    {
       "status": 400,
       "body": {
         "errors": [
@@ -10142,6 +10174,49 @@
           "note": "Prepaid USD balance, pay per token, no subscription or free tier. About 200 requests at once per account, more when capacity is free.",
           "source": "https://xllm.app/pricing",
           "checkedAt": "2026-12-23",
+          "flatRate": null,
+          "slotWaitMs": 45000,
+          "slotMaxWaitMs": 300000,
+          "planAvailable": false,
+          "planNote": null
+        }
+      }
+    },
+    {
+      "id": "neon",
+      "expect": {
+        "id": "neon",
+        "label": "Neon AI Gateway",
+        "description": "Claude, GPT, Gemini and open models through your Neon project, at list price.",
+        "category": "aggregator",
+        "website": "https://neon.com/ai-gateway",
+        "keyUrl": "https://console.neon.tech",
+        "capabilities": [
+          "chat"
+        ],
+        "baseUrl": "https://{host}",
+        "editableBaseUrl": false,
+        "keyOptional": false,
+        "keyLabel": "AI Gateway token",
+        "fields": [
+          {
+            "key": "host",
+            "label": "Branch host",
+            "required": true,
+            "placeholder": "br-…-api.ai.c-2.us-east-2.aws.neon.tech",
+            "pattern": "(https://)?br-[a-z0-9-]+-api\\.ai\\.([a-z0-9-]+\\.)+neon\\.tech(/v1)?/?"
+          }
+        ],
+        "connect": null,
+        "billing": {
+          "defaultMode": "paid",
+          "freeTierAvailable": false,
+          "freeTierPartial": false,
+          "verified": false,
+          "hasAlwaysFreeModels": false,
+          "note": "Prepaid credits (1 credit = 1 USD, 5 USD minimum) at the model providers' list prices, on any Neon plan. Requests stop below a 2 USD balance, and models priced at 0 still need credits on the account.",
+          "source": "https://neon.com/docs/ai-gateway/models#pricing",
+          "checkedAt": "2026-12-31",
           "flatRate": null,
           "slotWaitMs": 45000,
           "slotMaxWaitMs": 300000,

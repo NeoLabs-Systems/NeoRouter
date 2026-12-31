@@ -30,6 +30,7 @@ func TestFactoryBuildsEveryChatDialect(t *testing.T) {
 		"chatgpt":          &codexAdapter{},
 		"nous":             &nous{},
 		"workbuddy":        &workBuddy{},
+		"neon":             &neon{},
 		"custom_anthropic": &anthropic{},
 	}
 	for id, want := range cases {
@@ -67,6 +68,10 @@ func TestFactoryBuildsEveryChatDialect(t *testing.T) {
 			}
 		case *workBuddy:
 			if _, ok := adapter.(*workBuddy); !ok {
+				t.Errorf("%s: built %T", id, adapter)
+			}
+		case *neon:
+			if _, ok := adapter.(*neon); !ok {
 				t.Errorf("%s: built %T", id, adapter)
 			}
 		}

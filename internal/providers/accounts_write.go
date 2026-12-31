@@ -584,6 +584,10 @@ func validateInput(definition Definition, secret, baseURL string, options map[st
 		if field.Required && strings.TrimSpace(value) == "" {
 			return httpserver.New(http.StatusBadRequest, "FIELD_REQUIRED", field.Label+" is required.")
 		}
+		if strings.TrimSpace(value) != "" && !field.accepts(value) {
+			return httpserver.New(http.StatusBadRequest, "FIELD_INVALID",
+				field.Label+" is not valid. It looks like "+field.Placeholder+".")
+		}
 	}
 	return nil
 }

@@ -8,6 +8,11 @@
 // adapter through the AdapterFactory it was built with.
 package providers
 
+import (
+	"regexp"
+	"strings"
+)
+
 // Definition is one provider: the static facts of a connection (where it
 // lives, how it authenticates, what it can do, what it costs). It is the parsed
 // form of a definition module — every documented default already applied — and
@@ -192,6 +197,18 @@ type Field struct {
 	Label       string `json:"label"`
 	Required    bool   `json:"required"`
 	Placeholder string `json:"placeholder,omitempty"`
+	// Pattern is a regular expression the whole value must match. A field that
+	// names a host needs one: it decides where the stored key is sent.
+	Pattern string `json:"pattern,omitempty"`
+}
+
+// accepts reports whether value has the form the field asks for.
+func (f Field) accepts(value string) bool {
+	if f.Pattern == "" {
+		return true
+	}
+	matched, err := regexp.MatchString(`^(?:`+f.Pattern+`)$`, strings.TrimSpace(value))
+	return err == nil && matched
 }
 
 // ModelsSpec says where a provider lists its models.
