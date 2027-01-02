@@ -2,15 +2,15 @@
   "version": 1,
   "entries": [
     {
-      "url": "assets/AssetManifest.2b0b95b8.bin",
-      "hash": "2b0b95b8",
-      "size": 2868,
+      "url": "assets/AssetManifest.2f3aee5c.bin",
+      "hash": "2f3aee5c",
+      "size": 2272,
       "urlHashed": true
     },
     {
-      "url": "assets/AssetManifest.bin.b6212f8e.json",
-      "hash": "b6212f8e",
-      "size": 3826,
+      "url": "assets/AssetManifest.bin.2941184a.json",
+      "hash": "2941184a",
+      "size": 3034,
       "urlHashed": true
     },
     {
@@ -20,51 +20,9 @@
       "urlHashed": true
     },
     {
-      "url": "assets/NOTICES.463b0ea2",
-      "hash": "463b0ea2",
-      "size": 1444530,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_128.b8f79221.png",
-      "hash": "b8f79221",
-      "size": 5908,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_192.4d3ae62b.png",
-      "hash": "4d3ae62b",
-      "size": 8810,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_256.757bf190.png",
-      "hash": "757bf190",
-      "size": 12163,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_32.96c8ad96.png",
-      "hash": "96c8ad96",
-      "size": 1481,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_512.ae817e40.png",
-      "hash": "ae817e40",
-      "size": 25322,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/app_icon_64.f984d7ad.png",
-      "hash": "f984d7ad",
-      "size": 2887,
-      "urlHashed": true
-    },
-    {
-      "url": "assets/assets/branding/logo.c26a185f.svg",
-      "hash": "c26a185f",
-      "size": 555,
+      "url": "assets/NOTICES.898f7ea5",
+      "hash": "898f7ea5",
+      "size": 1439787,
       "urlHashed": true
     },
     {
@@ -261,8 +219,8 @@
     },
     {
       "url": "favicon.png",
-      "hash": "96c8ad96",
-      "size": 1481,
+      "hash": "c3d548b0",
+      "size": 834,
       "urlHashed": false
     },
     {
@@ -273,32 +231,32 @@
     },
     {
       "url": "flutter_bootstrap.js",
-      "hash": "dd4396d5",
+      "hash": "3aca5255",
       "size": 15607,
       "urlHashed": false
     },
     {
       "url": "icons/Icon-192.png",
-      "hash": "4d3ae62b",
-      "size": 8810,
+      "hash": "cb03953e",
+      "size": 4982,
       "urlHashed": false
     },
     {
       "url": "icons/Icon-512.png",
-      "hash": "ae817e40",
-      "size": 25322,
+      "hash": "c9fdab6d",
+      "size": 14395,
       "urlHashed": false
     },
     {
       "url": "icons/Icon-maskable-192.png",
-      "hash": "fb3f0f2b",
-      "size": 7813,
+      "hash": "9fbcf52c",
+      "size": 2771,
       "urlHashed": false
     },
     {
       "url": "icons/Icon-maskable-512.png",
-      "hash": "72d28858",
-      "size": 22688,
+      "hash": "ee386140",
+      "size": 7858,
       "urlHashed": false
     },
     {
@@ -308,21 +266,21 @@
       "urlHashed": false
     },
     {
-      "url": "main.dart.39a86bdd.mjs",
-      "hash": "39a86bdd",
-      "size": 34665,
+      "url": "main.dart.5283562f.js",
+      "hash": "5283562f",
+      "size": 5713708,
       "urlHashed": true
     },
     {
-      "url": "main.dart.7a45dd74.wasm",
-      "hash": "7a45dd74",
-      "size": 5284791,
+      "url": "main.dart.b679cd10.mjs",
+      "hash": "b679cd10",
+      "size": 34100,
       "urlHashed": true
     },
     {
-      "url": "main.dart.94a9c59c.js",
-      "hash": "94a9c59c",
-      "size": 5891112,
+      "url": "main.dart.e8b0ae56.wasm",
+      "hash": "e8b0ae56",
+      "size": 5103449,
       "urlHashed": true
     },
     {
