@@ -290,6 +290,15 @@ func TestReplayedRequestIsRefused(t *testing.T) {
 	sentAS, _ := replay.text("s")
 	sentSeq, _ := replay.integer("seq")
 	sentData, _ := replay.text("d")
+	// Bea's end ignores a stream that is still open, and it closes the first one
+	// just after its last frame, so wait for that.
+	answering := relay.svc.connectorFor(relay.bea.ID, relay.poolID).endpoint
+	waitFor(t, "the partner to finish the first request", 10*time.Second, func() bool {
+		answering.mu.Lock()
+		defer answering.mu.Unlock()
+		_, open := answering.streams[sentAS]
+		return !open
+	})
 	relay.svc.hub.route(local.conn, relayFrame{
 		"t": "open", "s": sentAS, "to": relay.bea.MemberID, "seq": float64(sentSeq), "d": sentData,
 	})
