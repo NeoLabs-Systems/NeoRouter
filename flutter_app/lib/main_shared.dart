@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show
         NeoAuthBackdrop,
         NeoFestiveSurface,
+        NeoLogo,
+        NeoLogos,
         NeoSettingsCard,
         NeoSettingsGroup,
         NeoSettingsHeading,
@@ -182,10 +183,7 @@ class BrandLockup extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(logoSize * 0.24),
-          child: SvgPicture.asset('assets/branding/logo.svg', width: logoSize, height: logoSize),
-        ),
+        NeoLogo(NeoLogos.neoRouter, size: logoSize, decorative: true),
         if (showName) ...<Widget>[
           const SizedBox(width: 10),
           Text(

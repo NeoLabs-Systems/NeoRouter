@@ -10,11 +10,11 @@ import (
 // The install's stages, shown as a progress bar above each screen.
 var setupStages = []string{"Welcome", "Install", "Done"}
 
-// markFaces is the NeoRouter mark as a 9×9 dot matrix: the logo's routes
-// circling its core.
+// markFaces is the NeoRouter mark as a 9×9 dot matrix: the logo's road that
+// splits into two.
 var markFaces = map[string][]string{
 	"idle": {
-		"....#....", "..#...#..", ".........", "#...#...#", "...###...", "#...#...#", ".........", "..#...#..", "....#....",
+		".........", "......##.", ".....###.", ".#######.", ".######..", ".#######.", ".....###.", "......##.", ".........",
 	},
 	"done": {
 		".........", ".......#.", "......#..", ".....#...", "#...#....", ".#.#.....", "..#......", ".........", ".........",
