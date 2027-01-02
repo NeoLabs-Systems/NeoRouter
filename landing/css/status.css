@@ -2,16 +2,15 @@
 .operational{--c:var(--ok)}.degraded{--c:var(--gold)}.unavailable{--c:var(--rust)}.unknown{--c:var(--idle)}
 .st-top{display:flex;align-items:center;gap:56px}
 .st-top .sub{min-height:1.6em}
-/* the mark is the status: it turns while all is well and stands still when not */
+/* the logo is the status: its two shapes meet while all is well and drift apart when not */
 .st-mark{flex:none;width:210px;height:210px;overflow:visible;animation:rise 1.1s var(--ease) both}
-.st-mark circle{transition:stroke .8s,fill .8s}
-.m-in,.m-out{stroke:var(--ink)}.m-core{fill:var(--ink)}.m-orb{fill:var(--c)}
-.m-dial{transform-box:fill-box;transform-origin:center;animation:turn 14s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-.st-mark.operational .m-core{fill:var(--ok)}
-.st-mark.degraded .m-dial{animation-duration:40s}.st-mark.degraded .m-out,.st-mark.degraded .m-core{stroke:var(--gold);fill:var(--gold)}.st-mark.degraded .m-out{fill:none}
-.st-mark.unavailable .m-dial{animation-play-state:paused}.st-mark.unavailable .m-out{stroke:var(--rust)}.st-mark.unavailable .m-core{fill:var(--rust)}
-.st-mark.unknown .m-in,.st-mark.unknown .m-out{stroke:var(--ink3)}.st-mark.unknown .m-core{fill:var(--ink3)}
+.lm-f,.lm-b{transition:transform .9s var(--ease),fill .8s}
+.st-mark.operational .lm-f{animation:lm-f 3.4s ease-in-out infinite alternate}.st-mark.operational .lm-b{animation:lm-b 3.4s ease-in-out infinite alternate}
+@keyframes lm-f{to{transform:translate(0,-1.5px)}}
+@keyframes lm-b{to{transform:translate(0,1.5px)}}
+.st-mark.degraded .lm-o{fill:var(--gold)}
+.st-mark.unavailable .lm-f{transform:translate(0,-8px)}.st-mark.unavailable .lm-b{transform:translate(0,8px)}.st-mark.unavailable .lm-o{fill:var(--rust)}
+.st-mark.unknown{filter:grayscale(1)}
 
 .st-block{margin-top:110px}
 .st-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:30px}

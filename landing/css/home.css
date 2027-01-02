@@ -1,11 +1,9 @@
 /* NeoRouter landing page. The palette and shared parts are in site.css. */
 /* hero */
 .hero{position:relative}
-.hero-pin{position:sticky;top:0;height:100vh;overflow:hidden;perspective:1200px}
-.hero-pin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgb(var(--bg-rgb) / .94) 0%,rgb(var(--bg-rgb) / .6) 26%,rgb(var(--bg-rgb) / 0) 52%)}
+.hero-pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.hero-pin::after{content:"";opacity:var(--shade,1);position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgb(var(--bg-rgb) / .94) 0%,rgb(var(--bg-rgb) / .6) 26%,rgb(var(--bg-rgb) / 0) 52%)}
 #flow{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
-#mark{position:absolute;left:50%;top:38%;width:var(--ms,400px);height:var(--ms,400px);margin:calc(var(--ms,400px)/-2) 0 0 calc(var(--ms,400px)/-2);overflow:visible;will-change:transform;z-index:1;pointer-events:none}
-.spin-box{transform-box:fill-box;transform-origin:center}
 .hero-ui{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;padding-top:100px;padding-bottom:56px;pointer-events:none;will-change:transform,opacity,filter}
 .hero-ui a{pointer-events:auto}
 .hero-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:48px}
@@ -134,8 +132,8 @@ h1 .line{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}
 .modes .pill{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--ink);width:50px}
 
 /* cta */
-.cta{padding:140px 0 120px;text-align:center;border-top:1px solid var(--line)}
-.cta svg{display:block;margin:0 auto 40px}
+.cta{padding:90px 0 120px;text-align:center;border-top:1px solid var(--line)}
+#closing{display:block;width:100%;height:230px;margin-bottom:54px}
 .cta p{color:var(--ink2);font-size:17px;max-width:460px;margin:20px auto 34px;line-height:1.6}
 .cta .actions{justify-content:center}
 .install{margin:40px auto 0;max-width:640px;display:flex;align-items:center;gap:12px;border:1px solid var(--line2);background:var(--card);border-radius:14px;padding:6px 6px 6px 18px;text-align:left}
@@ -147,7 +145,6 @@ h1 .line{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}
   .scene-grid{grid-template-columns:minmax(0,1fr)}
   .hero-bottom{gap:16px}.down{width:52px;height:52px;margin-bottom:4px}
   #intro .sticky{align-items:center;padding-top:72px}
-  #mark{top:26%}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .reasons,.steps,.stats{padding-left:20px;padding-right:20px}
   .cards,.slist{grid-template-columns:minmax(0,1fr)}

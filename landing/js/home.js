@@ -57,198 +57,221 @@
     return total > 0 ? clamp(-r.top / total, 0, 1) : 1;
   }
 
-  /* =============== HERO: live request traffic through the mark =============== */
+  /* =============== THE ROADS: requests run from the left edge to the right edge, and where they
+     meet and split again their lanes are the two shapes of the NeoRouter logo (100 x 100 grid) =============== */
+  const PAINT = {
+    dark: { front: '141,185,250', back: '70,119,192', both: '244,241,236', a: [1, 1, 1], onBoth: 'rgba(31,31,36,.16)', onRoad: 'rgba(255,255,255,.95)' },
+    light: { front: '70,119,192', back: '70,119,192', both: '70,119,192', a: [.62, .4, 1], onBoth: 'rgba(255,255,255,.9)', onRoad: 'rgba(255,255,255,.95)' },
+  };
+  const FRONT = new Path2D('M18 39H44C60 39 58 20 82 20V42C70 42 66 61 44 61H18Z');
+  const BACK = new Path2D('M18 61H44C60 61 58 80 82 80V58C70 58 66 39 44 39H18Z');
+  const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+  const ENTER = 24, STRAIGHT = 4, FORK = 20, LEAVE = 24; // points per part of a lane
+  const IN = ENTER, SPLIT = ENTER + STRAIGHT, OUT = SPLIT + FORK, LAST = OUT + LEAVE;
+
+  // opt: lanes per road, pulses, place(W, H) -> [grid unit in px, x, y], from(v, H), to(road, v, H)
+  function roads(cv, opt) {
+    const g = cv.getContext('2d'), lanes = [], pulses = [], mouse = { x: -9999, y: -9999 };
+    const R = { W: 0, H: 0, U: 1, CX: 0, CY: 0, mouse, pulses, shown: 0, rush: 1, choose: null, arrive: null, onClick: null };
+    let clock = 0, leftInk, rightInk = [], fuse;
+    R.layout = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2), W = R.W = cv.clientWidth, H = R.H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; R.dpr = dpr;
+      const [U, CX, CY] = opt.place(W, H); R.U = U; R.CX = CX; R.CY = CY;
+      const X = (x) => CX + (x - 50) * U, Y = (y) => CY + (y - 50) * U;
+      lanes.length = 0;
+      for (let k = 0; k < opt.lanes * 2; k++) {
+        const road = k % 2, n = opt.lanes, v = ((k >> 1) + .5) / n;
+        const w = road ? 1 - v : v, side = (y) => (road ? 100 - y : y);
+        const y0 = opt.from(v, H), y1 = opt.to(road, w, H), a = Y(39 + 22 * v);
+        const x = new Float32Array(LAST + 1), y = new Float32Array(LAST + 1);
+        for (let i = 0; i <= LAST; i++) {
+          if (i <= IN) { const t = i / ENTER; x[i] = bez(-30, W * .14, lerp(X(18), 0, .42), X(18), t); y[i] = bez(y0, y0, a, a, t); }
+          else if (i <= SPLIT) { x[i] = X(lerp(18, 44, (i - IN) / STRAIGHT)); y[i] = a; }
+          else if (i <= OUT) {
+            const t = (i - SPLIT) / FORK;
+            x[i] = X(bez(44, lerp(60, 66, w), lerp(58, 70, w), 82, t)); y[i] = Y(side(bez(lerp(39, 61, w), lerp(39, 61, w), lerp(20, 42, w), lerp(20, 42, w), t)));
+          } else {
+            const t = (i - OUT) / LEAVE, b = Y(side(lerp(20, 42, w)));
+            x[i] = bez(X(82), lerp(X(82), W, .42), W * .86, W + 30, t); y[i] = bez(b, b, y1, y1, t);
+          }
+        }
+        lanes.push({ road, v, w, x, y, px: new Float32Array(LAST + 1), py: new Float32Array(LAST + 1), late: Math.random() });
+      }
+      const C = PAINT[T.light ? 'light' : 'dark'];
+      const fade = (x0, x1, rgb, stops) => { const gr = g.createLinearGradient(x0, 0, x1, 0); stops.forEach(([o, a]) => gr.addColorStop(o, `rgba(${rgb},${a})`)); return gr; };
+      leftInk = fade(0, X(18), C.both, [[0, .07], [.55, .16], [1, .62]]);
+      fuse = fade(X(22), X(44), C.both, [[0, 0], [1, 1]]);
+      rightInk = [C.front, C.back].map((c) => fade(X(82), W, c, [[0, .8], [.45, .3], [1, .12]]));
+    };
+    const spawn = (q, t) => { q.lane = Math.floor(Math.random() * lanes.length); q.t = t; q.v = .12 + Math.random() * .1; q.gold = Math.random() < .1; q.dx = q.dy = 0; q.forked = t * LAST > SPLIT; return q; };
+    R.fill = (n) => { pulses.length = 0; for (let i = 0; i < n; i++) pulses.push(spawn({}, Math.random())); };
+    // a burst of requests that starts at a point and finds its way into the lanes
+    R.burst = (cx, cy, n) => {
+      for (let i = 0; i < n; i++) {
+        const q = spawn(pulses[Math.floor(Math.random() * pulses.length)], 0), l = lanes[q.lane];
+        let at = 2; while (at < IN - 4 && l.x[at] < cx) at++;
+        q.t = at / LAST; q.v = .2 + Math.random() * .12; q.gold = true; q.dx = cx - l.x[at] + (Math.random() - .5) * 30; q.dy = cy - l.y[at] + (Math.random() - .5) * 30;
+      }
+    };
+    R.lanes = lanes;
+
+    const run = (l, a, b, path) => { path.moveTo(l.px[a], l.py[a]); for (let i = a + 1; i <= b; i++) path.lineTo(l.px[i], l.py[i]); };
+    R.draw = (dt, cam) => {
+      clock += dt;
+      const C = PAINT[T.light ? 'light' : 'dark'], { W, H, U, CX, CY } = R, z = cam ? cam.z : 1, thin = 1 / Math.sqrt(z);
+      const home = () => {
+        g.setTransform(R.dpr, 0, 0, R.dpr, 0, 0);
+        if (cam) { g.translate(cam.sx, cam.sy); g.scale(z, z); g.translate(-cam.x, -cam.y); }
+      };
+      g.setTransform(R.dpr, 0, 0, R.dpr, 0, 0); g.clearRect(0, 0, W, H); home();
+
+      // the lanes sway outside the logo and make way for the cursor
+      const x18 = CX - 32 * U, x82 = CX + 32 * U;
+      for (const l of lanes) {
+        for (let i = 0; i <= LAST; i++) {
+          let x = l.x[i], y = l.y[i];
+          const off = x < x18 ? (x18 - x) / x18 : x > x82 ? (x - x82) / (W - x82) : 0;
+          if (off > 0) {
+            y += Math.sin(clock * .5 + l.v * 5 + x * .006) * 9 * Math.min(1, off * 2);
+            const dx = x - mouse.x, dy = y - mouse.y, d = Math.hypot(dx, dy);
+            if (d < 130) y += (dy < 0 ? -1 : 1) * Math.pow(1 - d / 130, 2) * 46 * Math.min(1, off * 3);
+          }
+          l.px[i] = x; l.py[i] = y;
+        }
+      }
+      // how far each lane has been drawn while the page opens
+      const end = (l) => Math.round(LAST * clamp(R.shown * 1.35 - l.late * .35, 0, 1));
+      const outer = [new Path2D(), new Path2D(), new Path2D()], inner = [new Path2D(), new Path2D()];
+      for (const l of lanes) {
+        const e = end(l);
+        if (e > 0) run(l, 0, Math.min(e, IN), outer[2]);
+        if (e > IN) run(l, IN, Math.min(e, OUT), inner[l.road]);
+        if (e > OUT) run(l, OUT, e, outer[l.road]);
+      }
+      g.lineCap = 'butt'; g.lineJoin = 'round';
+      g.lineWidth = 1.1 * thin; g.strokeStyle = leftInk; g.stroke(outer[2]);
+      [0, 1].forEach((r) => { g.strokeStyle = rightInk[r]; g.stroke(outer[r]); });
+
+      // inside the logo the lanes are wide, and where the roads overlap they fuse into one
+      const lane = 22 * U / opt.lanes * .68;
+      const clip = (path) => { const m = new Path2D(); m.addPath(path, new DOMMatrix([U, 0, 0, U, CX - 50 * U, CY - 50 * U])); g.clip(m); };
+      g.lineWidth = lane;
+      [[1, BACK, C.back], [0, FRONT, C.front]].forEach(([r, shape, rgb]) => {
+        g.save(); clip(shape); g.strokeStyle = `rgba(${rgb},${C.a[r]})`; g.stroke(inner[r]); g.restore();
+      });
+      g.save(); clip(FRONT); clip(BACK); g.strokeStyle = `rgb(${C.both})`; g.stroke(inner[0]);
+      g.globalAlpha = seg(R.shown, .45, .8); g.fillStyle = fuse; g.fillRect(x18, CY - 50 * U, 64 * U, 100 * U); g.restore();
+
+      // the requests
+      const ink = new Path2D(), gold = new Path2D(), inInk = new Path2D(), inGold = new Path2D();
+      for (const q of pulses) {
+        q.t += dt * q.v * R.rush; q.dx *= 1 - Math.min(1, dt * 2.6); q.dy *= 1 - Math.min(1, dt * 2.6);
+        if (q.t >= 1) { if (R.arrive) R.arrive(q, lanes[q.lane]); spawn(q, 0); continue; }
+        let l = lanes[q.lane];
+        if (!q.forked && q.t * LAST >= SPLIT - 2) {
+          q.forked = true;
+          const next = R.choose && R.choose(l); // the provider is busy: take another lane from here
+          if (next !== null && next !== undefined && next !== false) { const i = Math.round(q.t * LAST), to = lanes[next]; q.dy += l.py[i] - to.py[i]; q.lane = next; q.gold = true; l = to; }
+        }
+        const f = q.t * LAST, a = Math.max(0, f - (f > IN && f < OUT + 2.4 ? 1.5 : 2.4)), e = end(l);
+        if (f >= e && R.shown < 1) continue;
+        const at = (u) => { const i = Math.min(LAST - 1, Math.floor(u)), r = u - i; return [lerp(l.px[i], l.px[i + 1], r) + q.dx, lerp(l.py[i], l.py[i + 1], r) + q.dy]; };
+        const inside = f > IN && a < OUT, path = inside ? (q.gold ? inGold : inInk) : (q.gold ? gold : ink);
+        path.moveTo(...at(a)); for (let i = Math.floor(a) + 1; i < f; i++) path.lineTo(...at(i)); path.lineTo(...at(f));
+      }
+      g.lineCap = 'round';
+      const glow = `rgba(${T.goldRgb},.95)`;
+      g.lineWidth = 1.5 * thin; g.strokeStyle = `rgba(${T.inkRgb},${T.light ? .5 : .75})`; g.stroke(ink); g.strokeStyle = glow; g.lineWidth = 2 * thin; g.stroke(gold);
+      g.lineWidth = Math.max(1.4, lane * .5); g.strokeStyle = C.onRoad; g.stroke(inInk); g.strokeStyle = glow; g.stroke(inGold);
+      g.save(); clip(FRONT); clip(BACK); g.strokeStyle = C.onBoth; g.stroke(inInk); g.restore();
+    };
+    return R;
+  }
+
+  /* =============== HERO =============== */
   const PROVS = ['Groq', 'Google', 'Mistral', 'OpenRouter', 'Cerebras', 'DeepSeek'];
   const APPS = ['Chat app', 'Code editor', 'Writing tool', 'Automations'];
-  const APP_Y = [.2, .3, .4, .5], PROV_Y = [.18, .27, .36, .45, .54, .63];
-  const hero = { cur: 0, scale: 1, speed: 0, mx: -9999, my: -9999, hasMouse: false, dial: 0, tiltX: 0, tiltY: 0 };
-  const flowCv = $('#flow'), fx = flowCv.getContext('2d');
-  const mark = $('#mark');
-  let W = 0, H = 0, CX = 0, CY = 0, R = 100;
-  const parts = [];
+  const APP_Y = [.18, .31, .44, .57], PROV_Y = [.155, .24, .325, .45, .535, .62];
+  const hero = { cur: 0 };
+  const flowCv = $('#flow');
+  const within = (v, n) => { const i = Math.min(n - 1, Math.floor(v * n)); return [i, v * n - i - .5]; }; // which of n ends a lane belongs to, and where in its bundle
+  const flow = roads(flowCv, {
+    lanes: innerWidth < 700 ? 12 : 18,
+    place: (W, H) => (W < 900 ? [Math.min(W * .0088, H * .005), W / 2, H * .3] : [Math.min(W * .0047, H * .0074), W / 2, H * .38]),
+    from: (v, H) => { const [i, r] = within(v, 4); return H * APP_Y[i] + r * H * .05; },
+    to: (road, w, H) => { const [i, r] = within(w, 3); return H * PROV_Y[road ? 5 - i : i] + (road ? -r : r) * H * .035; },
+  });
+  const provOf = (l) => { const i = within(l.w, 3)[0]; return l.road ? 5 - i : i; };
   const flash = new Array(6).fill(0), appFlash = new Array(4).fill(0);
   const busy = new Array(6).fill(0); // seconds a provider stays busy
-
-  function layout() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    flowCv.width = W * dpr; flowCv.height = H * dpr;
-    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    R = W < 700 ? W * .14 : Math.min(W * .095, H * .15);
-    CX = W / 2; CY = H * (W < 900 ? .26 : .38);
-    mark.style.setProperty('--ms', (R * 240 / 92) + 'px');
-    fx.fillStyle = `rgb(${T.bgRgb})`; fx.fillRect(0, 0, W, H);
-  }
-  function spawn(q, initial, sx, sy) {
-    q.lane = Math.floor(Math.random() * 4);
-    q.prov = Math.floor(Math.random() * 6);
-    q.gold = Math.random() < .14;
-    q.j = Math.random() - .5;
-    q.a0 = Math.PI + (Math.random() - .5) * 1.7;
-    q.a1 = (Math.random() - .5) * 1.5;
-    q.cw = Math.random() < .5;
-    q.v = .22 + Math.random() * .22;
-    q.seg = initial ? Math.floor(Math.random() * 3) : 0;
-    q.t = initial ? Math.random() : 0;
-    q.sx = sx; q.sy = sy; // a request sent with a click starts at the cursor
-    q.px = null;
-    return q;
-  }
-  const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
-  function sweep(q) {
-    let d = q.a1 - q.a0;
-    if (q.cw) { while (d < 0) d += Math.PI * 2; } else { while (d > 0) d -= Math.PI * 2; }
-    return d;
-  }
-  function posOf(q) {
-    const rr = R * hero.scale * (1.32 + q.j * .16);
-    const t = q.t;
-    let x, y;
-    if (q.seg === 0) {
-      const ex = CX + Math.cos(q.a0) * rr, ey = CY + Math.sin(q.a0) * rr;
-      if (q.sx !== undefined) {
-        x = bez(q.sx, lerp(q.sx, ex, .4), CX - rr * 1.6, ex, t); y = bez(q.sy, q.sy, CY + Math.sin(q.a0) * rr * 1.2, ey, t);
-      } else {
-        const y0 = H * APP_Y[q.lane] + q.j * 24;
-        x = bez(-40, W * .2, CX - rr * 1.9, ex, t); y = bez(y0, y0, CY + Math.sin(q.a0) * rr * 1.25, ey, t);
-      }
-    } else if (q.seg === 1) {
-      const a = q.a0 + sweep(q) * E.inOutSine(t);
-      x = CX + Math.cos(a) * rr; y = CY + Math.sin(a) * rr;
-    } else {
-      const y1 = H * PROV_Y[q.prov] + q.j * 14;
-      const sx = CX + Math.cos(q.a1) * rr, sy = CY + Math.sin(q.a1) * rr;
-      x = bez(sx, CX + rr * 1.9, W * .8, W + 40, t); y = bez(sy, CY + Math.sin(q.a1) * rr * 1.25, y1, y1, t);
-    }
-    // the cursor parts the stream
-    const dx = x - hero.mx, dy = y - hero.my, dd = Math.hypot(dx, dy);
-    if (dd < 150 && dd > .01) { const f = Math.pow(1 - dd / 150, 2) * 34; x += dx / dd * f; y += dy / dd * f; }
-    return [x, y];
-  }
-  const segDur = (q) => (q.seg === 1 ? Math.abs(sweep(q)) * .32 / q.v + .2 : 1 / q.v);
-  function reroute(q) {
-    // the provider went busy: take the next free one, and show it as a rerouted (gold) request
-    let p = q.prov;
-    for (let k = 1; k <= 6; k++) { const n = (q.prov + k) % 6; if (busy[n] <= 0) { p = n; break; } }
-    q.prov = p; q.gold = true;
-  }
+  flow.arrive = (q, l) => { if (q.gold) flash[provOf(l)] = 1; };
+  flow.choose = (l) => {
+    appFlash[within(l.v, 4)[0]] = 1;
+    if (busy[provOf(l)] <= 0) return null;
+    const free = flow.lanes.map((m, i) => i).filter((i) => busy[provOf(flow.lanes[i])] <= 0);
+    return free[Math.floor(Math.random() * free.length)];
+  };
   let busyClock = 3;
-  function stepFlow(dt) {
+  function stepFlow(dt, cam) {
     // now and then a provider is rate-limited for a moment
     busyClock -= dt;
     if (busyClock <= 0) { busy[Math.floor(Math.random() * 6)] = 2.6; busyClock = 3.5 + Math.random() * 2; }
     for (let i = 0; i < 6; i++) busy[i] = Math.max(0, busy[i] - dt);
-
-    const sp = hero.speed * (1 + hero.cur * 5);
-    fx.globalCompositeOperation = 'source-over';
-    fx.fillStyle = `rgba(${T.bgRgb},${(T.light ? .09 : .06) + hero.cur * .12})`;
-    fx.fillRect(0, 0, W, H);
-    fx.globalCompositeOperation = T.light ? 'source-over' : 'lighter';
-    const ink = new Path2D(), gold = new Path2D();
-    for (const q of parts) {
-      q.t += dt * sp / segDur(q);
-      if (q.t >= 1) {
-        q.t -= 1; q.seg += 1;
-        if (q.seg === 1 && q.sx === undefined) appFlash[q.lane] = 1;
-        if (q.seg === 2 && busy[q.prov] > 0) reroute(q);
-        if (q.seg === 3) { if (q.gold) flash[q.prov] = 1; spawn(q, false); }
-      }
-      const [x, y] = posOf(q);
-      if (q.px !== null) { const pth = q.gold ? gold : ink; pth.moveTo(q.px, q.py); pth.lineTo(x, y); }
-      q.px = x; q.py = y;
-    }
-    fx.lineCap = 'round';
-    fx.lineWidth = 1.2; fx.strokeStyle = `rgba(${T.inkRgb},${T.light ? .2 : .3})`; fx.stroke(ink);
-    fx.lineWidth = 2; fx.strokeStyle = `rgba(${T.goldRgb},${T.light ? .85 : .8})`; fx.stroke(gold);
+    flow.rush = 1 + hero.cur * 3;
+    flow.draw(dt, cam);
 
     // endpoints: apps on the left, providers on the right
-    fx.globalCompositeOperation = 'source-over';
-    const la = W < 900 ? 0 : 1 - seg(hero.cur, 0, .25);
-    if (la > 0) {
-      fx.font = '500 12px "Geist Mono", ui-monospace, monospace';
-      fx.textBaseline = 'middle';
-      fx.textAlign = 'left';
-      APPS.forEach((n, i) => {
-        appFlash[i] *= .94;
-        fx.globalAlpha = la * (.45 + appFlash[i] * .55);
-        fx.fillStyle = T.ink;
-        fx.fillText(n, 28, H * APP_Y[i] - 26);
-      });
-      fx.textAlign = 'right';
-      PROVS.forEach((n, i) => {
-        flash[i] *= .95;
-        const y = H * PROV_Y[i] - 20;
-        if (busy[i] > 0) {
-          fx.globalAlpha = la * Math.min(1, busy[i] * 2);
-          fx.fillStyle = T.rust;
-          fx.fillText(n + '  busy', W - 28, y);
-        } else {
-          fx.globalAlpha = la * (.45 + flash[i] * .55);
-          fx.fillStyle = flash[i] > .2 ? T.gold : T.ink;
-          fx.fillText(n, W - 28, y);
-        }
-      });
-      fx.globalAlpha = 1;
-    }
+    const { W, H, dpr } = flow, fx = flowCv.getContext('2d');
+    const la = W < 900 ? 0 : (1 - seg(hero.cur, 0, .16)) * seg(flow.shown, .5, 1);
+    if (la <= 0) return;
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.font = '500 12px "Geist Mono", ui-monospace, monospace';
+    fx.textBaseline = 'middle'; fx.textAlign = 'left';
+    APPS.forEach((n, i) => {
+      appFlash[i] *= .94;
+      fx.globalAlpha = la * (.5 + appFlash[i] * .5); fx.fillStyle = T.ink;
+      fx.fillText(n, 28, H * APP_Y[i] - H * .025 - 16);
+    });
+    fx.textAlign = 'right';
+    PROVS.forEach((n, i) => {
+      flash[i] *= .95;
+      const y = H * PROV_Y[i] - H * .0175 - 13;
+      fx.globalAlpha = busy[i] > 0 ? la * Math.min(1, busy[i] * 2) : la * (.5 + flash[i] * .5);
+      fx.fillStyle = busy[i] > 0 ? T.rust : flash[i] > .2 ? T.gold : T.ink;
+      fx.fillText(busy[i] > 0 ? n + '  busy' : n, W - 28, y);
+    });
+    fx.globalAlpha = 1;
   }
 
   // click into the stream: send a burst of requests from the cursor
-  flowCv.addEventListener('pointerdown', (e) => {
-    if (hero.cur > .1) return;
-    for (let i = 0; i < 14; i++) {
-      const q = parts[Math.floor(Math.random() * parts.length)];
-      spawn(q, false, e.clientX + (Math.random() - .5) * 16, e.clientY + (Math.random() - .5) * 16);
-      q.gold = true; q.v = .5 + Math.random() * .25;
-    }
-    A.animate('#core', { scale: [1, 1.3, 1], duration: 600, ease: 'outElastic(1, .5)' });
-  });
+  flowCv.addEventListener('pointerdown', (e) => { if (hero.cur < .1) flow.burst(e.clientX, e.clientY, 14); });
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { flow.mouse.x = e.clientX; flow.mouse.y = e.clientY; } }, { passive: true });
+  document.addEventListener('pointerleave', () => { flow.mouse.x = flow.mouse.y = -9999; });
 
   function intro() {
     const split = A.splitText('#h1', { chars: { wrap: 'clip' } });
-    const sp = { v: 0 };
     A.createTimeline({ defaults: { ease: 'outExpo' } })
-      .add('#ring-in', { rotate: [-260, 0], scale: [.3, 1], opacity: [0, 1], duration: 1600 }, 0)
-      .add('#dial', { rotate: [220, 0], scale: [.4, 1], opacity: [0, 1], duration: 1900 }, 100)
-      .add('#core', { scale: [0, 1], duration: 1000, ease: 'outBack(2)' }, 500)
-      .add('#orb', { scale: [0, 1], duration: 800, ease: 'outBack(3)' }, 1200)
-      .add(sp, { v: 1, duration: 2600, ease: 'inOutQuad', onUpdate: () => { hero.speed = sp.v; } }, 300)
+      .add(flow, { shown: [0, 1], duration: 2400, ease: 'inOutCubic' }, 0)
       .add(split.chars, { y: ['115%', '0%'], rotate: [6, 0], duration: 1200, delay: A.stagger(18) }, 450)
       .add('.intro-fade', { opacity: [0, 1], y: [18, 0], duration: 1100, delay: A.stagger(90) }, 900)
       .call(() => split.chars.forEach((c) => { c.parentElement.style.overflow = 'visible'; }), 2600); // unclip descenders without reflowing the line
   }
 
-  // the mark follows the cursor: the gold dot points at it and the mark tilts
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    hero.mx = e.clientX; hero.my = e.clientY; hero.hasMouse = true;
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => { hero.mx = hero.my = -9999; hero.hasMouse = false; });
-
-  const heroEl = $('#hero'), heroUI = $('#hero-ui'), veil = $('#veil');
-  const ringIn = $('#ring-in'), dialEl = $('#dial'), coreEl = $('#core');
-  let spinT = 0;
+  const heroEl = $('#hero'), heroPin = $('.hero-pin'), heroUI = $('#hero-ui'), veil = $('#veil');
   function renderHero(dt) {
     hero.cur += (progressOf(heroEl) - hero.cur) * .12;
     const p = hero.cur;
-    hero.scale = 1 + Math.pow(seg(p, .04, 1), 2.3) * 15;
-    spinT += dt;
-    let target = hero.hasMouse ? Math.atan2(hero.my - CY, hero.mx - CX) * 180 / Math.PI + 90 : Math.sin(spinT * .35) * 70 + 40;
-    while (target - hero.dial > 180) target -= 360;
-    while (target - hero.dial < -180) target += 360;
-    hero.dial += (target - hero.dial) * .06;
-    const tx = hero.hasMouse ? (hero.my - CY) / H * -14 : 0, ty = hero.hasMouse ? (hero.mx - CX) / W * 14 : 0;
-    hero.tiltX += (tx - hero.tiltX) * .06; hero.tiltY += (ty - hero.tiltY) * .06;
-    if (hero.speed > .98) {
-      dialEl.style.transform = `rotate(${hero.dial + p * 200}deg)`;
-      ringIn.style.transform = `rotate(${-spinT * 14 - p * 260}deg)`;
-      coreEl.style.opacity = String(1 - seg(p, .08, .3));
-    }
-    mark.style.transform = `rotateX(${hero.tiltX}deg) rotateY(${hero.tiltY}deg) scale(${hero.scale})`;
+    // scrolling drives up to the fork and through between the two roads
+    const go = seg(p, .02, .95, E.inOutQuad), x = flow.CX + 30 * flow.U;
+    const cam = { z: 1 + Math.pow(seg(p, .02, 1), 2.4) * 13, x, y: flow.CY, sx: lerp(x, flow.W / 2, go), sy: lerp(flow.CY, flow.H / 2, go) };
     const u = seg(p, 0, .28);
     heroUI.style.opacity = String(1 - u);
     heroUI.style.transform = `translateY(${-u * 120}px)`;
     heroUI.style.filter = u > 0 ? `blur(${u * 8}px)` : 'none';
-    veil.style.opacity = String(seg(p, .82, 1));
+    heroPin.style.setProperty('--shade', String(1 - u));
+    veil.style.opacity = String(seg(p, .72, .98));
+    stepFlow(dt, cam);
   }
 
   /* =============== SCROLL SCENES =============== */
@@ -296,7 +319,6 @@
   const fbN0 = $('#fb-n0'), fbN1 = $('#fb-n1');
   const QUESTION = 'Why does this test fail only on CI?';
   const ANSWER = 'CI runs in UTC. Your test builds a date in local time, so it breaks after 23:00. Pass a fixed time zone to the date helper.';
-  const fbAng = (y) => Math.atan2(y - 240, 416) * 180 / Math.PI + 90;
   function renderFb(p, s) {
     caps(s, p, [.32, .72]);
     const q = seg(p, 0, .12, E.outCubic);
@@ -305,9 +327,6 @@
     const go = seg(p, .14, .32, E.inOutCubic);
     const back = seg(p, .42, .52, E.inOutQuad);
     const go2 = seg(p, .56, .74, E.inOutCubic);
-    let dial = lerp(0, fbAng(110), seg(p, .1, .16, E.outExpo));
-    dial = lerp(dial, fbAng(240), seg(p, .52, .58, E.outExpo));
-    $('#fb-dial').style.transform = `rotate(${dial}deg)`;
     if (p < .52) {
       placeOn(fbp0, fbDot, go - back); fbTr0(go - back); fbTr1(-1);
       fbDot.style.opacity = (go > 0 && back < 1) ? 1 : 0;
@@ -516,11 +535,23 @@
     mt.add({}, { duration: 1 }, 6 * 1400);
     whenVisible($('#modes'), mt);
 
-    const cta = A.createTimeline({ autoplay: false, defaults: { ease: 'outExpo' } });
-    cta.add('#c-in', { rotate: [-300, -35], opacity: [0, 1], duration: 1600 }, 0)
-      .add('#c-dial', { rotate: [-360, 0], scale: [.6, 1], opacity: [0, 1], duration: 2000 }, 100)
-      .add('#c-core', { scale: [0, 1], duration: 900, ease: 'outBack(2.5)' }, 600);
-    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { cta.play(); o.disconnect(); } }, { threshold: .5 }).observe($('#cta-mark'));
+  }
+
+  /* =============== CLOSING: the same roads once more, above the last call to action =============== */
+  const closingCv = $('#closing');
+  const closing = roads(closingCv, {
+    lanes: 9,
+    place: (W, H) => [H * .0125, W / 2, H / 2],
+    from: (v, H) => H * (.06 + v * .88),
+    to: (road, w, H) => H * (road ? .97 - w * .36 : .03 + w * .36),
+  });
+  closingCv.addEventListener('pointermove', (e) => { closing.mouse.x = e.offsetX; closing.mouse.y = e.offsetY; }, { passive: true });
+  closingCv.addEventListener('pointerleave', () => { closing.mouse.x = closing.mouse.y = -9999; });
+  function renderClosing(dt) {
+    const b = closingCv.getBoundingClientRect();
+    if (b.bottom < 0 || b.top > innerHeight) return;
+    if (b.top < innerHeight * .85) closing.shown = Math.min(1, closing.shown + dt / 2.2);
+    closing.draw(dt);
   }
 
   /* =============== MAIN LOOP =============== */
@@ -529,8 +560,9 @@
     rafId = 0;
     if (document.hidden) return;
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-    if (heroEl.getBoundingClientRect().bottom > 0) { renderHero(dt); stepFlow(dt); }
+    if (heroEl.getBoundingClientRect().bottom > 0) renderHero(dt);
     renderMarquee(dt);
+    renderClosing(dt);
     scenes.forEach((s) => {
       const tgt = s.name === 'say' ? introProgress() : progressOf(s.el);
       s.cur += (tgt - s.cur) * .14;
@@ -553,15 +585,15 @@
 
   /* =============== BOOT =============== */
   // with reduced motion the traffic is one still frame, drawn again after each layout
-  const still = () => { if (reduced) for (let i = 0; i < 40; i++) stepFlow(1 / 30); };
+  const layout = () => { flow.layout(); closing.layout(); };
+  const still = () => { if (reduced) { flow.shown = closing.shown = 1; stepFlow(0); closing.draw(0); } };
   layout();
+  flow.fill(innerWidth < 700 ? 60 : 130); closing.fill(innerWidth < 700 ? 30 : 60);
   addEventListener('resize', () => { layout(); still(); });
   lightMq.addEventListener('change', () => { readTheme(); layout(); still(); });
-  for (let i = 0; i < (innerWidth < 700 ? 500 : 1300); i++) parts.push(spawn({}, true));
 
   if (reduced) {
     // every scene in its finished state
-    hero.speed = 1;
     still();
     scenes.forEach((s) => renders[s.name](s.name === 'sh' ? .6 : 1, s)); // .6: the masked message is still there
     ['#meta', '#forgot'].forEach((q) => { $(q).style.opacity = 1; $(q).style.transform = 'none'; });

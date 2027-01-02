@@ -10,7 +10,6 @@
   --ink:#ecefe5;--ink-rgb:236 239 229;--ink2:#aeb7a6;--ink3:#868f7e;
   --gold:#e1b052;--gold-rgb:225 176 82;--rust:#c9705f;--ok:#8fb08a;--idle:#4f5a50;
   --line:rgb(var(--ink-rgb) / .09);--line2:rgb(var(--ink-rgb) / .16);
-  --glow-mid:#5a5a40;--glow-a:.28;--core-a:.8;
   --ease:cubic-bezier(.22,1,.36,1);
 }
 @media (prefers-color-scheme:light){
@@ -19,7 +18,6 @@
     --bg:#f4f1e8;--bg-rgb:244 241 232;--bg2:#ede9dc;--card:#fdfcf8;--card2:#f6f3ea;
     --ink:#1c2117;--ink-rgb:28 33 23;--ink2:#49503f;--ink3:#62685a;
     --gold:#b07d2b;--gold-rgb:176 125 43;--rust:#ae473c;--ok:#54794f;--idle:#c9c6b8;
-    --glow-mid:#cfc6a6;--glow-a:.55;--core-a:.85;
   }
 }
 *{box-sizing:border-box}
@@ -37,9 +35,12 @@ h2 .dim{color:var(--ink3)}
 
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
 
+/* the logo without its tile: its own colours on dark, one colour on light */
+.lm-f{fill:#8db9fa}.lm-b{fill:#4677c0}.lm-o{fill:#f4f1ec}
+@media (prefers-color-scheme:light){.lm-f{fill:rgb(70 119 192 / .62)}.lm-b{fill:rgb(70 119 192 / .4)}.lm-o{fill:#4677c0}}
+
 /* svg paint, so the marks follow the colour scheme */
 .p-ink{fill:var(--ink)}.s-ink{stroke:var(--ink)}.p-gold{fill:var(--gold)}.p-card{fill:var(--card)}.s-line{stroke:var(--line2)}
-.stop-a{stop-color:var(--bg);stop-opacity:var(--core-a)}.stop-b{stop-color:var(--glow-mid);stop-opacity:var(--glow-a)}.stop-c{stop-color:var(--glow-mid);stop-opacity:0}
 
 /* backdrop: faint routing grid */
 .grid-bg{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgb(var(--ink-rgb) / .07) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 30%,#000 20%,transparent 75%)}
@@ -49,8 +50,7 @@ nav.top{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .4s
 nav.top.scrolled{background:rgb(var(--bg-rgb) / .74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
 .nav-in{display:flex;align-items:center;justify-content:space-between;height:72px;gap:24px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500}
-.brand svg .orb{transform-box:view-box;transform-origin:50px 50px;transition:transform 1.2s var(--ease)}
-.brand:hover svg .orb{transform:rotate(360deg)}
+.brand img{display:block}
 .links{display:flex;gap:32px;font-size:14px}
 .nav-r{display:flex;gap:8px;align-items:center;font-size:14px}
 .nav-r .btn{padding:9px 18px;font-size:14px;min-height:0}

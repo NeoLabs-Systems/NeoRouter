@@ -7,7 +7,8 @@
 .lost-node{animation:rise .7s var(--ease) both;animation-delay:calc(.8s + var(--i) * .5s)}
 .lost-node rect{fill:var(--card);stroke:var(--line2)}
 .lost-node text{font-size:15px;fill:var(--ink)}.lost-node .why{font-size:13px;fill:var(--rust)}
-.m-in,.m-out{stroke:var(--ink)}.m-core{fill:var(--ink)}.m-orb{fill:var(--gold)}
-.m-dial{transform-box:fill-box;transform-origin:center;transform:rotate(118deg);animation:seek 2.4s var(--ease) both .4s}
-@keyframes seek{from{transform:rotate(0)}25%{transform:rotate(52deg)}50%{transform:rotate(78deg)}75%{transform:rotate(102deg)}}
+/* the logo's two roads look for a way, one route after the other */
+.lm-f{animation:seek-f 2.4s var(--ease) both .4s}.lm-b{animation:seek-b 2.4s var(--ease) both .4s}
+@keyframes seek-f{25%,75%{transform:translateY(-3px)}50%{transform:none}}
+@keyframes seek-b{25%,75%{transform:translateY(3px)}50%{transform:none}}
 @media (max-width:900px){.lost .wrap{grid-template-columns:minmax(0,1fr);gap:56px}}
