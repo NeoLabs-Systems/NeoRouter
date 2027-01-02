@@ -20,6 +20,11 @@ func (m *Metadata) computeCanonical(v *metadataView, canonical string, sampleMod
 		capability = "chat"
 	}
 	records := v.idx.byCanonical[canonical]
+	// A "latest" alias shares the bare family's canonical id; with no facts of
+	// its own it takes the newest versioned sibling's.
+	if len(records) == 0 {
+		records = v.latestAliasRecords(canonical, sampleModelIDs)
+	}
 	// Media models are scored by their arena ELO, never by the chat index.
 	var arena *mediaArenaScore
 	if capability != "chat" {
